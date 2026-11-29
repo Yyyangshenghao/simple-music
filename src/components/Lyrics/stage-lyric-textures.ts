@@ -13,6 +13,8 @@ export interface LyricMask {
   texture: THREE.CanvasTexture
   width: number
   height: number
+  /** 纹理占原排版宽度的比例，世界坐标与逐字时间轴仍以原宽度计算。 */
+  textureWidthRatio: number
   textWidth: number
   textHeight: number
   fontSize: number
@@ -51,7 +53,7 @@ function makeCanvasTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
   return tex
 }
 
-/** 将超长句排成两行，优先保持可读字号；画布和世界平面尺寸不变。 */
+/** 将超长句排成两行，保留原排版坐标，纹理只存居中的字形区域。 */
 export function makeLyricMask(text: string, opts?: { maxFont?: number; minFont?: number; textureScale?: number; words?: WordToken[] }): LyricMask {
   const textureScale = Math.max(0.25, Math.min(1, opts?.textureScale ?? 1))
   const W = Math.round(2048 * textureScale)
@@ -59,8 +61,6 @@ export function makeLyricMask(text: string, opts?: { maxFont?: number; minFont?:
   const maxFont = (opts?.maxFont ?? 128) * textureScale
   const minFont = (opts?.minFont ?? 42) * textureScale
   const canvas = document.createElement('canvas')
-  canvas.width = W
-  canvas.height = H
   const ctx = canvas.getContext('2d')!
   const maxWidth = W - 190 * textureScale
   text = normalizeStageLyricText(String(text || ''))
@@ -89,22 +89,31 @@ export function makeLyricMask(text: string, opts?: { maxFont?: number; minFont?:
   widest = Math.max(...widths)
   const fitScaleX = widest > maxWidth ? maxWidth / widest : 1
   const width = Math.min(maxWidth, widest * fitScaleX)
+  ctx.textAlign = 'center'
+  const glyphRadius = Math.max(width / 2, ...rows.lines.map(line => {
+    const metrics = ctx.measureText(line)
+    return Math.max(metrics.actualBoundingBoxLeft, metrics.actualBoundingBoxRight) * fitScaleX
+  }))
+  // 保留左右透明边缘，线性采样超出裁剪区域时不会延伸字形。
+  const inset = Math.max(0, Math.floor(W / 2 - glyphRadius - 2))
+  canvas.width = W - inset * 2
+  canvas.height = H
+  ctx.font = fontCss(fontSize)
   const yPositions = rows.lines.length === 2
     ? [H / 2 - fontSize * 0.60, H / 2 + fontSize * 0.90]
     : [H / 2 - fontSize / 2 + fontSize * 0.82]
-  ctx.clearRect(0, 0, W, H)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = '#fff'
   rows.lines.forEach((line, index) => {
     if (fitScaleX < 1) {
       ctx.save()
-      ctx.translate(W / 2, 0)
+      ctx.translate(canvas.width / 2, 0)
       ctx.scale(fitScaleX, 1)
       ctx.fillText(line, 0, yPositions[index])
       ctx.restore()
     } else {
-      ctx.fillText(line, W / 2, yPositions[index])
+      ctx.fillText(line, canvas.width / 2, yPositions[index])
     }
   })
 
@@ -112,6 +121,7 @@ export function makeLyricMask(text: string, opts?: { maxFont?: number; minFont?:
     texture: makeCanvasTexture(canvas),
     width: W,
     height: H,
+    textureWidthRatio: canvas.width / W,
     textWidth: width,
     textHeight: fontSize * rows.lines.length,
     fontSize,
@@ -201,7 +211,7 @@ export function makeGlowTexture(mask: LyricMask): LyricGlowTexture {
   const drawGlowText = (dx: number, dy: number) => {
     ctx.drawImage(
       mask.texture.image,
-      (mask.width - measuredWidth) / 2, 0, measuredWidth, mask.height,
+      (mask.texture.image.width - measuredWidth) / 2, 0, measuredWidth, mask.height,
       padX + dx, (H - mask.height) / 2 + dy, measuredWidth, mask.height
     )
   }

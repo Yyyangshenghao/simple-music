@@ -9,6 +9,10 @@ const h = vi.hoisted(() => ({
   effectIndex: 0,
   mount: null as unknown,
   rendererCount: 0,
+  outputSize: [0, 0],
+  targetSize: [0, 0],
+  targetFormats: new Set<number>(),
+  floatRenderTargets: true,
   forces: [] as { x: number; y: number }[],
 }))
 
@@ -33,12 +37,21 @@ vi.mock('react', () => ({
 vi.mock('three', async (importOriginal) => ({
   ...await importOriginal<typeof import('three')>(),
   WebGLRenderer: class {
-    domElement = { style: {} }
+    domElement = { width: 0, height: 0, style: {} }
+    extensions = { has: () => h.floatRenderTargets }
     constructor() { h.rendererCount += 1 }
     setClearColor() {}
-    setPixelRatio() {}
-    setSize() {}
-    setRenderTarget() {}
+    setSize(width: number, height: number) {
+      this.domElement.width = width
+      this.domElement.height = height
+      h.outputSize = [width, height]
+    }
+    setRenderTarget(target: import('three').WebGLRenderTarget | null) {
+      if (target) {
+        h.targetSize = [target.width, target.height]
+        h.targetFormats.add(target.texture.format)
+      }
+    }
     dispose() {}
     forceContextLoss() {}
     render(scene: import('three').Scene) {
@@ -57,6 +70,8 @@ const documentListeners = new Map<string, EventListener>()
 const colors = ['#5227FF', '#FF9FFC']
 let now = 0
 let nextFrame = 0
+let width = 1000
+let height = 700
 
 function render(pointerInteraction?: boolean, autoDemo = true, pauseOnBlur?: boolean, paused?: boolean) {
   h.refIndex = h.effectIndex = 0
@@ -80,11 +95,17 @@ beforeEach(() => {
   h.effects = []
   h.pending = []
   h.rendererCount = 0
+  h.outputSize = [0, 0]
+  h.targetSize = [0, 0]
+  h.targetFormats.clear()
+  h.floatRenderTargets = true
   h.forces = []
   frames.clear()
   listeners.clear()
   documentListeners.clear()
   now = nextFrame = 0
+  width = 1000
+  height = 700
   const view = {
     addEventListener: (name: string, callback: EventListener) => listeners.set(name, callback),
     removeEventListener: (name: string) => listeners.delete(name),
@@ -98,7 +119,7 @@ beforeEach(() => {
   }
   h.mount = {
     style: {}, ownerDocument: doc, prepend: vi.fn(),
-    getBoundingClientRect: () => ({ width: 1000, height: 700, left: 0, top: 0, right: 1000, bottom: 700 }),
+    getBoundingClientRect: () => ({ width, height, left: 0, top: 0, right: width, bottom: height }),
   }
   vi.stubGlobal('window', view)
   vi.stubGlobal('document', doc)
@@ -120,6 +141,38 @@ afterEach(() => {
 })
 
 describe('流体鼠标跟随解耦', () => {
+  it('浮点渲染支持时只保留速度、压力和散度所需通道', async () => {
+    const { RedFormat, RGFormat } = await import('three')
+    render()
+    frame(100)
+    expect(h.targetFormats).toEqual(new Set([RedFormat, RGFormat]))
+  })
+
+  it('浮点渲染扩展不可用时沿用 RGBA 纹理', async () => {
+    const { RGBAFormat } = await import('three')
+    h.floatRenderTargets = false
+    render()
+    frame(100)
+    expect(h.targetFormats).toEqual(new Set([RGBAFormat]))
+  })
+
+  it('限制大窗口输出像素并保留模拟分辨率，缩回小窗口时恢复原尺寸', () => {
+    width = 2560
+    height = 1440
+    render()
+    frame(100)
+    expect(h.outputSize).toEqual([1280, 720])
+    expect(h.targetSize).toEqual([1280, 720])
+
+    width = 900
+    height = 600
+    listeners.get('resize')?.({} as Event)
+    frame(200)
+    expect(h.outputSize).toEqual([900, 600])
+    expect(h.targetSize).toEqual([450, 300])
+    expect(h.rendererCount).toBe(1)
+  })
+
   it('关闭跟随仍自动漂流，不监听鼠标触摸且不触发交互提帧', () => {
     render(false)
     expect(listeners.has('mousemove')).toBe(false)

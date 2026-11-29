@@ -4,6 +4,7 @@ import styles from './LiquidEther.module.css';
 
 /** 最后一次滚轮后这段时间内的鼠标移动视为跟随内容，不驱动流体。 */
 const WHEEL_QUIET_MS = 400;
+const MAX_OUTPUT_PIXELS = 1280 * 720;
 
 function makePaletteTexture(stops: string[]): THREE.DataTexture {
   let arr: string[];
@@ -139,7 +140,6 @@ export default function LiquidEther({
       width = 0;
       height = 0;
       aspect = 1;
-      pixelRatio = 1;
       isMobile = false;
       breakpoint = 768;
       fboWidth: number | null = null;
@@ -152,16 +152,11 @@ export default function LiquidEther({
 
       init(container: HTMLElement) {
         this.container = container;
-        // 流体输出本身是低频模糊渐变(速度场 FBO 只有 0.4~0.5 倍分辨率),
-        // retina 全 dpr 渲染纯属浪费:钳到 1 可把输出 pass 的像素量砍到 1/4,肉眼无差别。
-        this.pixelRatio = 1;
-        this.resize();
         // 全屏四边形不存在几何边缘,MSAA 无收益,关掉省显存带宽
         this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
         this.renderer.autoClear = false;
         this.renderer.setClearColor(new THREE.Color(0x000000), 0);
-        this.renderer.setPixelRatio(this.pixelRatio);
-        this.renderer.setSize(this.width, this.height);
+        this.resize();
         this.renderer.domElement.style.width = '100%';
         this.renderer.domElement.style.height = '100%';
         this.renderer.domElement.style.display = 'block';
@@ -174,7 +169,14 @@ export default function LiquidEther({
         this.width = Math.max(1, Math.floor(rect.width));
         this.height = Math.max(1, Math.floor(rect.height));
         this.aspect = this.width / this.height;
-        if (this.renderer) this.renderer.setSize(this.width, this.height, false);
+        if (this.renderer) {
+          // 渐变画布由 CSS 铺满窗口。只限制输出像素，速度场和指针继续使用容器尺寸。
+          const scale = Math.min(1, Math.sqrt(MAX_OUTPUT_PIXELS / (this.width * this.height)));
+          const width = Math.max(1, Math.floor(this.width * scale));
+          const height = Math.max(1, Math.floor(this.height * scale));
+          const canvas = this.renderer.domElement;
+          if (canvas.width !== width || canvas.height !== height) this.renderer.setSize(width, height, false);
+        }
       }
       update() {
         if (!this.clock) return;
@@ -955,6 +957,9 @@ export default function LiquidEther({
       }
       createAllFBO() {
         const type = this.getFloatType();
+        const extensions = Common.renderer!.extensions;
+        const compact = type === THREE.FloatType &&
+          extensions.has('EXT_color_buffer_float') && extensions.has('OES_texture_float_linear');
         const opts: THREE.RenderTargetOptions = {
           type,
           depthBuffer: false,
@@ -965,7 +970,11 @@ export default function LiquidEther({
           wrapT: THREE.ClampToEdgeWrapping
         };
         for (const key in this.fbos) {
-          this.fbos[key] = new THREE.WebGLRenderTarget(this.fboSize.x, this.fboSize.y, opts);
+          // 速度读取 XY，压力和散度只读取 R。保持原来的浮点精度和滤镜。
+          const format = compact
+            ? (key.startsWith('vel_') ? THREE.RGFormat : THREE.RedFormat)
+            : THREE.RGBAFormat;
+          this.fbos[key] = new THREE.WebGLRenderTarget(this.fboSize.x, this.fboSize.y, { ...opts, format });
         }
       }
       createShaderPass() {
