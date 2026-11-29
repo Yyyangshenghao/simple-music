@@ -17,6 +17,10 @@ export function blockKeyboardControl(event: KeyboardEvent, platform: string): vo
     const accelerator = acceleratorFromEvent(event, platform)
     if (accelerator && isSystemReservedAccelerator(accelerator, platform)) return
     if (accelerator === (platform === 'darwin' ? 'Command+C' : 'Control+C') && hasCopyableSelection()) return
+    // 全局捕获会拦截 Escape，先关闭普通下拉，避免按键落到外层弹窗。
+    if (event.key === 'Escape' && typeof document !== 'undefined') {
+      document.querySelector?.<HTMLElement>('[popover]:popover-open:has(> .astryx-selector-popup)')?.hidePopover()
+    }
     event.preventDefault()
   }
   event.stopPropagation()

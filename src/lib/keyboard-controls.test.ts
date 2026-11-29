@@ -41,6 +41,18 @@ describe('普通控件的键盘隔离', () => {
     expect(event.stopPropagation).toHaveBeenCalledOnce()
   })
 
+  it('Escape 关闭打开的普通下拉且不穿透到外层控件', () => {
+    const hidePopover = vi.fn()
+    const querySelector = vi.fn(() => ({ hidePopover }))
+    vi.stubGlobal('document', { querySelector })
+    const event = key({ key: 'Escape', code: 'Escape' })
+    blockKeyboardControl(event, 'darwin')
+    expect(querySelector).toHaveBeenCalledWith('[popover]:popover-open:has(> .astryx-selector-popup)')
+    expect(hidePopover).toHaveBeenCalledOnce()
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(event.stopPropagation).toHaveBeenCalledOnce()
+  })
+
   it.each([' ', 'Enter', 'ArrowLeft', 'Backspace'])('文字输入保留 %s，Tab 不移动焦点', (pressed) => {
     const target = { closest: (selector: string) => selector.includes('textarea') ? {} : null }
     const event = key({ key: pressed, target })

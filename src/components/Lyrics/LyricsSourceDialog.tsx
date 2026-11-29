@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '@astryxdesign/core/Button'
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { useBilibiliTrackDisplay } from '../../hooks/useBilibiliTrackDisplay'
 import type { LyricPreviewLine } from '../../types/lyrics-source'
 import { usePlayerStore } from '../../stores/player'
@@ -152,7 +154,7 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
     : sameSelection && !activeSearch ? '保存选择' : '使用此歌词'
 
   return (
-    <dialog ref={dialog} data-copyable-text className={`${styles.dialog} no-drag`} aria-labelledby="lyrics-source-title" aria-busy={busy}
+    <dialog ref={dialog} data-copyable-text className={`${styles.dialog} no-drag`} data-astryx-theme="neutral" aria-labelledby="lyrics-source-title" aria-busy={busy}
       onCancel={(event) => { event.preventDefault(); close() }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return
@@ -180,7 +182,7 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
         }}>
           <label>歌名<input value={searchName} maxLength={LYRIC_SEARCH_MAX_LENGTH} required disabled={busy} onChange={event => setSearchName(event.target.value)} /></label>
           <label>歌手<input value={searchArtist} maxLength={LYRIC_SEARCH_MAX_LENGTH} required disabled={busy} onChange={event => setSearchArtist(event.target.value)} /></label>
-          <button type="submit" className={styles.searchButton} disabled={busy || !searchInput || (querying && !searchChanged)}>{querying && !searchChanged ? '搜索中…' : '搜索歌词'}</button>
+          <Button type="submit" label={querying && !searchChanged ? '搜索中…' : '搜索歌词'} variant="secondary" size="md" isDisabled={busy || !searchInput || (querying && !searchChanged)} />
           {activeSearch && <button type="button" className={styles.settingsLink} disabled={busy} onClick={() => search(null)}>按原曲查找</button>}
         </form>}
       </div>
@@ -251,11 +253,11 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
       </div>
       <footer className={styles.footer}>
         <div className={styles.saveOptions}>
-          {selected !== 'auto' && <label className={styles.remember}><input type="checkbox" checked={remember} disabled={busy} onChange={(event) => setRemember(event.target.checked)} />下次仍使用</label>}
+          {selected !== 'auto' && <CheckboxInput label="下次仍使用" size="sm" value={remember} isDisabled={busy} onChange={(checked) => setRemember(checked)} />}
           {selected !== 'auto' && !remember && remembered && <p className={styles.hint}>下次仍按已记住的{LYRIC_SOURCE_LABELS[remembered.origin]}</p>}
           <button className={styles.settingsLink} type="button" onClick={() => openSettings('lyrics')}>默认选择设置…</button>
         </div>
-        <div className={styles.applyArea}>{error && <p role="alert" className={styles.error}>{error}</p>}<button type="button" className={styles.apply} disabled={!canApply} onClick={() => void apply()}>{applyLabel}</button></div>
+        <div className={styles.applyArea}>{error && <p role="alert" className={styles.error}>{error}</p>}<Button label={applyLabel} variant="primary" size="lg" isLoading={busy} isDisabled={!canApply} onClick={() => void apply()} /></div>
       </footer>
     </dialog>
   )

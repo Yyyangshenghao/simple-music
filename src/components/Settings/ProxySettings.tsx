@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import { SettingsSegmented } from './SettingsSegmented'
 import { InfoButton } from '../ui/InfoButton'
 import { appleRegionLabel } from '../../lib/apple-music-regions'
 import { ProxyRulesGuide } from './ProxyRulesGuide'
@@ -223,7 +223,7 @@ export function ProxySettings() {
   }
 
   return (
-    <section id="settings-detail-proxy" className={`${page.group} ${page.storageShared}`} data-astryx-theme="neutral">
+    <section id="settings-detail-proxy" className={`${page.group} ${page.storageShared}`}>
       <h3 className={page.groupTitle}>
         代理
         <span className={styles.titleActions}>
@@ -233,10 +233,7 @@ export function ProxySettings() {
       </h3>
       <div data-setting-row className={page.row}>
         <span className={page.rowLabel}>代理模式</span>
-        <SegmentedControl label="代理模式" size="sm" className="no-drag" value={proxy.mode}
-          onChange={(value) => updateProxy({ mode: value as typeof proxy.mode })}>
-          {PROXY_MODE_OPTIONS.map((option) => <SegmentedControlItem key={option.value} value={option.value} label={option.label} />)}
-        </SegmentedControl>
+        <SettingsSegmented label="代理模式" value={proxy.mode} options={PROXY_MODE_OPTIONS} onChange={(mode) => updateProxy({ mode })} />
       </div>
       <div data-setting-row className={page.row}>
         <span className={page.rowLabel}>代理地址</span>
@@ -256,10 +253,7 @@ export function ProxySettings() {
       </div>
       <div data-setting-row className={page.row}>
         <span className={page.rowLabel}>Apple Music 出口</span>
-        <SegmentedControl label="Apple Music 代理" size="sm" className="no-drag" value={proxy.apple}
-          onChange={(value) => updateProxy({ apple: value as typeof proxy.apple })}>
-          {APPLE_PROXY_OPTIONS.map((option) => <SegmentedControlItem key={option.value} value={option.value} label={option.label} />)}
-        </SegmentedControl>
+        <SettingsSegmented label="Apple Music 代理" value={proxy.apple} options={APPLE_PROXY_OPTIONS} onChange={(apple) => updateProxy({ apple })} />
       </div>
       <div data-setting-row className={page.row}>
         <span className={page.rowLabel}>Apple Music 代理地址</span>
@@ -295,10 +289,8 @@ export function ProxySettings() {
                 {finding.detail && <span>{finding.detail}</span>}
               </div>
               {finding.action && (
-                <button type="button" className={`${page.storageAction} ${page.actionPrimary} no-drag`} disabled={busy !== null}
-                  onClick={() => runAction(finding.action!)}>
-                  {FINDING_ACTIONS[finding.action]}
-                </button>
+                <Button label={FINDING_ACTIONS[finding.action]} variant="primary" size="sm" className="no-drag" isDisabled={busy !== null}
+                  onClick={() => runAction(finding.action!)} />
               )}
             </div>
           ))}

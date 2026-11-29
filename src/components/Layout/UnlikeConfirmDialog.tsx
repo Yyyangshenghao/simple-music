@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '@astryxdesign/core/Button'
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { useLikesStore } from '../../stores/likes'
 import dialogStyles from './WindowCloseDialog.module.css'
 import styles from './UnlikeConfirmDialog.module.css'
@@ -35,6 +37,7 @@ export function UnlikeConfirmDialog() {
       ref={dialog}
       className={`${dialogStyles.dialog} ${styles.dialog} no-drag`}
       data-unlike-confirm
+      data-astryx-theme="neutral"
       aria-labelledby="unlike-confirm-title"
       aria-describedby="unlike-confirm-description"
       aria-busy={pending}
@@ -51,13 +54,12 @@ export function UnlikeConfirmDialog() {
         <p className={styles.track} title={prompt.track.name}>{prompt.track.name}</p>
         <p className={styles.artist}>{prompt.track.artist || '未知歌手'} · {source}</p>
         <p id="unlike-confirm-description" className={styles.description}>这首歌将从{source}的“我喜欢”中移除。</p>
-        <label className={dialogStyles.remember}>
-          <input type="checkbox" checked={skip} disabled={pending} onChange={(event) => setSkip(event.target.checked)} />
-          不再提示（可在设置中恢复）
-        </label>
+        <CheckboxInput label="不再提示（可在设置中恢复）" size="sm" value={skip} isDisabled={pending} onChange={(checked) => setSkip(checked)} />
         <div className={dialogStyles.footer}>
-          <button ref={keep} type="button" className={dialogStyles.cancel} disabled={pending} onClick={() => void decide(false)}>保留红心</button>
-          <button type="submit" className={dialogStyles.confirm} disabled={pending}>取消红心</button>
+          <div className={dialogStyles.actions}>
+            <Button ref={keep} label="保留红心" variant="ghost" size="lg" isDisabled={pending} onClick={() => void decide(false)} />
+            <Button type="submit" label="取消红心" variant="destructive" size="lg" isLoading={pending} isDisabled={pending} />
+          </div>
         </div>
       </form>
     </dialog>

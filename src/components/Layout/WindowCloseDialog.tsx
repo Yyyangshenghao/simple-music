@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '@astryxdesign/core/Button'
 import { useWindowCloseStore } from '../../stores/window-close'
 import { JellyRadio, type JellyRadioItem } from '../ui/JellyRadio'
 import { SpringCheck } from '../ui/SpringCheck'
@@ -49,6 +50,7 @@ export function WindowCloseDialog() {
     <dialog
       ref={dialog}
       className={`${styles.dialog} no-drag`}
+      data-astryx-theme="neutral"
       data-window-close
       aria-labelledby="window-close-title"
       aria-busy={pending}
@@ -68,8 +70,8 @@ export function WindowCloseDialog() {
             <p id="window-close-settings-hint" className={styles.rememberHint}>之后可在设置中更改</p>
           </div>
           <div className={styles.actions}>
-            <button ref={cancel} type="button" className={styles.cancel} disabled={pending} onClick={() => void resolve('cancel', false)}>取消</button>
-            <button type="submit" className={styles.confirm} disabled={pending}>{pending ? '处理中…' : '确定'}</button>
+            <Button ref={cancel} label="取消" variant="ghost" size="lg" isDisabled={pending} onClick={() => void resolve('cancel', false)} />
+            <Button type="submit" label={pending ? '处理中…' : '确定'} variant="primary" size="lg" isLoading={pending} isDisabled={pending} />
           </div>
         </div>
       </form>

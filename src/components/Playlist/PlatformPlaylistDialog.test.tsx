@@ -1,4 +1,5 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
+import { Button } from '@astryxdesign/core/Button'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlatformPlaylistNameDialog, PlatformPlaylistPicker } from './PlatformPlaylistDialog'
@@ -32,7 +33,7 @@ vi.mock('../../stores/toast', () => ({ useToastStore: { getState: () => ({ show:
 const track: Track = { source: 'netease', provider: 'netease', type: 'song', id: 1, name: '晴天', artist: '', artists: [], playable: false }
 const playlist: Playlist = { source: 'netease', provider: 'netease', type: 'playlist', id: '2', name: '通勤', cover: '', trackCount: 0, playCount: 0, creator: '' }
 type ElementProps = { children?: ReactNode; onClick?(): void; onSubmit?(event: { preventDefault(): void }): void; onChange?(event: { target: { value: string } }): void; disabled?: boolean }
-function elements(node: ReactNode, tag: string): Array<ReactElement<ElementProps>> {
+function elements(node: ReactNode, tag: ReactElement['type']): Array<ReactElement<ElementProps & { label?: string }>> {
   return Children.toArray(node).flatMap(child => {
     if (!isValidElement<ElementProps>(child)) return []
     return child.type === tag ? [child] : elements(child.props.children, tag)
@@ -46,6 +47,7 @@ function render<T>(component: (props: T) => ReactElement<any>, props: T) {
 }
 function click(tree: ReactElement<any>, text: string) {
   const button = elements(tree.props.children, 'button').find(item => renderToStaticMarkup(item).includes(text))
+    ?? elements(tree.props.children, Button).find(item => item.props.label === text)
   expect(button, text).toBeTruthy()
   button!.props.onClick?.()
 }

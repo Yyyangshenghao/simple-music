@@ -1,4 +1,5 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
+import { Button } from '@astryxdesign/core/Button'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppPlaylistPicker, playlistContextSubtitle } from './AppPlaylistDialog'
@@ -22,7 +23,7 @@ const track: Track = { provider: 'local', source: 'local', type: 'song', id: 'lo
 function buttons(node: ReactNode): Array<ReactElement<{ children?: ReactNode; disabled?: boolean; onClick(): void }>> {
   return Children.toArray(node).flatMap(child => {
     if (!isValidElement<{ children?: ReactNode; onClick(): void }>(child)) return []
-    return child.type === 'button' ? [child] : buttons(child.props.children)
+    return child.type === 'button' || child.type === Button ? [child] : buttons(child.props.children)
   })
 }
 

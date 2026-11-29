@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '@astryxdesign/core/Button'
 import { providerFor } from '../../providers/registry'
 import { useProviderStore } from '../../stores/providers'
 import { providerAccountSession } from '../../lib/provider-account-session'
@@ -13,6 +14,8 @@ import type { Playlist, Track } from '../../types/domain'
 import type { WritablePlaylistSource } from '../../types/platform-playlist'
 
 const platformName = (source: WritablePlaylistSource) => source === 'qq' ? 'QQ 音乐' : '网易云音乐'
+/** Astryx Button 的类型未开放 title，按原生属性透传。 */
+const busyTitle = (busy: boolean) => (busy ? { title: '已发送的平台操作不会被撤回' } : {}) as object
 const failureMessage = (failure: unknown) => failure instanceof Error ? failure.message : '平台操作失败，请刷新歌单后重试'
 
 function usePlatformOperation(source: WritablePlaylistSource) {
@@ -99,10 +102,9 @@ export function PlatformPlaylistNameDialog({ source, playlist, onClose, onCreate
       {!task.valid && <p className={nameStyles.error} role="alert">账号或平台状态已变化，请关闭后重新操作。</p>}
       {error && <p className={nameStyles.error} role="alert">{error}</p>}
       <div className={nameStyles.actions}>
-        <button type="button" className={nameStyles.ghost} onClick={close} title={task.busy ? '已发送的平台操作不会被撤回' : undefined}>{uncertain ? '关闭并查看歌单' : '取消'}</button>
-        {!uncertain && <button type="submit" className={nameStyles.primary} disabled={task.busy || !task.valid || !name.trim()}>
-          {task.busy ? <><span className={nameStyles.spinner} aria-hidden="true" />{playlist ? '保存中' : '创建中'}</> : playlist ? '保存' : '创建'}
-        </button>}
+        <Button label={uncertain ? '关闭并查看歌单' : '取消'} variant="ghost" size="lg" onClick={close} {...busyTitle(task.busy)} />
+        {!uncertain && <Button type="submit" label={task.busy ? (playlist ? '保存中' : '创建中') : playlist ? '保存' : '创建'} variant="primary" size="lg"
+          isLoading={task.busy} isDisabled={task.busy || !task.valid || !name.trim()} />}
       </div>
     </form>
   </NameDialog>
@@ -224,7 +226,7 @@ export function PlatformPlaylistPicker({ source, loadTracks, onClose, onDone }: 
       {error && !listError && <div className={nameStyles.notice}><span /><button type="button" disabled={task.busy || loading} onClick={() => setReload(value => value + 1)}>刷新歌单</button></div>}
     </>}
     <div className={nameStyles.actions}>
-      <button type="button" className={nameStyles.ghost} onClick={close} title={task.busy ? '已发送的平台操作不会被撤回' : undefined}>取消</button>
+      <Button label="取消" variant="ghost" size="lg" onClick={close} {...busyTitle(task.busy)} />
     </div>
   </>
 }

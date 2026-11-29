@@ -172,7 +172,7 @@ describe('关于应用的更新日志', () => {
     expect(about).toContain('尚未检查')
     expect(about).toContain('检查更新')
     expect(about).toContain('更新日志')
-    expect(about).toMatch(/<button[^>]*aria-label="查看更新日志"[^>]*>查看<\/button>/)
+    expect(about).toMatch(/<button[^>]*aria-label="查看更新日志"[^>]*>(?:<[^>]*>)*查看</)
     expect(about).not.toContain('<details')
     expect(about).not.toContain('v2.0.0')
   })
@@ -187,7 +187,7 @@ describe('关于应用的更新日志', () => {
     const about = html.slice(html.indexOf('<section id="settings-section-about"'))
     expect(about).toContain(checking ? '检查中…' : '发现新版本 v2.3.1')
     expect(about).toContain('下载更新')
-    expect(about).toMatch(/<button[^>]*aria-label="查看更新日志"[^>]*>查看<\/button>/)
+    expect(about).toMatch(/<button[^>]*aria-label="查看更新日志"[^>]*>(?:<[^>]*>)*查看</)
     expect(about).not.toContain('<details')
   })
 
@@ -205,7 +205,7 @@ describe('关于应用的更新日志', () => {
     const about = html.slice(html.indexOf('<section id="settings-section-about"'))
     expect(about).toContain('发现新版本 v2.7.0')
     expect(about).not.toContain('下载更新')
-    expect(about).toMatch(/<a[^>]*href="https:\/\/github\.com\/Yyyangshenghao\/simple-music\/releases\/tag\/v2\.7\.0"[^>]*>前往下载<\/a>/)
+    expect(about).toMatch(/<a[^>]*href="https:\/\/github\.com\/Yyyangshenghao\/simple-music\/releases\/tag\/v2\.7\.0"[^>]*>(?:<[^>]*>)*前往下载</)
   })
 })
 
@@ -242,7 +242,7 @@ describe('Windows/Linux 关闭方式设置', () => {
       useWindowCloseStore.setState({ behavior: 'tray', initialized: true })
       const html = visualMarkup()
       expect(html).toContain('关闭窗口方式')
-      expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>最小化到托盘<\/button>/)
+      expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*最小化到托盘</)
       expect(html).toContain('每次询问')
       expect(html).toContain('退出应用')
     }
@@ -251,9 +251,9 @@ describe('Windows/Linux 关闭方式设置', () => {
   it('读取未完成和保存期间禁用选项，读取失败提供重试', () => {
     window.desktop.platform = 'win32'
     expect(visualMarkup()).toContain('正在读取关闭方式…')
-    expect(visualMarkup()).toMatch(/<button[^>]*disabled=""[^>]*>每次询问<\/button>/)
+    expect(visualMarkup()).toMatch(/<button[^>]*aria-disabled="true"[^>]*>(?:<[^>]*>)*每次询问</)
     useWindowCloseStore.setState({ initialized: true, pending: true })
-    expect(visualMarkup()).toMatch(/<button[^>]*disabled=""[^>]*>每次询问<\/button>/)
+    expect(visualMarkup()).toMatch(/<button[^>]*aria-disabled="true"[^>]*>(?:<[^>]*>)*每次询问</)
     useWindowCloseStore.setState({ pending: false, error: '无法读取关闭方式，请重试。' })
     expect(visualMarkup()).toContain('重新读取')
   })
@@ -349,9 +349,9 @@ describe('动效设置的实际生效状态', () => {
   it('独立透明度和 3D 歌词偏好不改变装饰预设匹配', () => {
     useSettingsStore.getState().applyPerformancePreset('standard')
     useSettingsStore.setState((state) => ({ performance: { ...state.performance, reduceTransparency: true } }))
-    expect(visualMarkup()).toMatch(/<button[^>]*aria-pressed="true"[^>]*>标准<\/button>/)
+    expect(visualMarkup()).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*标准</)
     useSettingsStore.setState((state) => ({ performance: { ...state.performance, reduceTransparency: false } }))
-    expect(visualMarkup()).toMatch(/<button[^>]*aria-pressed="true"[^>]*>标准<\/button>/)
+    expect(visualMarkup()).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*标准</)
   })
 
   it('减少透明度时流体背景仍可用', () => {
@@ -375,8 +375,8 @@ describe('动效设置的实际生效状态', () => {
 
   it('预设展示选择状态、各档范围与独立的 3D 歌词说明', () => {
     const html = visualMarkup()
-    expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>标准<\/button>/)
-    expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>简单模式<\/button>/)
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*标准</)
+    expect(html).toMatch(/<button[^>]*aria-checked="false"[^>]*>(?:<[^>]*>)*简单模式</)
     expect(html).toContain('极简模式关闭全部动效，包括歌词显示里的两项')
     expect(html).toContain('不会互相压制')
     expect(html).toContain('减少透明度不受影响')
@@ -403,8 +403,8 @@ describe('场景壁纸渲染设置', () => {
     expect(musicSwitch).not.toContain('disabled=')
     expect(musicSwitch).toContain('aria-checked="true"')
     expect(html).not.toContain('关闭场景脚本后不生效')
-    expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>60<\/button>/)
-    expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>精细<\/button>/)
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*60</)
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*精细</)
 
     useBackgroundStore.setState({
       kind: 'wallpaper',

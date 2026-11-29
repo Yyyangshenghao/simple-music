@@ -49,10 +49,5 @@
 
 .footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; }
 .actions { display: flex; gap: 8px; margin-left: auto; }
-.actions button { min-width: 64px; height: var(--sm-dialog-action-height); padding: 0 16px; border: 0; border-radius: var(--sm-radius-pill); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; transition: background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out), opacity 160ms var(--sm-ease-out); }
-.cancel { color: var(--sm-text-secondary); background: transparent; }
-.cancel:hover:not(:disabled) { color: var(--sm-text-primary); background: var(--sm-fill-hover); }
-.actions .confirm { min-width: 88px; color: var(--sm-text-on-accent); background: var(--sm-accent); font-weight: 600; }
-.confirm:hover:not(:disabled) { opacity: 0.85; }
-.dialog button:focus-visible, .dialog input:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 3px; }
-.actions button:disabled, .remember:has(input:disabled) { opacity: 0.55; cursor: wait; }
+.dialog input:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 3px; }
+.remember:has(input:disabled) { opacity: 0.55; cursor: wait; }

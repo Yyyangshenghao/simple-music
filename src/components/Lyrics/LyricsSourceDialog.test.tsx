@@ -37,6 +37,8 @@ vi.mock('../../hooks/useBilibiliTrackDisplay', async () => ({
   useBilibiliTrackDisplay: (await import('../../lib/bilibili-track-display')).bilibiliTrackDisplay,
 }))
 
+import { Button } from '@astryxdesign/core/Button'
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { LyricsSourceSelection } from './LyricsSourceDialog'
 import { BilibiliSongCandidates } from './BilibiliSongCandidates'
 
@@ -55,9 +57,11 @@ function render(playing: Track = track) {
   return LyricsSourceSelection({ track: playing })
 }
 function button(element: ReactElement, text: string) {
-  const result = elements(element, 'button').find((element) => element.props.children === text)
-  if (!result) throw new Error(`按钮不存在：${text}`)
-  return result
+  const native = elements(element, 'button').find((element) => element.props.children === text)
+  if (native) return native
+  const astryx = elements(element, Button).find((element) => element.props.label === text)
+  if (!astryx) throw new Error(`按钮不存在：${text}`)
+  return { props: { ...astryx.props, disabled: astryx.props.isDisabled } }
 }
 
 beforeEach(() => {
@@ -169,7 +173,7 @@ describe('歌词来源选择交互', () => {
     h.state.requestedOrigin = 'qq'
     h.state.remembered = { 'netease:1': { origin: 'netease' } }
     let element = render()
-    elements(element, 'input')[0].props.onChange({ target: { checked: false } })
+    elements(element, CheckboxInput)[0].props.onChange(false)
     element = render()
     expect(elements(element, 'p').some((element) => Array.isArray(element.props.children) && element.props.children.includes('网易云音乐'))).toBe(true)
     expect(h.state.chooseSource).not.toHaveBeenCalled()

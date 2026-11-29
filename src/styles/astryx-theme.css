@@ -29,7 +29,8 @@
   --color-background-surface: var(--sm-bg-overlay);
   --color-background-card: var(--sm-bg-elevated);
   --color-background-muted: var(--sm-fill-subtle);
-  --color-background-popover: var(--sm-bg-overlay);
+  /* 浮层（下拉等）不能用 bg-overlay：深色下只有 10% 白，背后内容会透出来。与旧下拉面板同底。 */
+  --color-background-popover: color-mix(in srgb, var(--sm-bg-base) 96%, transparent);
   --color-neutral: var(--sm-fill-subtle);
   --color-overlay-hover: var(--sm-fill-hover);
   --color-overlay-pressed: var(--sm-fill-active);
@@ -45,4 +46,16 @@
 
   color: var(--sm-text-primary);
   font-family: var(--sm-font-sans);
+}
+
+/* 按钮沿用应用的胶囊形（导航、弹窗、播放条都是胶囊）；输入类控件保持 Astryx 圆角。 */
+[data-astryx-theme="neutral"] .astryx-button { border-radius: var(--sm-radius-pill); }
+
+/* Selector 的浮层可能渲染到外层，按页面根节点上的独立动效开关匹配。 */
+[data-popover-sprout-motion-off] .astryx-selector-popup { animation: none; }
+[data-icon-motion-off] .astryx-selector-indicator-icon { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .astryx-selector-popup { animation: none; }
+  .astryx-selector-indicator-icon { transition: none; }
 }

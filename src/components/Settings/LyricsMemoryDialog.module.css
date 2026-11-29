@@ -84,11 +84,6 @@
 .batch { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 32px; font-size: 12px; }
 .batch > span:first-child { margin-right: auto; }
 .muted { color: var(--sm-text-secondary); }
-.action { min-height: 32px; padding: 6px 14px; border: 1px solid var(--sm-border); border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-primary); font-size: 12px !important; transition: background 160ms var(--sm-ease-out), transform 160ms var(--sm-ease-out), opacity 160ms var(--sm-ease-out); }
-.action:hover { background: var(--sm-fill-subtle); }
-.action:active { transform: scale(0.95); }
-.danger { border-color: transparent; background: var(--sm-accent); color: var(--sm-bg-base); }
-.danger:hover { background: var(--sm-accent); opacity: 0.85; }
 .link { padding: 6px 0; border: 0; background: transparent; color: var(--sm-text-secondary); font-size: 12px !important; transition: color 160ms var(--sm-ease-out); }
 .link:hover { color: var(--sm-text-primary); }
 .confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }

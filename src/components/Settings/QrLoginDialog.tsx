@@ -8,6 +8,7 @@ import { springSnappy } from '../../lib/motion-presets'
 import { SOURCE_BRAND } from '../../lib/source-brand'
 import { useToastStore } from '../../stores/toast'
 import { CloseIcon } from '../ui/CloseIcon'
+import { SettingsSegmented } from './SettingsSegmented'
 import styles from './QrLoginDialog.module.css'
 
 interface QrLoginDialogState {
@@ -119,15 +120,8 @@ function QrPanel({ source, onDone }: { source: QrLoginSource; onDone(): void }) 
   return (
     <>
       {adapter.methods.length > 1 && (
-        <div className={styles.methods} role="tablist" aria-label="扫码方式">
-          {adapter.methods.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-selected={item.id === method}
-              className={`${styles.method} no-drag`} data-active={item.id === method || undefined}
-              onClick={() => setMethod(item.id)}>
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <SettingsSegmented<QrLoginMethod> label="扫码方式" fill className={styles.methods} value={method} onChange={setMethod}
+          options={adapter.methods.map((item) => ({ value: item.id, label: item.label }))} />
       )}
       <div className={styles.qrFrame} data-stale={stale || undefined} data-scanned={phase === 'scanned' || phase === 'completing' || undefined}>
         {image ? <img src={image} alt={`${adapter.title}二维码`} draggable={false} /> : <span className={styles.spinner} aria-hidden="true" />}
@@ -166,7 +160,7 @@ export function QrLoginDialog() {
       {source && adapter && (
         <motion.div key="qr-login" className={`${styles.backdrop} no-drag`} onPointerDown={(event) => { if (event.target === event.currentTarget) hide() }}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-          <motion.div className={styles.dialog} role="dialog" aria-modal="true" aria-label={adapter.title}
+          <motion.div className={styles.dialog} data-astryx-theme="neutral" role="dialog" aria-modal="true" aria-label={adapter.title}
             initial={{ opacity: 0, scale: 0.96, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={springSnappy}>
             <header className={styles.header}>
               <strong>{adapter.title}</strong>
