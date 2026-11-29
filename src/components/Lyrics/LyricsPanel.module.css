@@ -687,10 +687,6 @@
   z-index: 0;
 }
 
-.panel.open .auroraStage {
-  animation-play-state: running;
-}
-
 /* 背景流光：两团封面取色光斑围绕画面缓慢公转，只动 transform，不做模糊动画。 */
 .flowStage {
   position: absolute;
@@ -704,7 +700,11 @@
   animation-play-state: paused;
 }
 
-.panel.open .flowStage { animation-play-state: running; }
+/* 普通歌词暂停时保留光斑的位置，继续播放后接着漂移。 */
+.panel.open:not([data-playing='false']) :is(.auroraStage, .flowStage) {
+  animation-play-state: running;
+}
+
 .panel.lowPower .flowStage { display: none; }
 
 @keyframes flowOrbit {

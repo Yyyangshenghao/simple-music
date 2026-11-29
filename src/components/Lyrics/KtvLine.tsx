@@ -2,9 +2,7 @@
 
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { useSettingsStore } from '../../stores/settings'
-import { usePlayerStore } from '../../stores/player'
-import { useLyricsStore } from '../../stores/lyrics'
-import { lyricPlaybackPosition } from '../../lib/lyric-playback-position'
+import { subscribeLyricFrames } from '../../lib/lyric-frame-clock'
 import { createWordHighlightTimeline, hasWordTiming } from '../../lib/word-highlight-timeline'
 import { groupLyricBreakUnits } from '../../lib/lyric-line-break'
 import type { WordToken } from '../../types/domain'
@@ -34,20 +32,9 @@ export const KtvLine = memo(function KtvLine({ words, lineStartMs, active, dim, 
     const elements = Array.from(wordsRef.current.querySelectorAll(`.${styles.charFill}`))
     const timeline = createWordHighlightTimeline(elements, words)
     if (!timeline) return
-    let raf = 0
-    const sync = () => {
-      const offsetSec = useLyricsStore.getState().offsetSec
-      const position = lyricPlaybackPosition(usePlayerStore.getState())
-      timeline.seek((position + offsetSec) * 1000 - lineStartMs)
-    }
-    const loop = () => {
-      if (!document.hidden) sync()
-      raf = requestAnimationFrame(loop)
-    }
-    sync()
-    raf = requestAnimationFrame(loop)
+    const stop = subscribeLyricFrames(({ time }) => timeline.seek(time * 1000 - lineStartMs))
     return () => {
-      cancelAnimationFrame(raf)
+      stop()
       timeline.dispose()
     }
   }, [active, timed, wordMotion, lineStartMs, words])

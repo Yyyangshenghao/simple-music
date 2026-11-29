@@ -27,7 +27,8 @@ beforeEach(() => {
   vi.stubGlobal('document', doc)
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn))
   vi.stubGlobal('cancelAnimationFrame', () => { frames = [] })
-  h.player.setState({ status: 'paused' })
+  h.clock.position = 10
+  h.player.setState({ status: 'paused', position: 10, seekRevision: 0, playbackTransport: null })
   h.lyrics.setState({ offsetSec: 0 })
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -67,6 +68,12 @@ describe('动态歌词帧时钟', () => {
     h.clock.position = 30
     h.player.setState({ position: 30 })
     expect(seen.at(-1)!.time).toBe(30)
+    h.clock.position = 30.2
+    h.player.setState({ seekRevision: 1 })
+    expect(seen.at(-1)!.time).toBe(30.2)
+    h.player.setState({ playbackTransport: 'musickit', _lyricPosition: () => 30.4 })
+    expect(seen.at(-1)!.time).toBe(30.4)
+    expect(frames).toHaveLength(0)
     stop()
   })
 

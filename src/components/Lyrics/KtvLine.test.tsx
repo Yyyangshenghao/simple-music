@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useLyricsStore } from '../../stores/lyrics'
+import { usePlayerStore } from '../../stores/player'
 import { KtvLine } from './KtvLine'
 
 const h = vi.hoisted(() => ({
@@ -21,9 +23,15 @@ vi.mock('react', async (importOriginal) => ({
 vi.mock('../../stores/settings', () => ({
   useSettingsStore: (selector: (state: unknown) => unknown) => selector({ performance: { lyricsWordMotion: h.enabled } }),
 }))
-vi.mock('../../stores/player', () => ({ usePlayerStore: { getState: () => ({ position: 0.5 }) } }))
-vi.mock('../../stores/lyrics', () => ({ useLyricsStore: { getState: () => ({ offsetSec: 0 }) } }))
-vi.mock('../../lib/lyric-playback-position', () => ({ lyricPlaybackPosition: () => 0.5 }))
+vi.mock('../../stores/player', async () => ({
+  usePlayerStore: (await import('zustand')).createStore(() => ({ position: 0.5, status: 'playing' })),
+}))
+vi.mock('../../stores/lyrics', async () => ({
+  useLyricsStore: (await import('zustand')).createStore(() => ({ offsetSec: 0 })),
+}))
+vi.mock('../../lib/lyric-playback-position', () => ({
+  lyricPlaybackPosition: (player: { position: number }) => player.position,
+}))
 
 const words = [{ text: '歌词', startMs: 0, durationMs: 1000 }]
 let animation: { currentTime: number; pause: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> }
@@ -36,7 +44,9 @@ beforeEach(() => {
   animation = { currentTime: 0, pause: vi.fn(), cancel: vi.fn() }
   animate.mockReset().mockReturnValue(animation)
   h.element.querySelectorAll.mockReturnValue([{ animate }])
-  vi.stubGlobal('document', { hidden: false })
+  usePlayerStore.setState({ position: 0.5, status: 'playing' })
+  useLyricsStore.setState({ offsetSec: 0 })
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false }))
   vi.stubGlobal('requestAnimationFrame', vi.fn(() => 42))
   vi.stubGlobal('cancelAnimationFrame', vi.fn())
 })
@@ -58,6 +68,19 @@ describe('逐字歌词资源生命周期', () => {
     h.enabled = true
     render()
     expect(animate).toHaveBeenCalledTimes(2)
+  })
+
+  it('暂停后停帧，同一句内拖动和调偏移仍刷新高亮，继续播放后恢复帧循环', () => {
+    render()
+    usePlayerStore.setState({ status: 'paused' })
+    expect(cancelAnimationFrame).toHaveBeenCalledWith(42)
+    usePlayerStore.setState({ position: 0.2 })
+    expect(animation.currentTime).toBe(200)
+    useLyricsStore.setState({ offsetSec: 0.05 })
+    expect(animation.currentTime).toBe(250)
+    expect(requestAnimationFrame).toHaveBeenCalledTimes(1)
+    usePlayerStore.setState({ status: 'playing' })
+    expect(requestAnimationFrame).toHaveBeenCalledTimes(2)
   })
 
   it('非当前行不创建逐字动画和帧循环', () => {
