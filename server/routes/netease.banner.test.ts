@@ -8,10 +8,10 @@ vi.mock('../lib/netease-client', async original => ({
 import { call } from '../lib/netease-client'
 import { neteaseRoutes } from './netease'
 
-async function request() {
+async function request(path = '/api/netease/banner') {
   const res = { writeHead: vi.fn(), end: vi.fn() }
   await neteaseRoutes({} as IncomingMessage, res as unknown as ServerResponse,
-    new URL('http://localhost/api/netease/banner'), { userDataDir: '', port: 0 })
+    new URL(path, 'http://localhost'), { userDataDir: '', port: 0 })
   return { status: res.writeHead.mock.calls[0][0], body: JSON.parse(res.end.mock.calls[0][0]) }
 }
 
@@ -64,5 +64,41 @@ describe('网易歌曲精选', () => {
     expect((await request()).status).toBe(502)
     vi.mocked(call).mockResolvedValueOnce({ status: 200, cookie: [], body: { code: 200, banners: [{ targetType: 10, targetId: 9 }] } })
     expect(await request()).toMatchObject({ status: 200, body: { banners: [], partial: false } })
+  })
+})
+
+describe('网易歌曲精选换一批', () => {
+  afterEach(() => vi.resetAllMocks())
+
+  it('从网易探索推荐连续补歌，跳过当前批次及重复歌曲', async () => {
+    const respond = (...ids: number[]) => ({ status: 200, cookie: [], body: { code: 200, data: ids.map(song) } })
+    vi.mocked(call).mockResolvedValueOnce(respond(1, 6, 6)).mockResolvedValueOnce(respond(7, 8, 9, 10, 11))
+      .mockResolvedValueOnce(respond(10, 11, 12, 13, 14, 15))
+
+    const first = await request('/api/netease/featured-songs?exclude=1,2,3,4,5')
+    const second = await request('/api/netease/featured-songs?exclude=6,7,8,9,10')
+
+    expect(first).toMatchObject({ status: 200, body: { tracks: [6, 7, 8, 9, 10].map(id => ({ id })), partial: false } })
+    expect(second).toMatchObject({ status: 200, body: { tracks: [11, 12, 13, 14, 15].map(id => ({ id })), partial: false } })
+    expect(call).toHaveBeenCalledTimes(3)
+    expect(call).toHaveBeenLastCalledWith('personal_fm_mode', { mode: 'EXPLORE', limit: 5, cookie: '' })
+  })
+
+  it('上游持续重复时结束本次请求，下一次仍可换批', async () => {
+    vi.mocked(call).mockResolvedValue({ status: 200, cookie: [], body: { code: 200, data: [song(1)] } })
+    expect(await request('/api/netease/featured-songs?exclude=1')).toMatchObject({ status: 200, body: { tracks: [], partial: false } })
+    expect(call).toHaveBeenCalledTimes(5)
+
+    vi.mocked(call).mockResolvedValue({ status: 200, cookie: [], body: { code: 200, data: [song(2)] } })
+    expect(await request('/api/netease/featured-songs?exclude=1')).toMatchObject({ status: 200, body: { tracks: [{ id: 2 }], partial: false } })
+  })
+
+  it('上游故障时保留已经取到的新歌，无新歌时返回上游错误', async () => {
+    vi.mocked(call).mockResolvedValueOnce({ status: 200, cookie: [], body: { code: 200, data: [song(2)] } })
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ status: 200, cookie: [], body: { code: 500 } })
+    const path = '/api/netease/featured-songs?exclude=1'
+    expect(await request(path)).toMatchObject({ status: 200, body: { tracks: [{ id: 2 }], partial: true } })
+    expect(await request(path)).toMatchObject({ status: 502, body: { error: expect.any(String) } })
   })
 })

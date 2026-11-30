@@ -48,6 +48,8 @@ import {
 } from '../lib/netease-client'
 import { collectNeteaseUserPlaylists } from '../lib/netease-user-playlists'
 
+const FEATURED_BATCH_SIZE = 5
+
 /** 「私人雷达」官方共享歌单 id（社区通行做法：带登录 cookie 请求即返回个人化的每日 35 首）。 */
 const RADAR_PLAYLIST_ID = '3136952023'
 
@@ -199,7 +201,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
         const song = asObj(item.song)
         return (asNum(item.targetType) === 1 || (item.targetType == null && song.id != null))
           && /^[1-9]\d*$/.test(String(song.id ?? item.targetId ?? ''))
-      }).slice(0, 5)
+      }).slice(0, FEATURED_BATCH_SIZE)
       const missing = [...new Set(selected.filter(item => !asObj(item.song).id).map(item => String(item.targetId)))]
       const songs = new Map<string, Record<string, unknown>>()
       let detailFailed = false
@@ -231,6 +233,38 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
     } catch (err) {
       console.error('[Banner]', err)
       sendJson(res, { error: '网易云歌曲精选暂时无法加载', banners: [] }, 502)
+    }
+    return true
+  }
+
+  if (pn === '/api/netease/featured-songs') {
+    const exclude = url.searchParams.get('exclude') ?? ''
+    const seen = new Set(exclude.split(',', FEATURED_BATCH_SIZE))
+    const tracks: ReturnType<typeof mapSongRecord>[] = []
+    try {
+      const cookie = getCookie(ctx, 'netease')
+      // 网易探索推荐有时每次只返回一首，逐次取歌并限制单批请求量。
+      for (let attempt = 0; attempt < FEATURED_BATCH_SIZE && tracks.length < FEATURED_BATCH_SIZE; attempt++) {
+        const { status, body } = await call('personal_fm_mode', { mode: 'EXPLORE', limit: FEATURED_BATCH_SIZE, cookie })
+        if (res.destroyed) return true
+        if (status !== 200 || asNum(body.code) !== 200) throw new Error('网易云探索推荐暂时无法加载')
+        const songs = asArr(body.data)
+        if (!songs.length) break
+        for (const raw of songs) {
+          const track = mapSongRecord(raw)
+          const id = String(track.id)
+          if (!/^[1-9]\d*$/.test(id) || typeof track.name !== 'string' || !track.name.trim() || seen.has(id)) continue
+          seen.add(id)
+          tracks.push(track)
+          if (tracks.length === FEATURED_BATCH_SIZE) break
+        }
+      }
+      sendJson(res, { tracks, partial: false })
+    } catch (err) {
+      if (res.destroyed) return true
+      console.error('[FeaturedSongs]', err)
+      if (tracks.length) sendJson(res, { tracks, partial: true })
+      else sendJson(res, { error: '网易云歌曲精选暂时无法换一批' }, 502)
     }
     return true
   }
