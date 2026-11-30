@@ -23,7 +23,7 @@ import { useLyricStylesStore } from '../../stores/lyric-styles'
 import { LibraryTabs } from '../../pages/LibraryTabs'
 import styles from './LyricsPanel.module.css'
 import { LYRICS_COVER_PX, sizedImage } from '../../lib/image-size'
-import { gearPopoverTwist } from '../../lib/motion-presets'
+import { gearPopoverTwist, LYRICS_PANEL_FADE_MS } from '../../lib/motion-presets'
 import { LYRIC_FOLLOW_DURATION_MS, LYRIC_FOLLOW_EASING, lyricDistance, lyricFollowDelay } from '../../lib/lyric-follow'
 import { fitLyricTransition, lyricLineDwellSec, lyricLineInstantFill } from '../../lib/lyric-tempo'
 
@@ -631,7 +631,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
   const immersive = controlsHidden && !stylePickerOpen && !settingsPopOpen && !sourceDialogOpen
 
   return (
-    <div className={`${styles.panel}${lowPower ? ` ${styles.lowPower}` : ''}${mode === 'lyrics' ? ` ${styles.listeningRoom}` : ''}${mode === 'lyrics' && playerStyle === 'dock' ? ` ${styles.dockPlayer}` : ''}${mode === '3d' && lightTheme ? ` ${styles.lightScene}` : ''}${view !== 'lyrics' && lyricStyleInfo(view).darkStage ? ` ${styles.darkStage}` : ''}${open ? ` ${styles.open}` : ''}${immersive ? ` ${styles.immersive}` : ''}${backdropOccluded ? ` ${styles.noBackdrop}` : ''}`} data-playing={mode === 'lyrics' ? playing : undefined} aria-hidden={!open}>
+    <div style={{ '--lyrics-panel-fade': `${LYRICS_PANEL_FADE_MS}ms` } as React.CSSProperties} className={`${styles.panel}${lowPower ? ` ${styles.lowPower}` : ''}${mode === 'lyrics' ? ` ${styles.listeningRoom}` : ''}${mode === 'lyrics' && playerStyle === 'dock' ? ` ${styles.dockPlayer}` : ''}${mode === '3d' && lightTheme ? ` ${styles.lightScene}` : ''}${view !== 'lyrics' && lyricStyleInfo(view).darkStage ? ` ${styles.darkStage}` : ''}${open ? ` ${styles.open}` : ''}${immersive ? ` ${styles.immersive}` : ''}${backdropOccluded ? ` ${styles.noBackdrop}` : ''}`} data-playing={mode === 'lyrics' ? playing : undefined} aria-hidden={!open}>
       {/* 关页后随正文卸载页头，停止隐藏的透镜贴图更新。 */}
       {contentMounted && <div className={styles.header}>
         <HeaderDock side="left" open={open} pinned={false}>

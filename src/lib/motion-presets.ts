@@ -25,6 +25,9 @@ export const pageTransition: Transition = { duration: 0.18, ease: 'easeOut' }
 /** 图标切换快速淡入淡出（AnimatePresence 内的小图标 crossfade，如播放/暂停、音量档位）。 */
 export const iconSwap: Transition = { duration: 0.1, ease: 'easeOut' }
 
+/** 普通歌词页淡入淡出，背景在淡入完成后才可停帧。 */
+export const LYRICS_PANEL_FADE_MS = 420
+
 /** 桌面双行歌词顺序换句：整行向上滚动，使用浏览器原生动画。 */
 export const desktopLyricsScrollTiming: KeyframeAnimationOptions = { duration: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
 

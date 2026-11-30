@@ -5,9 +5,10 @@ import { useVisualStore } from '../../stores/visual'
 import { useSettingsStore } from '../../stores/settings'
 import { usePlayerStore } from '../../stores/player'
 import { solidBackgroundCss, useBackgroundStore } from '../../stores/background'
+import { useCurrentTrackCover } from '../../hooks/useTrackCover'
 import { useLightTheme } from '../../hooks/useLightTheme'
 import { useBackgroundInactive } from '../../hooks/useBackgroundInactive'
-import { gentleSpringValues } from '../../lib/motion-presets'
+import { gentleSpringValues, LYRICS_PANEL_FADE_MS } from '../../lib/motion-presets'
 import { api } from '../../lib/api'
 import {
   ensureWallpaperEngineWebToken,
@@ -33,6 +34,7 @@ interface AmbientBackgroundProps {
   covered?: boolean
   /** 暂停流体、视频和场景壁纸，保留画布或视频节点供歌词转场使用。 */
   paused?: boolean
+  ordinaryLyricsOpen?: boolean
   pauseWhileScrolling?: boolean
 }
 
@@ -117,7 +119,7 @@ function VideoBackground({ src, blur, tone, paused, pauseOnBlur, onLuma }: { src
 }
 
 /** 全局背景层：流体（封面/自定义配色）、自定义图片、视频与静态底色。播放缓动的高频 state 隔离在本组件内。 */
-export function AmbientBackground({ hidden, covered = false, paused = false, pauseWhileScrolling = false }: AmbientBackgroundProps) {
+export function AmbientBackground({ hidden, covered = false, paused = false, ordinaryLyricsOpen = false, pauseWhileScrolling = false }: AmbientBackgroundProps) {
   const coverPalette = useAmbientStore((s) => s.palette)
   const background = useBackgroundStore()
   const light = useLightTheme()
@@ -128,6 +130,18 @@ export function AmbientBackground({ hidden, covered = false, paused = false, pau
   const playing = usePlayerStore((s) => s.status === 'playing')
   const fluidEnabled = !hidden && background.kind === 'fluid' && bgFluidMotion && performanceMode !== 'eco'
   const backgroundPaused = covered || paused
+  const hasTrackCover = !!useCurrentTrackCover()
+  const opaqueLyricsOpen = fluidEnabled && ordinaryLyricsOpen && hasTrackCover
+  const [lyricsFadeDone, setLyricsFadeDone] = useState(false)
+  useEffect(() => {
+    if (!opaqueLyricsOpen) {
+      setLyricsFadeDone(false)
+      return
+    }
+    // 淡入期间仍看得到背景。多留两帧左右让合成器完成淡入，收起时立即恢复。
+    const timer = setTimeout(() => setLyricsFadeDone(true), LYRICS_PANEL_FADE_MS + 40)
+    return () => clearTimeout(timer)
+  }, [opaqueLyricsOpen])
 
   // 播放/暂停背景强度缓动：单弹簧 0↔1，避免流体参数跳变
   const playSpring = useSpring(playing ? 1 : 0, gentleSpringValues)
@@ -242,7 +256,7 @@ export function AmbientBackground({ hidden, covered = false, paused = false, pau
             colors={palette}
             pointerInteraction={bgPointerMotion}
             pauseOnBlur={background.pauseOnBlur}
-            paused={backgroundPaused}
+            paused={backgroundPaused || (opaqueLyricsOpen && lyricsFadeDone)}
             pauseWhileScrolling={pauseWhileScrolling}
             mouseForce={12}
             cursorSize={80}

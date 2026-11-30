@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLyricsStore } from '../../stores/lyrics'
 import { usePlayerStore } from '../../stores/player'
 import { KtvLine } from './KtvLine'
+import styles from './KtvLine.module.css'
 
 const h = vi.hoisted(() => ({
   enabled: true,
@@ -13,7 +14,7 @@ const h = vi.hoisted(() => ({
 vi.mock('react', async (importOriginal) => ({
   ...await importOriginal<typeof import('react')>(),
   useRef: () => ({ current: h.element }),
-  useEffect: (effect: () => (() => void) | undefined, deps: unknown[]) => {
+  useLayoutEffect: (effect: () => (() => void) | undefined, deps: unknown[]) => {
     if (h.deps && deps.every((value, index) => Object.is(value, h.deps![index]))) return
     h.cleanup?.()
     h.deps = deps
@@ -83,9 +84,28 @@ describe('逐字歌词资源生命周期', () => {
     expect(requestAnimationFrame).toHaveBeenCalledTimes(2)
   })
 
-  it('非当前行不创建逐字动画和帧循环', () => {
-    render(false)
+  it('只为当前行挂载扫光层，已唱行直接使用亮色', () => {
+    const line = (active: boolean, past = false) => renderToStaticMarkup(
+      <KtvLine words={words} lineStartMs={0} active={active} dim={!active} past={past} />
+    )
+    expect(line(false)).not.toContain(styles.charFill)
+    expect(line(false)).not.toContain(styles.solidFill)
+    expect(line(false, true)).not.toContain(styles.charFill)
+    expect(line(false, true)).toContain(styles.solidFill)
     expect(animate).not.toHaveBeenCalled()
     expect(requestAnimationFrame).not.toHaveBeenCalled()
+
+    expect(line(true)).toContain(styles.charFill)
+    expect(animate).toHaveBeenCalledTimes(1)
+    expect(animation.currentTime).toBe(500)
+    expect(line(false, true)).not.toContain(styles.charFill)
+    expect(animation.cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('没有逐字扫光的当前行直接使用亮色', () => {
+    const html = renderToStaticMarkup(<KtvLine words={words} lineStartMs={0} active instantFill />)
+    expect(html).toContain(styles.solidFill)
+    expect(html).not.toContain(styles.charFill)
+    expect(animate).not.toHaveBeenCalled()
   })
 })

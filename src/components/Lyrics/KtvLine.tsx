@@ -1,6 +1,6 @@
 /** 原生时间戳驱动的逐字高亮：每个词独立裁剪，媒体时钟直接定位浏览器动画。 */
 
-import { memo, useEffect, useMemo, useRef } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef } from 'react'
 import { useSettingsStore } from '../../stores/settings'
 import { subscribeLyricFrames } from '../../lib/lyric-frame-clock'
 import { createWordHighlightTimeline, hasWordTiming } from '../../lib/word-highlight-timeline'
@@ -24,11 +24,13 @@ export const KtvLine = memo(function KtvLine({ words, lineStartMs, active, dim, 
   const wordsRef = useRef<HTMLDivElement>(null)
   const wordMotion = useSettingsStore((s) => s.performance.lyricsWordMotion)
 
-  const timed = hasWordTiming(words) && !instantFill
+  const highlight = active && wordMotion && !instantFill && hasWordTiming(words)
+  const solidFill = active ? !highlight : wordMotion && (!dim || past)
   // 按词组成不可拆的换行单元，标点不落单；亮层顺序与 words 一致，逐字时间轴照常对应。
   const units = useMemo(() => groupLyricBreakUnits(words.map((word) => word.text)), [words])
-  useEffect(() => {
-    if (!active || !timed || !wordMotion || !wordsRef.current) return
+  // 换句时在绘制前就把新挂载的亮层对齐媒体时钟。
+  useLayoutEffect(() => {
+    if (!highlight || !wordsRef.current) return
     const elements = Array.from(wordsRef.current.querySelectorAll(`.${styles.charFill}`))
     const timeline = createWordHighlightTimeline(elements, words)
     if (!timeline) return
@@ -37,15 +39,14 @@ export const KtvLine = memo(function KtvLine({ words, lineStartMs, active, dim, 
       stop()
       timeline.dispose()
     }
-  }, [active, timed, wordMotion, lineStartMs, words])
+  }, [highlight, lineStartMs, words])
 
   return (
     <div className={[
       styles.line,
       active ? styles.active : '',
-      !timed || !wordMotion ? styles.untimed : '',
+      solidFill ? styles.solidFill : '',
       dim ? styles.dim : '',
-      past ? styles.past : '',
       alignLeft ? styles.alignLeft : '',
     ].filter(Boolean).join(' ')}>
       <div className={styles.words} ref={wordsRef}>
@@ -54,7 +55,7 @@ export const KtvLine = memo(function KtvLine({ words, lineStartMs, active, dim, 
             {unit.map((i) => (
               <span key={i} className={styles.char}>
                 {words[i].text}
-                <span className={styles.charFill} aria-hidden="true">{words[i].text}</span>
+                {highlight && <span className={styles.charFill} aria-hidden="true">{words[i].text}</span>}
               </span>
             ))}
           </span>

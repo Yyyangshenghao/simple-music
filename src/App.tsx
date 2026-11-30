@@ -169,6 +169,7 @@ export default function App() {
           <AmbientBackground
             hidden={lyricsOpen && lyricsMode !== 'lyrics' && lyricStyleInfo(lyricsMode).webgl}
             covered={!!detailBackdropCover}
+            ordinaryLyricsOpen={lyricsOpen && lyricsMode === 'lyrics'}
             paused={largeRenderViewport && lyricsOpen && lyricsMode === 'lyrics'}
             pauseWhileScrolling={largeRenderViewport}
           />

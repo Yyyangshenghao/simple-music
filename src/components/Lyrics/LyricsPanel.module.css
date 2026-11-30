@@ -46,7 +46,7 @@
   /* 纯歌词模式不整页上滑：面板淡入，封面从底部播放栏飞到舞台位置衔接。 */
   transform: none;
   opacity: 0;
-  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.42s;
+  transition: opacity var(--lyrics-panel-fade) cubic-bezier(0.22, 1, 0.36, 1), visibility 0s var(--lyrics-panel-fade);
   --lyric-inactive-color: rgba(var(--lyrics-ink-rgb), 0.48);
   --lyric-inactive-opacity: 1;
 }
