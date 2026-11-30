@@ -94,10 +94,10 @@ export function AppleMusicRegionSelect() {
   }
 
   return (
-    <span className={styles.region} title={title}>
+    <div className={styles.region} title={title}>
       <Select value={value} options={appleRegionOptions(value)} aria-label="Apple Music 地区" disabled={locked || busy}
         onChange={(next) => void change(next)} />
-    </span>
+    </div>
   )
 }
 

@@ -28,6 +28,7 @@ import { LibraryToolbar } from '../components/ui/LibraryToolbar'
 import { ActionButton } from '../components/ui/ActionButton'
 import { CloseIcon } from '../components/ui/CloseIcon'
 import { BackButton } from '../components/ui/BackButton'
+import { Select } from '../components/ui/Select'
 import { JellyRadio } from '../components/ui/JellyRadio'
 import { OfflineMusicTab } from './OfflineMusicTab'
 import { AppPlaylistsTab } from './AppPlaylistsTab'
@@ -75,10 +76,10 @@ type LocalSortDir = 'asc' | 'desc'
 /** 56px 曲目行加 2px 行间距，与我的库原有列表尺寸一致。 */
 const TRACK_ROW_HEIGHT = 58
 
-const LOCAL_SORT_FIELDS: { field: LocalSortField; label: string }[] = [
-  { field: 'name', label: '标题' },
-  { field: 'artist', label: '艺人' },
-  { field: 'mtimeMs', label: '添加时间' },
+const LOCAL_SORT_OPTIONS: { value: LocalSortField; label: string }[] = [
+  { value: 'name', label: '标题' },
+  { value: 'artist', label: '艺人' },
+  { value: 'mtimeMs', label: '添加时间' },
 ]
 
 /** 本地曲目比较器:字符串字段按 localeCompare,时间字段按数值;缺省值排到末尾。 */
@@ -408,59 +409,9 @@ function LocalSortMenu({
   dir: LocalSortDir
   onChange: (field: LocalSortField, dir: LocalSortDir) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const current = LOCAL_SORT_FIELDS.find((f) => f.field === field) ?? LOCAL_SORT_FIELDS[0]
-
-  useEffect(() => {
-    if (!open) return
-    function onDocClick(e: MouseEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onDocClick)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDocClick)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
   return (
-    <div className={styles.sortMenu} ref={rootRef}>
-      <button
-        type="button"
-        className={`${styles.sortToggle} no-drag`}
-        aria-label="本地音乐排序"
-        title="排序方式"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span className={styles.sortValue}>{current.label}</span>
-        <svg className={styles.sortCaret} data-open={open} width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
-      </button>
-      {open && (
-        <div className={styles.sortDropdown} role="listbox">
-          {LOCAL_SORT_FIELDS.map((f) => (
-            <button
-              key={f.field}
-              type="button"
-              role="option"
-              aria-selected={f.field === field}
-              className={`${styles.sortOption} no-drag${f.field === field ? ` ${styles.sortOptionActive}` : ''}`}
-              onClick={() => {
-                onChange(f.field, dir)
-                setOpen(false)
-              }}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className={styles.sortMenu}>
+      <Select aria-label="本地音乐排序" value={field} options={LOCAL_SORT_OPTIONS} onChange={value => onChange(value, dir)} />
       <button
         type="button"
         className={`${styles.sortDirBtn} no-drag`}

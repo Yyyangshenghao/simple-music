@@ -50,12 +50,3 @@
 
 /* 按钮沿用应用的胶囊形（导航、弹窗、播放条都是胶囊）；输入类控件保持 Astryx 圆角。 */
 [data-astryx-theme="neutral"] .astryx-button { border-radius: var(--sm-radius-pill); }
-
-/* Selector 的浮层可能渲染到外层，按页面根节点上的独立动效开关匹配。 */
-[data-popover-sprout-motion-off] .astryx-selector-popup { animation: none; }
-[data-icon-motion-off] .astryx-selector-indicator-icon { transition: none; }
-
-@media (prefers-reduced-motion: reduce) {
-  .astryx-selector-popup { animation: none; }
-  .astryx-selector-indicator-icon { transition: none; }
-}

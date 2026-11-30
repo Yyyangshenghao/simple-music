@@ -104,7 +104,7 @@ describe('Apple Music 设置', () => {
   it('地区：未登录可选登录页地区，登录后显示账号地区并禁用', () => {
     h.account = { ...connected, loggedIn: false, connected: false, loginStorefront: 'us' }
     let html = renderToStaticMarkup(<AppleMusicRegionSelect />)
-    expect(html).toMatch(/<label[^>]*>Apple Music 地区<\/label>/)
+    expect(html).toMatch(/<button[^>]*aria-label="Apple Music 地区"[^>]*role="combobox"/)
     expect(html).toContain('美国')
     expect(html).not.toMatch(/<button[^>]*role="combobox"[^>]*aria-disabled="true"/)
     expect(html).toContain('选与 Apple 账号一致的地区')

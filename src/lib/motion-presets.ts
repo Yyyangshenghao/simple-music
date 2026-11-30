@@ -145,3 +145,11 @@ export const scrubFieldReturn: Transition = { type: 'spring', duration: 0.3, bou
  * stiffness 基础刚度，bounce 回弹量，jelly 横纵向错拍的程度。
  */
 export const jellyRadio = { swell: 0.16, barge: 5, shrink: 0.04, jelly: 1, bounce: 0.25, stagger: 22, stiffness: 580 }
+
+/** Glide Select：浮层从触发器一角展开，高亮随后在选项之间滑动。 */
+export const glideSelectMotion = {
+  open: 180,
+  close: 120,
+  glide: 220,
+  ease: 'cubic-bezier(0.23, 1, 0.32, 1)'
+} as const

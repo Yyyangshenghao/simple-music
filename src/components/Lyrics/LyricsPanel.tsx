@@ -418,7 +418,9 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
       if (!settingsAnchorRef.current?.contains(event.target as Node)) setSettingsPopOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSettingsPopOpen(false)
+      if (event.key === 'Escape' && !settingsPopRef.current?.querySelector('[data-glide-select]:popover-open')) {
+        setSettingsPopOpen(false)
+      }
     }
     window.addEventListener('pointerdown', onPointerDown, true)
     window.addEventListener('keydown', onKeyDown, true)
