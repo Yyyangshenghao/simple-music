@@ -207,6 +207,10 @@ export class LiquidLensRenderer {
 
   get hasStrip() { return this.stripWidth > 0 }
 
+  dispose() {
+    if (!this.gl.isContextLost()) this.gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+
   render(frame: LensFrame, density: number) {
     const { gl, uniforms: u } = this
     const canvas = gl.canvas as HTMLCanvasElement

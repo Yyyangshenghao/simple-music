@@ -98,6 +98,18 @@ describe('氛围背景按需加载', () => {
     expect(covered).toContain('data-covered')
   })
 
+  it('歌词页停帧时保留可见的背景画布供转场使用', async () => {
+    flags.bgFluidMotion = true
+    flags.performanceMode = 'balanced'
+    renderToStaticMarkup(<AmbientBackground />)
+    await vi.dynamicImportSettled()
+    const paused = renderToStaticMarkup(<AmbientBackground paused />)
+    expect(paused).toContain('data-testid="liquid-ether"')
+    expect(paused).toContain('data-paused="true"')
+    expect(paused).not.toContain('data-covered')
+    expect(renderToStaticMarkup(<AmbientBackground />)).toContain('data-paused="false"')
+  })
+
   it('鼠标跟随可单独关闭，背景流动仍保持挂载', async () => {
     flags.bgFluidMotion = true
     flags.reduceTransparency = false

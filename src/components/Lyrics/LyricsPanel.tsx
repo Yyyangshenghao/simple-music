@@ -632,8 +632,8 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
 
   return (
     <div className={`${styles.panel}${lowPower ? ` ${styles.lowPower}` : ''}${mode === 'lyrics' ? ` ${styles.listeningRoom}` : ''}${mode === 'lyrics' && playerStyle === 'dock' ? ` ${styles.dockPlayer}` : ''}${mode === '3d' && lightTheme ? ` ${styles.lightScene}` : ''}${view !== 'lyrics' && lyricStyleInfo(view).darkStage ? ` ${styles.darkStage}` : ''}${open ? ` ${styles.open}` : ''}${immersive ? ` ${styles.immersive}` : ''}${backdropOccluded ? ` ${styles.noBackdrop}` : ''}`} data-playing={mode === 'lyrics' ? playing : undefined} aria-hidden={!open}>
-      {/* Header：沉浸模式下淡出 */}
-      <div className={styles.header}>
+      {/* 关页后随正文卸载页头，停止隐藏的透镜贴图更新。 */}
+      {contentMounted && <div className={styles.header}>
         <HeaderDock side="left" open={open} pinned={false}>
           <button className={`${styles.closeBtn} no-drag`} onClick={onClose} aria-label="收起歌词" title="收起">
             <span className={styles.closeBtnIcon}><ChevronDown /></span>
@@ -679,7 +679,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
         </div>
         </HeaderDock>
 
-      </div>
+      </div>}
 
       {/* ===== 跃字模式 =====(与纯歌词共用封面虚化底与氛围霞光;收起后卸载) */}
       {mode === 'pop' && contentMounted && (

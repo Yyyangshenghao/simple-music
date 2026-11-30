@@ -4,7 +4,10 @@ import styles from './LiquidEther.module.css';
 
 /** 最后一次滚轮后这段时间内的鼠标移动视为跟随内容，不驱动流体。 */
 const WHEEL_QUIET_MS = 400;
+const SCROLL_QUIET_MS = 150
+const RESIZE_SETTLE_MS = 120
 const MAX_OUTPUT_PIXELS = 1280 * 720;
+const MAX_SIMULATION_BASE_PIXELS = 1600 * 900
 
 function makePaletteTexture(stops: string[]): THREE.DataTexture {
   let arr: string[];
@@ -78,6 +81,8 @@ interface LiquidEtherProps {
    * 直接卸载会让返回时重建整个流体模拟，既慢又会闪一帧底色。
    */
   paused?: boolean;
+  /** 高像素视口滚动时暂留当前画面，给内容滚动让出 GPU。 */
+  pauseWhileScrolling?: boolean
 }
 
 export default function LiquidEther({
@@ -106,6 +111,7 @@ export default function LiquidEther({
   interactBoostMs = 2000,
   pauseOnBlur = true,
   paused = false,
+  pauseWhileScrolling = false,
 }: LiquidEtherProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -114,7 +120,8 @@ export default function LiquidEther({
   const rafRef = useRef<number | null>(null);
   const intersectionObserverRef = useRef<IntersectionObserver | null>(null);
   const isVisibleRef = useRef(true);
-  const resizeRafRef = useRef<number | null>(null);
+  const lastScrollRef = useRef(-Infinity)
+  const isScrolling = (now: number) => now - lastScrollRef.current < SCROLL_QUIET_MS
   const colorsRef = useRef<string[]>(colors);
   // 热更新路径:play/pause 切换帧率上限时不重建整个模拟,渲染循环每帧从 ref 读取
   const fpsCapRef = useRef(fpsCap);
@@ -170,7 +177,7 @@ export default function LiquidEther({
         this.height = Math.max(1, Math.floor(rect.height));
         this.aspect = this.width / this.height;
         if (this.renderer) {
-          // 渐变画布由 CSS 铺满窗口。只限制输出像素，速度场和指针继续使用容器尺寸。
+          // 渐变画布由 CSS 铺满窗口，指针继续使用容器尺寸。
           const scale = Math.min(1, Math.sqrt(MAX_OUTPUT_PIXELS / (this.width * this.height)));
           const width = Math.max(1, Math.floor(this.width * scale));
           const height = Math.max(1, Math.floor(this.height * scale));
@@ -283,7 +290,8 @@ export default function LiquidEther({
       _onMouseMove = (event: MouseEvent) => {
         if (!this.pointerInteraction) return;
         // 滚轮期间跳过：不提帧、不注入跟手力，也不逐事件读取容器布局。
-        if (performance.now() - this.lastWheel < WHEEL_QUIET_MS) return;
+        const now = performance.now()
+        if (now - this.lastWheel < WHEEL_QUIET_MS || isScrolling(now)) return
         if (!this.updateHoverState(event.clientX, event.clientY)) return;
         if (this.onInteract) this.onInteract();
         if (this.isAutoActive && !this.hasUserControl && !this.takeoverActive) {
@@ -304,7 +312,7 @@ export default function LiquidEther({
         this.hasUserControl = true;
       };
       _onTouchStart = (event: TouchEvent) => {
-        if (!this.pointerInteraction) return;
+        if (!this.pointerInteraction || isScrolling(performance.now())) return
         if (event.touches.length !== 1) return;
         const t = event.touches[0];
         if (!this.updateHoverState(t.clientX, t.clientY)) return;
@@ -313,7 +321,7 @@ export default function LiquidEther({
         this.hasUserControl = true;
       };
       _onTouchMove = (event: TouchEvent) => {
-        if (!this.pointerInteraction) return;
+        if (!this.pointerInteraction || isScrolling(performance.now())) return
         if (event.touches.length !== 1) return;
         const t = event.touches[0];
         if (!this.updateHoverState(t.clientX, t.clientY)) return;
@@ -922,6 +930,7 @@ export default function LiquidEther({
       };
       fboSize = new THREE.Vector2();
       cellScale = new THREE.Vector2();
+      simulationScale = 1
       boundarySpace = new THREE.Vector2();
       advection!: Advection;
       externalForce!: ExternalForce;
@@ -1023,8 +1032,11 @@ export default function LiquidEther({
         });
       }
       calcSize() {
-        const width = Math.max(1, Math.round(this.options.resolution * Common.width));
-        const height = Math.max(1, Math.round(this.options.resolution * Common.height));
+        // 先限制模拟的基准面积，再应用画质档位各自的分辨率比例。
+        this.simulationScale = Math.min(1, Math.sqrt(MAX_SIMULATION_BASE_PIXELS / (Common.width * Common.height)))
+        const resolution = this.simulationScale * this.options.resolution
+        const width = Math.max(1, Math.round(resolution * Common.width))
+        const height = Math.max(1, Math.round(resolution * Common.height))
         const px_x = 1.0 / width;
         const px_y = 1.0 / height;
         this.cellScale.set(px_x, px_y);
@@ -1048,7 +1060,8 @@ export default function LiquidEther({
           BFECC: this.options.BFECC
         });
         this.externalForce.update({
-          cursor_size: this.options.cursor_size,
+          // 注入力半径以网格单元计量，降采样时同步缩放以保留屏幕上的作用范围。
+          cursor_size: this.options.cursor_size * this.simulationScale,
           mouse_force: this.options.mouse_force,
           cellScale: this.cellScale
         });
@@ -1130,6 +1143,7 @@ export default function LiquidEther({
       autoDriver!: AutoDriver;
       lastUserInteraction: number;
       running = false;
+      resizePending = false
       // 窗口失焦（切到别的 App/窗口）时默认暂停：否则即使被完全挡住，全屏流体模拟仍会一直满帧跑，
       // 是 Electron 端风扇狂转的主因之一（Chromium 的 backgroundThrottling 在本项目里被全局关闭了）。
       // 用户可关闭失焦暂停，把背景放在副屏时继续流动；最小化/隐藏仍会停。
@@ -1154,16 +1168,11 @@ export default function LiquidEther({
           rampDuration: props.autoRampDuration
         });
         this.init();
-        window.addEventListener('resize', this._resize);
         document.addEventListener('visibilitychange', this._onVisibility);
         window.addEventListener('blur', this._onBlur);
         window.addEventListener('focus', this._onFocus);
         this.running = false;
       }
-      _resize = () => {
-        Common.resize();
-        this.output.resize();
-      };
       setPointerInteraction(enabled: boolean) {
         if (Mouse.pointerInteraction === enabled) return;
         Mouse.setPointerInteraction(enabled);
@@ -1194,6 +1203,12 @@ export default function LiquidEther({
         this.output = new Output();
       }
       render() {
+        // 调整尺寸时画布会被清空，和下一次绘制放在同一帧，停帧时保留旧画面。
+        if (this.resizePending) {
+          this.resizePending = false
+          Common.resize()
+          this.output.resize()
+        }
         if (this.autoDriver) this.autoDriver.update();
         Mouse.update();
         Common.update();
@@ -1204,19 +1219,23 @@ export default function LiquidEther({
         if (!this.running) return;
         // 先排下一帧再决定本帧是否跳过,保证循环不断链
         rafRef.current = requestAnimationFrame(this._loop);
+        const now = performance.now()
+        if (isScrolling(now)) {
+          Mouse.coords_old.copy(Mouse.coords)
+          return
+        }
         let cap = fpsCapRef.current;
         // 交互提帧:交互后的短窗口内改用 interactFpsCap,静置超时自动回落
         const boost = interactFpsCapRef.current;
         if (
           Mouse.pointerInteraction && boost !== undefined &&
           // 开始滚动即退出提帧，把 GPU 留给滚动合成。
-          this.lastUserInteraction > Mouse.lastWheel &&
-          performance.now() - this.lastUserInteraction < interactBoostMsRef.current
+          this.lastUserInteraction > Math.max(Mouse.lastWheel, lastScrollRef.current) &&
+          now - this.lastUserInteraction < interactBoostMsRef.current
         ) {
           cap = boost;
         }
         if (cap > 0) {
-          const now = performance.now();
           // -1ms 容差:避免 rAF 时间抖动导致周期性丢帧(如 30fps 变成 28fps)
           if (now - this._lastFrameMs < 1000 / cap - 1) return;
           this._lastFrameMs = now;
@@ -1237,7 +1256,6 @@ export default function LiquidEther({
       }
       dispose() {
         try {
-          window.removeEventListener('resize', this._resize);
           document.removeEventListener('visibilitychange', this._onVisibility);
           window.removeEventListener('blur', this._onBlur);
           window.removeEventListener('focus', this._onFocus);
@@ -1313,18 +1331,18 @@ export default function LiquidEther({
     io.observe(container);
     intersectionObserverRef.current = io;
 
+    // 拖动期间由 CSS 缩放旧画布，等容器稳定后统一调整输出和模拟纹理。
+    let resizeTimer: ReturnType<typeof setTimeout> | undefined
     const ro = new ResizeObserver(() => {
-      if (!webglRef.current) return;
-      if (resizeRafRef.current) cancelAnimationFrame(resizeRafRef.current);
-      resizeRafRef.current = requestAnimationFrame(() => {
-        if (!webglRef.current) return;
-        webglRef.current._resize();
-      });
-    });
+      clearTimeout(resizeTimer)
+      webgl.resizePending = false
+      resizeTimer = setTimeout(() => { webgl.resizePending = true }, RESIZE_SETTLE_MS)
+    })
     ro.observe(container);
     resizeObserverRef.current = ro;
 
     return () => {
+      clearTimeout(resizeTimer)
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       if (resizeObserverRef.current) {
         try {
@@ -1367,6 +1385,19 @@ export default function LiquidEther({
   useEffect(() => {
     webglRef.current?.setPointerInteraction(pointerInteraction);
   }, [pointerInteraction]);
+
+  useEffect(() => {
+    if (!pauseWhileScrolling) return
+    const owner = mountRef.current?.ownerDocument
+    if (!owner) return
+    // 捕获嵌套容器实际发生的滚动，覆盖滚动条拖动、键盘和触控板惯性。
+    const onScroll = () => { lastScrollRef.current = performance.now() }
+    owner.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => {
+      owner.removeEventListener('scroll', onScroll, true)
+      lastScrollRef.current = -Infinity
+    }
+  }, [pauseWhileScrolling])
 
   // 失焦暂停与遮挡暂停只同步运行状态，不重建流体：
   // 关掉失焦暂停后即便窗口已失焦也立即续跑；被封面遮住时停帧并在揭开后接着画。

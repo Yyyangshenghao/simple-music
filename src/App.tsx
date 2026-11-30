@@ -12,6 +12,7 @@ import { useNowPlayingCoverPreload } from './hooks/useNowPlayingCoverPreload'
 import { useAmbientPalette } from './hooks/useAmbientPalette'
 import { useAccentTheme } from './hooks/useAccentTheme'
 import { useIdleHide } from './hooks/useIdleHide'
+import { useLargeRenderViewport } from './hooks/useLargeRenderViewport'
 import { useSettingsStore } from './stores/settings'
 import { startUpdateAutoCheck } from './stores/update'
 import { useBackdropStore } from './stores/backdrop'
@@ -66,6 +67,7 @@ export default function App() {
   const storedLyricsMode = useSettingsStore((s) => s.lyricsPanelMode)
   const lyricStyle = useLyricStylesStore((s) => s.style)
   const lyricsMode = resolveLyricsView({ mode: storedLyricsMode, style: lyricStyle })
+  const largeRenderViewport = useLargeRenderViewport()
   const lyricsSourceOpen = useLyricsSourceDialogStore((s) => s.open)
   // 歌词页打开时,鼠标/键盘空闲 3s 进入沉浸模式,淡出播放栏与歌词页控件
   const controlsHidden = useIdleHide(lyricsOpen && !gameEnabled && !lyricsSourceOpen)
@@ -162,11 +164,13 @@ export default function App() {
       <UnlikeConfirmDialog />
       {mainVisible && !gameEnabled && <MotionConfig reducedMotion="never">
       <WindowChrome lyricsOpen={lyricsOpen}>
-        <div data-app-root className={styles.root} data-view={currentView === 'shuange' ? 'shuange' : undefined}>
+        <div data-app-root data-large-render-viewport={largeRenderViewport || undefined} className={styles.root} data-view={currentView === 'shuange' ? 'shuange' : undefined}>
           {/* 详情页只是用封面盖住背景，不能卸载：卸载会重建视频解码与壁纸 WebGL，返回时闪白。 */}
           <AmbientBackground
             hidden={lyricsOpen && lyricsMode !== 'lyrics' && lyricStyleInfo(lyricsMode).webgl}
             covered={!!detailBackdropCover}
+            paused={largeRenderViewport && lyricsOpen && lyricsMode === 'lyrics'}
+            pauseWhileScrolling={largeRenderViewport}
           />
           <DetailBackdrop />
           <TopBar hidden={lyricsOpen} />

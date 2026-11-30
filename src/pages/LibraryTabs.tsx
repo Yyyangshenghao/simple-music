@@ -255,6 +255,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
       }, window.devicePixelRatio || 1)
     }
     const rebuild = async () => {
+      if (disposed) return
       const current = ++version
       const color = lensRef.current ? getComputedStyle(lensRef.current).color : '#fff'
       lastPalette = paletteKey()
@@ -291,6 +292,12 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
       resize.disconnect()
       theme.disconnect()
       canvas.removeEventListener('webglcontextlost', onLost)
+      // effect 重跑仍复用原画布；只有画布真正卸载才释放其 WebGL 上下文。
+      queueMicrotask(() => {
+        if (canvasRef.current === canvas) return
+        if (rendererRef.current?.canvas === canvas) rendererRef.current = null
+        renderer.dispose()
+      })
     }
   }, [ready, reducedMotion, glFailed, itemsKey])
 

@@ -47,9 +47,10 @@ describe('歌词场景按需加载', () => {
     const render = (open: boolean) => renderToStaticMarkup(<LyricsPanel open={open} onClose={vi.fn()} />)
 
     settings.mode = 'dynamic'
-    render(false)
+    expect(render(false)).not.toContain('aria-label="歌词显示模式"')
     settings.mode = 'lyrics'
     const ordinary = render(true)
+    expect(ordinary).toContain('aria-label="歌词显示模式"')
     expect(ordinary).toContain('暂无歌词')
     expect(ordinary).toContain('aria-label="歌词播放控制"')
     expect(ordinary).not.toContain('aria-label="查看歌词"')

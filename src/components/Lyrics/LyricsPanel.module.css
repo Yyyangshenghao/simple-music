@@ -707,6 +707,20 @@
 
 .panel.lowPower .flowStage { display: none; }
 
+/* 大视口的普通歌词保留静态氛围色与文字动效，省去全屏背景取样和逐行模糊。 */
+:global(:where([data-large-render-viewport])) .panel.listeningRoom {
+  background: var(--lyrics-solid-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:global(:where([data-large-render-viewport])) .listeningRoom :is(.auroraStage, .flowStage) { animation: none; }
+
+:global(:where([data-large-render-viewport])) .listeningRoom .lyricsScroll [data-line] {
+  filter: none;
+  transition-property: background, opacity;
+}
+
 @keyframes flowOrbit {
   to { transform: rotate(360deg); }
 }

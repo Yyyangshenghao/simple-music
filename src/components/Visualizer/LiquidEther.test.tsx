@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   targetFormats: new Set<number>(),
   floatRenderTargets: true,
   forces: [] as { x: number; y: number }[],
+  cursorRadius: 0,
 }))
 
 vi.mock('react', () => ({
@@ -58,7 +59,10 @@ vi.mock('three', async (importOriginal) => ({
       for (const child of scene.children) {
         const material = (child as import('three').Mesh).material as import('three').RawShaderMaterial
         const force = material?.uniforms?.force?.value as { x: number; y: number } | undefined
-        if (force) h.forces.push({ x: force.x, y: force.y })
+        if (force) {
+          h.forces.push({ x: force.x, y: force.y })
+          h.cursorRadius = material.uniforms.scale.value.x * material.uniforms.px.value.x
+        }
       }
     }
   },
@@ -72,10 +76,11 @@ let now = 0
 let nextFrame = 0
 let width = 1000
 let height = 700
+let notifyResize: (() => void) | undefined
 
-function render(pointerInteraction?: boolean, autoDemo = true, pauseOnBlur?: boolean, paused?: boolean) {
+function render(pointerInteraction?: boolean, autoDemo = true, pauseOnBlur?: boolean, paused?: boolean, resolution?: number, pauseWhileScrolling?: boolean) {
   h.refIndex = h.effectIndex = 0
-  LiquidEther({ pointerInteraction, colors, autoDemo, fpsCap: 20, interactFpsCap: 60, autoResumeDelay: 2000, pauseOnBlur, paused })
+  LiquidEther({ pointerInteraction, colors, autoDemo, fpsCap: 20, interactFpsCap: 60, autoResumeDelay: 2000, pauseOnBlur, paused, resolution, pauseWhileScrolling })
   h.pending.splice(0).forEach((effect) => effect())
 }
 
@@ -91,6 +96,7 @@ function move(x: number, y: number) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers()
   h.refs = []
   h.effects = []
   h.pending = []
@@ -100,12 +106,14 @@ beforeEach(() => {
   h.targetFormats.clear()
   h.floatRenderTargets = true
   h.forces = []
+  h.cursorRadius = 0
   frames.clear()
   listeners.clear()
   documentListeners.clear()
   now = nextFrame = 0
   width = 1000
   height = 700
+  notifyResize = undefined
   const view = {
     addEventListener: (name: string, callback: EventListener) => listeners.set(name, callback),
     removeEventListener: (name: string) => listeners.delete(name),
@@ -129,13 +137,18 @@ beforeEach(() => {
   })
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
   vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
-  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { notifyResize = callback }
+    observe() {}
+    disconnect() {}
+  })
   vi.spyOn(performance, 'now').mockImplementation(() => now)
   vi.spyOn(Math, 'random').mockReturnValue(0.75)
 })
 
 afterEach(() => {
   h.effects.forEach((effect) => effect.cleanup?.())
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -156,20 +169,32 @@ describe('流体鼠标跟随解耦', () => {
     expect(h.targetFormats).toEqual(new Set([RGBAFormat]))
   })
 
-  it('限制大窗口输出像素并保留模拟分辨率，缩回小窗口时恢复原尺寸', () => {
-    width = 2560
-    height = 1440
-    render()
+  it.each([
+    { resolution: 0.5, large: [800, 450], small: [450, 300] },
+    { resolution: 0.4, large: [640, 360], small: [360, 240] },
+  ])('模拟分辨率比例为 $resolution 时，大窗口限像素并保留鼠标作用范围', ({ resolution, large, small }) => {
+    width = 1920
+    height = 1080
+    render(undefined, true, undefined, undefined, resolution)
     frame(100)
     expect(h.outputSize).toEqual([1280, 720])
-    expect(h.targetSize).toEqual([1280, 720])
+    expect(h.targetSize).toEqual(large)
+    expect(h.cursorRadius).toBeCloseTo(100 / (width * resolution))
+
+    width = 1200
+    notifyResize?.()
+    vi.advanceTimersByTime(90)
+    expect(h.outputSize).toEqual([1280, 720])
 
     width = 900
     height = 600
-    listeners.get('resize')?.({} as Event)
+    notifyResize?.()
+    vi.advanceTimersByTime(90)
+    expect(h.outputSize).toEqual([1280, 720])
+    vi.advanceTimersByTime(30)
     frame(200)
     expect(h.outputSize).toEqual([900, 600])
-    expect(h.targetSize).toEqual([450, 300])
+    expect(h.targetSize).toEqual(small)
     expect(h.rendererCount).toBe(1)
   })
 
@@ -187,6 +212,43 @@ describe('流体鼠标跟随解耦', () => {
     expect(h.forces).toHaveLength(count)
     frame(350)
     expect(h.forces).toHaveLength(count + 1)
+  })
+
+  it('高像素窗口中，鼠标跟随关闭时实际滚动仍暂停流体，结束后复用场景继续', () => {
+    render(false, true, undefined, undefined, undefined, true)
+    frame(100)
+    const count = h.forces.length
+    const scroll = documentListeners.get('scroll')
+    expect(scroll).toBeDefined()
+    scroll?.({} as Event)
+    width = 1200
+    notifyResize?.()
+    vi.advanceTimersByTime(120)
+    frame(180)
+    scroll?.({} as Event)
+    frame(280)
+    expect(h.forces).toHaveLength(count)
+    expect(h.outputSize).toEqual([1000, 700])
+    frame(340)
+    expect(h.forces).toHaveLength(count + 1)
+    expect(h.outputSize).toEqual([1200, 700])
+    expect(h.rendererCount).toBe(1)
+    render(false, true, undefined, undefined, undefined, false)
+    expect(documentListeners.has('scroll')).toBe(false)
+  })
+
+  it('触摸滚动期间跳过触控注入，停止后可继续跟随', () => {
+    render(true, false, undefined, undefined, undefined, true)
+    frame(100)
+    const touch = { touches: [{ clientX: 500, clientY: 250 }] } as unknown as Event
+    documentListeners.get('scroll')?.({} as Event)
+    listeners.get('touchmove')?.(touch)
+    frame(280)
+    expect(h.forces.at(-1)).toEqual({ x: 0, y: 0 })
+
+    listeners.get('touchmove')?.(touch)
+    frame(330)
+    expect(h.forces.at(-1)).not.toEqual({ x: 0, y: 0 })
   })
 
   it('热切换清理悬停和接管状态，恢复自动漂流，不重建场景；再次开启可交互', () => {
