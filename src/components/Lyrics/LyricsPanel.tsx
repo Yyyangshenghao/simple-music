@@ -713,7 +713,6 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
 
           {/* 氛围霞光舞台：两团氛围色缓慢漂移，跟切歌变色 */}
           <div className={styles.auroraStage} aria-hidden="true" />
-          <div className={styles.flowStage} aria-hidden="true" />
 
           {/* Apple Music 式左右分栏:左侧封面+信息,右侧歌词 */}
           <div

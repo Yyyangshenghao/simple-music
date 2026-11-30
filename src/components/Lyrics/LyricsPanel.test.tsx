@@ -52,12 +52,16 @@ describe('歌词场景按需加载', () => {
     const ordinary = render(true)
     expect(ordinary).toContain('aria-label="歌词显示模式"')
     expect(ordinary).toContain('暂无歌词')
+    expect(ordinary).toContain(styles.auroraStage)
+    expect(ordinary).not.toContain(styles.flowStage)
     expect(ordinary).toContain('aria-label="歌词播放控制"')
     expect(ordinary).not.toContain('aria-label="查看歌词"')
     expect(render(false)).not.toContain('aria-label="歌词播放控制"')
     settings.mode = 'dynamic'
     settings.style = 'pop'
-    expect(render(true)).not.toContain('data-testid="lyrics-scene"')
+    const pop = render(true)
+    expect(pop).toContain(styles.flowStage)
+    expect(pop).not.toContain('data-testid="lyrics-scene"')
     await vi.dynamicImportSettled()
     expect(scene.loads).toBe(0)
 

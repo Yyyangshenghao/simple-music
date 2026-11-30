@@ -687,7 +687,7 @@
   z-index: 0;
 }
 
-/* 背景流光：两团封面取色光斑围绕画面缓慢公转，只动 transform，不做模糊动画。 */
+/* 跃字舞台流光：两团封面取色光斑围绕画面缓慢公转，只动 transform。 */
 .flowStage {
   position: absolute;
   inset: -35%;
@@ -714,7 +714,7 @@
   -webkit-backdrop-filter: none;
 }
 
-:global(:where([data-large-render-viewport])) .listeningRoom :is(.auroraStage, .flowStage) { animation: none; }
+:global(:where([data-large-render-viewport])) .listeningRoom .auroraStage { animation: none; }
 
 :global(:where([data-large-render-viewport])) .listeningRoom .lyricsScroll [data-line] {
   filter: none;
