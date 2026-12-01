@@ -34,6 +34,12 @@ function readServerPort(): number {
   return arg ? Number(arg.split('=')[1]) || 0 : 0
 }
 
+function readServerPorts(): number[] {
+  const arg = process.argv.find((a) => a.startsWith('--simplemusic-server-ports='))
+  const ports = arg ? arg.split('=')[1].split(',').map(Number).filter(port => port > 0) : []
+  return ports.length ? ports : [readServerPort()].filter(port => port > 0)
+}
+
 function readServerToken(): string {
   const arg = process.argv.find((a) => a.startsWith('--simplemusic-server-token='))
   return arg ? arg.slice('--simplemusic-server-token='.length) : ''
@@ -58,6 +64,7 @@ const api = {
   platform: process.platform,
   isPortable: process.platform === 'win32' && Boolean(process.env.PORTABLE_EXECUTABLE_DIR || process.env.PORTABLE_EXECUTABLE_FILE),
   serverPort: readServerPort(),
+  serverPorts: readServerPorts(),
   serverToken: readServerToken(),
 
   // 窗口

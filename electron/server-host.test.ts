@@ -27,7 +27,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
   userDataDir = await mkdtemp(join(tmpdir(), 'sm-server-host-'))
   h.getPath.mockImplementation((name: string) => name === 'userData' ? userDataDir : join(userDataDir, 'redirected-music'))
-  h.start.mockResolvedValue({ port: 12345, close: vi.fn() })
+  h.start.mockResolvedValue({ port: 12345, ports: [12345], close: vi.fn() })
   h.close.mockResolvedValue(undefined)
 })
 afterEach(async () => {
@@ -55,7 +55,7 @@ it('系统音乐目录解析失败不阻断启动，允许下载配置回退', a
 
 it('宿主失联清理只关闭独立Apple会话，API保持可用', async () => {
   const apiClose = vi.fn()
-  h.start.mockResolvedValueOnce({ port: 12345, close: apiClose })
+  h.start.mockResolvedValueOnce({ port: 12345, ports: [12345], close: apiClose })
   await bootServer()
   const { stopAppleMusicPlayback } = await import('./server-host')
   await stopAppleMusicPlayback()

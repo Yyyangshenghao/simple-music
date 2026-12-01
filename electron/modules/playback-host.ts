@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { getMainWindow, resolveRendererUrl } from './window-manager'
 import type { PlaybackHostReply, PlaybackRequest } from '../../src/types/ipc'
+import { serverPortArgs } from '../server-ports'
 
 const MAX_PENDING = 128
 const REQUEST_TIMEOUT = 30000
@@ -142,7 +143,7 @@ export function createPlaybackHost(port: number, token: string): BrowserWindow {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       partition: 'persist:simplemusic-playback-v1',
       contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false,
-      additionalArguments: ['--simplemusic-playback-host', `--simplemusic-server-port=${port}`, `--simplemusic-server-token=${token}`]
+      additionalArguments: ['--simplemusic-playback-host', ...serverPortArgs(port), `--simplemusic-server-token=${token}`]
     }
   })
   host = win

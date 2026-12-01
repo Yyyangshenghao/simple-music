@@ -5,6 +5,7 @@ import { resolveRendererUrl } from './modules/window-manager'
 import { KARAOKE_HELPER_DATA_ARG, KARAOKE_HELPER_FLAG } from './modules/karaoke-helper'
 import { createNativeInference } from './modules/karaoke-native'
 import { isKaraokeModelId } from '../src/types/karaoke'
+import { serverPortArgs } from './server-ports'
 
 interface HelperInit {
   type: 'init'
@@ -64,7 +65,7 @@ export function runKaraokeHelper(): void {
         webPreferences: {
           preload: join(import.meta.dirname, '../preload/karaoke-helper.cjs'),
           contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false,
-          additionalArguments: [`--simplemusic-server-port=${init.port}`, `--simplemusic-server-token=${init.token}`]
+          additionalArguments: [...serverPortArgs(init.port), `--simplemusic-server-token=${init.token}`]
         }
       })
       win = created

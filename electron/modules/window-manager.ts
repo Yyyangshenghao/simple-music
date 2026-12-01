@@ -2,6 +2,7 @@ import { BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
 import { openExternalSafely } from './safe-open'
 import type { WindowState, DisplayBounds } from '../../src/types/ipc'
+import { serverPortArgs } from '../server-ports'
 
 const APP_NAME = 'Simple Music'
 const WINDOWED_ASPECT = 16 / 9
@@ -289,7 +290,7 @@ export function createMainWindow(serverPort: number, serverToken = ''): BrowserW
       sandbox: true,
       backgroundThrottling: true,
       additionalArguments: [
-        `--simplemusic-server-port=${serverPort}`,
+        ...serverPortArgs(serverPort),
         `--simplemusic-server-token=${serverToken}`
       ]
     }
