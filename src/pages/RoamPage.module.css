@@ -75,19 +75,21 @@
 }
 
 .scopeButton {
-  composes: sm-btn from global;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 32px;
   padding: 4px 12px;
+  border: 1px solid var(--sm-border);
   border-radius: var(--sm-radius-pill);
+  background: transparent;
   color: var(--sm-text-secondary);
   font-size: 12px;
   cursor: pointer;
+  transition: background 150ms, border-color 150ms, color 150ms;
 }
 
-.scopeButton:hover:not(:disabled) { color: var(--sm-text-primary); }
+.scopeButton:hover:not(:disabled) { border-color: var(--sm-border-strong); color: var(--sm-text-primary); }
 
 /* 与搜索页来源筛选同一规范：范围选中用浅填充，不用强调描边。 */
 .scopeButtonActive {
@@ -135,19 +137,20 @@
 }
 
 .savedSecondaryBtn {
-  composes: sm-btn from global;
+  border: 1px solid var(--glass-border-base);
+  background: var(--glass-bg-base);
   color: var(--sm-text-secondary);
 }
 
-.savedSecondaryBtn:hover { color: var(--sm-text-primary); }
+.savedSecondaryBtn:hover { color: var(--sm-text-primary); background: var(--sm-bg-overlay); }
 
 .savedPrimaryBtn {
-  composes: sm-btn from global;
+  border: 0;
+  background: var(--sm-accent);
   color: var(--sm-text-on-accent);
 }
 
 .pickBtn {
-  composes: sm-btn from global;
   display: block;
   width: 100%;
   max-width: 440px;
@@ -155,6 +158,8 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--sm-text-on-accent);
+  background: var(--sm-accent);
+  border: none;
   border-radius: var(--sm-radius-pill);
   cursor: pointer;
 }
@@ -170,16 +175,17 @@
 }
 
 .editArtistsBtn {
-  composes: sm-btn from global;
   flex-shrink: 0;
   padding: 6px 14px;
   font-size: 12px;
   color: var(--sm-text-secondary);
+  background: var(--glass-bg-base);
+  border: 1px solid var(--glass-border-base);
   border-radius: var(--sm-radius-pill);
   cursor: pointer;
 }
 
-.editArtistsBtn:hover { color: var(--sm-text-primary); }
+.editArtistsBtn:hover { color: var(--sm-text-primary); background: var(--glass-bg-card); }
 
 .library {
   display: grid;
@@ -191,12 +197,13 @@
 .library > * { min-width: 0; margin-bottom: 0; }
 
 .generateBtn {
-  composes: sm-btn from global;
   width: 100%;
   padding: 12px;
   font-size: 14px;
   font-weight: 600;
   color: var(--sm-text-on-accent);
+  background: var(--sm-accent);
+  border: none;
   border-radius: var(--sm-radius-pill);
   cursor: pointer;
 }

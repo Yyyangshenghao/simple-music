@@ -26,7 +26,7 @@
 }
 
 /* 去掉背景模糊后，用随主题调整的不透明底色隔开页面内容。 */
-[data-surface-style='plain'] .panel {
+[data-reduce-transparency="1"] .panel {
   background: var(--sm-bg-base);
 }
 
@@ -62,7 +62,6 @@
 }
 
 .closeBtn {
-  composes: sm-btn from global;
   align-self: flex-start;
   display: inline-flex;
   flex-shrink: 0;
@@ -70,18 +69,22 @@
   justify-content: center;
   width: 32px;
   height: 32px;
+  border: none;
   border-radius: 50%;
+  background: none;
   color: var(--sm-text-secondary);
   cursor: pointer;
   padding: 0;
+  transition: background 150ms, color 150ms;
 }
-.closeBtn:hover { color: var(--sm-text-primary); }
+.closeBtn:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
 
 .actions { display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; gap: 8px; padding: 0 16px 12px; }
 
 .playAll {
-  composes: sm-btn from global;
+  border: none;
   cursor: pointer;
+  background: var(--sm-accent);
   color: var(--sm-text-on-accent);
   font-size: 13px;
   font-weight: 600;
@@ -92,8 +95,9 @@
 .playAll:disabled { opacity: 0.5; cursor: default; }
 
 .openBtn {
-  composes: sm-btn from global;
+  border: 1px solid var(--sm-border);
   cursor: pointer;
+  background: var(--sm-bg-elevated);
   color: var(--sm-text-primary);
   font-size: 13px;
   font-weight: 600;
@@ -174,6 +178,6 @@
   text-overflow: ellipsis;
 }
 
-.more { composes: sm-btn from global; display: block; width: 100%; padding: 12px; text-align: center; font-size: 12px; color: var(--sm-text-secondary); }
+.more { display: block; width: 100%; padding: 12px; border: 0; background: none; text-align: center; font-size: 12px; color: var(--sm-text-secondary); }
 button.more { cursor: pointer; }
 button.more:hover { color: var(--sm-text-primary); }

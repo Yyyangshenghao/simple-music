@@ -27,9 +27,9 @@
 .heading { min-width: 0; }
 .heading h2 { margin: 0; font-size: 18px; font-weight: 650; }
 .heading p { margin: 7px 0 0; color: var(--sm-text-secondary); font-size: 12px; }
-.close { composes: sm-btn from global; display: grid; flex-shrink: 0; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 8px; color: var(--sm-text-secondary); }
+.close { display: grid; flex-shrink: 0; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--sm-text-secondary); transition: background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out); }
 .close svg, .forget svg { transition: transform 260ms var(--sm-ease-out); }
-.close:hover { color: var(--sm-text-primary); }
+.close:hover { background: var(--sm-fill-subtle); color: var(--sm-text-primary); }
 .close:hover svg, .forget:hover svg { transform: rotate(90deg); }
 .close:active svg, .forget:active svg { transform: rotate(90deg) scale(0.82); }
 
@@ -74,9 +74,9 @@
 }
 .savedMark { position: absolute; top: 50%; left: -24px; display: grid; place-items: center; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--sm-accent); color: var(--sm-text-on-accent); }
 
-.forget { composes: sm-btn from global; display: grid; flex-shrink: 0; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 7px; color: var(--sm-text-muted); opacity: 0.55; }
+.forget { display: grid; flex-shrink: 0; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--sm-text-muted); opacity: 0.55; transition: opacity 160ms var(--sm-ease-out), background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out); }
 .list li:hover .forget, .forget:focus-visible { opacity: 1; }
-.forget:hover { color: var(--sm-text-primary); }
+.forget:hover { background: var(--sm-bg-overlay); color: var(--sm-text-primary); }
 .list .empty { justify-content: center; padding: 40px 0; color: var(--sm-text-secondary); font-size: 13px; }
 .list .empty:hover { background: transparent; }
 

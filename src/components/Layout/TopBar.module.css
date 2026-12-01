@@ -64,7 +64,7 @@
 }
 
 /* 后退/前进胶囊组 */
-/* 表面随界面风格（.sm-btn）；悬停提亮并朝各自方向轻移。 */
+/* 不加外框也不浮底：只有箭头本身，悬停提亮并朝各自方向轻移。 */
 .navGroup {
   display: flex;
   align-items: center;
@@ -80,10 +80,13 @@
   width: 32px;
   height: 32px;
   padding: 0;
+  border: none;
+  background: transparent;
   color: var(--sm-text-secondary);
   border-radius: 50%;
   overflow: hidden;
   cursor: pointer;
+  transition: color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .navBtn svg {
@@ -150,6 +153,8 @@
   align-items: center;
   gap: 2px;
   padding: 3px;
+  background: var(--glass-bg-base);
+  border: 1px solid var(--glass-border-base);
   border-radius: var(--sm-radius-pill);
 }
 

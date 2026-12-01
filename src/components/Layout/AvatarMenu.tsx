@@ -86,7 +86,7 @@ export function AvatarMenu({ onClose }: AvatarMenuProps) {
           <strong>音源</strong>
           <motion.button
             type="button"
-            className={`${styles.settingsButton} sm-btn`}
+            className={styles.settingsButton}
             aria-label="前往音源与播放设置"
             title="音源与播放设置"
             onClick={() => {
@@ -147,7 +147,7 @@ export function AvatarMenu({ onClose }: AvatarMenuProps) {
                   />
                   <button
                     type="button"
-                    className={`${styles.accountButton} sm-btn`}
+                    className={styles.accountButton}
                     disabled={busySource !== null || processing}
                     onClick={() => void (accountIn || waiting ? logout(source) : login(source))}
                     aria-label={`${processing ? '正在处理' : waiting ? '取消登录' : accountIn ? '退出' : '登录'}${provider.descriptor.label}`}

@@ -47,7 +47,7 @@ export function RecentRail({ source, embedded = false, onOpen }: RecentRailProps
       <h2 className={styles.title}>{history?.getRecentTracks ? '最近听过' : '最近播放'}</h2>
       {failed && <div className={styles.error} role="status">
         <span>最近歌曲暂时无法加载</span>
-        <button type="button" className="sm-btn no-drag" onClick={() => setRetry(value => value + 1)}>重试</button>
+        <button type="button" className="no-drag" onClick={() => setRetry(value => value + 1)}>重试</button>
       </div>}
       <HorizontalCardRail className={styles.row} label={history?.getRecentTracks ? '最近听过' : '最近播放'}>
         {tracks.slice(0, 20).map((track, index) => (

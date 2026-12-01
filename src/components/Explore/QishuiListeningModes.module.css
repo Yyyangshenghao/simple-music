@@ -192,11 +192,14 @@
 }
 
 .chip {
-  composes: sm-btn from global;
   min-height: 42px;
   padding: 3px 8px 3px 4px;
   border-radius: 10px;
+  transition: background-color 150ms var(--sm-ease-out), opacity 150ms var(--sm-ease-out);
 }
+
+.chip:hover { background-color: var(--sm-fill-hover); }
+.chip:active { background-color: var(--sm-fill-active); }
 .chip[aria-pressed='true'] { font-weight: 600; }
 .chip[data-placeholder] { background: transparent; opacity: .35; }
 

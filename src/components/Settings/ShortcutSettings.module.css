@@ -17,13 +17,14 @@
 .table td { padding: 13px 18px; vertical-align: top; }
 .binding { display: flex; align-items: center; gap: 6px; }
 .key {
-  composes: sm-btn from global;
   min-width: 0;
   width: 100%;
   min-height: 38px;
   padding: 8px 10px;
+  border: 1px solid var(--sm-border-strong);
   border-radius: var(--sm-radius-pill);
   color: var(--sm-text-primary);
+  background: var(--sm-fill-subtle);
   font-family: inherit;
   font-size: 12px;
   line-height: 1.4;
@@ -33,14 +34,14 @@
 .key:focus-visible, .clear:focus-visible, .reset:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 3px; }
 .recording { border-color: var(--sm-accent); background: var(--sm-fill-active); }
 .invalid { border-color: var(--sm-color-danger); }
-.clear { composes: sm-btn from global; flex: 0 0 24px; height: 28px; padding: 0; border-radius: 6px; color: var(--sm-text-muted); font-size: 18px; cursor: pointer; }
-.clear:hover { color: var(--sm-text-primary); }
+.clear { flex: 0 0 24px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--sm-text-muted); font-size: 18px; cursor: pointer; }
+.clear:hover { color: var(--sm-text-primary); background: var(--sm-fill-hover); }
 .error { margin: 6px 0 0; color: var(--sm-color-danger); font-size: 10px; line-height: 1.5; }
 .options { padding: 8px 24px 22px; border-top: 1px solid var(--sm-border); }
 .option { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; }
 .option strong { display: block; margin-bottom: 4px; color: var(--sm-text-primary); font-size: 12px; font-weight: 580; }
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; }
-.reset { composes: sm-btn from global; flex: 0 0 auto; padding: 8px 14px; border-radius: var(--sm-radius-pill); color: var(--sm-text-primary); font-family: inherit; font-size: 11px; cursor: pointer; }
+.reset { flex: 0 0 auto; padding: 8px 14px; border: 1px solid var(--sm-border-strong); border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-primary); font-family: inherit; font-size: 11px; cursor: pointer; }
 
 @media (max-width: 800px) {
   .table th:first-child { padding-left: 14px; width: 28%; }

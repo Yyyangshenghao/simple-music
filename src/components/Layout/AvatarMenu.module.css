@@ -33,7 +33,9 @@
   width: 28px;
   height: 28px;
   padding: 0;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
   color: var(--sm-text-muted);
   cursor: pointer;
   transition: background 160ms ease, color 160ms ease;

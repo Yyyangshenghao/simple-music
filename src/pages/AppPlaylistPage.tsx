@@ -202,10 +202,10 @@ export function AppPlaylistPage({ id }: { id: string }) {
       return <div className={detailStyles.reorderRow} key={key}>
         <TrackRow track={track} index={index} disabled={!row.available} statusLabel={row.status} statusColumn showInactiveSource hideLikeAction hideOfflineAction onPlay={() => play(key)} />
         <div className={detailStyles.reorderActions}>
-          <button className="sm-btn" disabled={index === 0} aria-label={`移到最前：${title}`} title="移到最前" onClick={() => move(0)}><DetailIcon kind="top" /></button>
-          <button className="sm-btn" disabled={index === 0} aria-label={`上移：${title}`} title="上移" onClick={() => move(index - 1)}><DetailIcon kind="up" /></button>
-          <button className="sm-btn" disabled={index === last} aria-label={`下移：${title}`} title="下移" onClick={() => move(index + 1)}><DetailIcon kind="down" /></button>
-          <button className="sm-btn" disabled={index === last} aria-label={`移到最后：${title}`} title="移到最后" onClick={() => move(last)}><DetailIcon kind="bottom" /></button>
+          <button disabled={index === 0} aria-label={`移到最前：${title}`} title="移到最前" onClick={() => move(0)}><DetailIcon kind="top" /></button>
+          <button disabled={index === 0} aria-label={`上移：${title}`} title="上移" onClick={() => move(index - 1)}><DetailIcon kind="up" /></button>
+          <button disabled={index === last} aria-label={`下移：${title}`} title="下移" onClick={() => move(index + 1)}><DetailIcon kind="down" /></button>
+          <button disabled={index === last} aria-label={`移到最后：${title}`} title="移到最后" onClick={() => move(last)}><DetailIcon kind="bottom" /></button>
         </div>
       </div>
     }
@@ -251,10 +251,10 @@ export function AppPlaylistPage({ id }: { id: string }) {
               </div>
               <p className={playlistStyles.detailSub}>应用歌单 · {item.tracks.length} 首歌曲 · 当前可播放 {availableCount} 首</p>
               <div className={playlistStyles.headerActions}>
-                <button type="button" className={`${playlistStyles.playAllBtn} sm-btn no-drag`} data-primary disabled={!canPlay} onClick={() => play()}>
+                <button type="button" className={`${playlistStyles.playAllBtn} no-drag`} disabled={!canPlay} onClick={() => play()}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>播放全部
                 </button>
-                <button type="button" className={`${playlistStyles.shuffleBtn} sm-btn no-drag`} disabled={!canPlay} onClick={playShuffled}>
+                <button type="button" className={`${playlistStyles.shuffleBtn} no-drag`} disabled={!canPlay} onClick={playShuffled}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>随机播放
                 </button>
               </div>
@@ -274,7 +274,7 @@ export function AppPlaylistPage({ id }: { id: string }) {
           {offlineError && <p className={playlistStyles.managementFeedback} role="alert">{offlineError}</p>}
           {mode === 'reorder' ? <div className={detailStyles.reorderBar} role="region" aria-label="调整顺序">
             <div><strong>调整顺序</strong><span>改动立即保存，下次播放按新顺序。</span></div>
-            <button type="button" className="sm-btn no-drag" data-primary onClick={() => setMode('browse')}>完成</button>
+            <button type="button" className="no-drag" onClick={() => setMode('browse')}>完成</button>
           </div> : item.tracks.length > 0 && <TrackSearch value={query} onChange={setQuery} placeholder="搜索歌单内的歌曲或歌手" count={visible.length} />}
           {!item.tracks.length ? <div className={playlistStyles.emptyPlaylist}><p>歌单还是空的</p><span>搜索歌曲后点「＋」选择这份歌单，也可从播放栏或其他歌曲列表加入。</span>
             <button type="button" className={`${playlistStyles.retryBtn} no-drag`} onClick={goToSearch}>去搜索歌曲</button></div>
@@ -286,7 +286,7 @@ export function AppPlaylistPage({ id }: { id: string }) {
           {editing === 'rename' && <AppPlaylistNameDialog title="重命名应用歌单" initialName={item.name} onClose={() => setEditing(null)} onSubmit={name => useAppPlaylistsStore.getState().rename(id, name)} />}
           {editing === 'delete' && <AppPlaylistModal title="删除应用歌单" onClose={() => setEditing(null)}>
             <p className={styles.hint}>确定删除「{item.name}」？当前播放队列和歌曲文件会保留。</p>
-            <div className={styles.buttons}><button className="sm-btn" autoFocus onClick={() => setEditing(null)}>取消</button><button className={`${styles.danger} sm-btn`} onClick={() => edit(() => {
+            <div className={styles.buttons}><button autoFocus onClick={() => setEditing(null)}>取消</button><button className={styles.danger} onClick={() => edit(() => {
               useAppPlaylistsStore.getState().remove(id)
               setEditing(null)
               useNavigationStore.getState().goBack()

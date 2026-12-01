@@ -3,8 +3,9 @@
 .title { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .heading h2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--sm-text-primary); }
 .headingIcon { flex-shrink: 0; color: var(--sm-text-secondary); }
-.section button { color: var(--sm-text-secondary); cursor: pointer; font: inherit; font-size: 12px; }
+.section button { border: none; background: transparent; color: var(--sm-text-secondary); cursor: pointer; font: inherit; font-size: 12px; }
 .section .clear { padding: 4px 8px; border-radius: 6px; font-size: 11px; }
+.clear:hover { background: var(--sm-fill-hover); }
 /* 列表随页面流展开，不做内层滚动；顶部与右侧留出角标探出的位置，展开动画裁切时不被切掉。 */
 .terms { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 7px 7px 3px 0; }
 .bubble {
@@ -44,7 +45,9 @@
   width: 16px;
   height: 16px;
   padding: 0;
+  border: 1px solid var(--sm-border-strong);
   border-radius: 50%;
+  background: linear-gradient(var(--sm-bg-overlay), var(--sm-bg-overlay)), var(--sm-bg-base);
   color: var(--sm-text-secondary);
   opacity: 0;
   pointer-events: none;
@@ -53,7 +56,7 @@
 .section .remove svg { display: block; }
 .bubble:hover .remove,
 .bubble:focus-within .remove { opacity: 1; pointer-events: auto; }
-.section .remove:hover { color: var(--sm-text-primary); }
+.section .remove:hover { background: linear-gradient(var(--sm-fill-active), var(--sm-fill-active)), linear-gradient(var(--sm-bg-overlay), var(--sm-bg-overlay)), var(--sm-bg-base); color: var(--sm-text-primary); }
 .footer { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
 .section .more, .section .collapse {
   display: inline-flex;
@@ -65,6 +68,8 @@
   transition: background 150ms var(--sm-ease-out), color 150ms var(--sm-ease-out);
 }
 .section .more { margin-left: -9px; }
+.section .more:hover, .section .collapse:hover { background: var(--sm-fill-hover); }
+.section .more:active, .section .collapse:active { background: var(--sm-fill-active); }
 /* 没有更多时占位不消失：「收起」始终在同一位置，连点查看更多不会误触收起。 */
 .section .more[data-exhausted] { visibility: hidden; }
 .section button:hover { color: var(--sm-text-primary); }

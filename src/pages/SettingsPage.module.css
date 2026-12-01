@@ -334,16 +334,18 @@
 /* 控件动效：批量开关一行，细节展开为嵌套两列。 */
 .controlGroup { border-top: 1px solid var(--sm-border); }
 .detailToggle {
-  composes: sm-btn from global;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
+  border: 0;
   border-radius: var(--sm-radius-pill);
+  background: transparent;
   color: var(--sm-text-secondary);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+  transition: color 160ms ease;
 }
 .detailToggle:hover { color: var(--sm-text-primary); }
 .detailToggle svg { transition: transform 220ms var(--sm-ease-out); }

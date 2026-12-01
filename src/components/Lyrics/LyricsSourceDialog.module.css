@@ -3,7 +3,7 @@
  * 字号层级：标题 17 → 预览歌词 15 → 来源名 13 → 辅助说明 11。
  */
 .dialog { width: min(660px, calc(100vw - 40px)); max-height: calc(100vh - 48px); box-sizing: border-box; margin: auto; padding: 0; overflow: hidden; border: 0; border-radius: 22px; background: color-mix(in srgb, var(--sm-bg-base) 58%, transparent); -webkit-backdrop-filter: blur(36px) saturate(160%); backdrop-filter: blur(36px) saturate(160%); color: var(--sm-text-primary); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.32); }
-:global([data-surface-style='plain']) .dialog { background: var(--sm-bg-base); }
+:global([data-reduce-transparency='1']) .dialog { background: var(--sm-bg-base); }
 .dialog[open] { display: flex; flex-direction: column; }
 .dialog::backdrop { background: rgba(0, 0, 0, 0.32); }
 .dialog button { font: inherit; cursor: pointer; }
@@ -15,8 +15,9 @@
 .heading p, .preview { user-select: text; }
 .heading p { cursor: text; }
 .heading .originalTitle { color: var(--sm-text-muted); font-size: 11px; }
-.close { composes: sm-btn from global; display: grid; flex-shrink: 0; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: var(--sm-radius-pill); color: var(--sm-text-secondary); }
-.close:hover { color: var(--sm-text-primary); }
+.close { display: grid; flex-shrink: 0; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-secondary); transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out); }
+.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.close:active { background: var(--sm-fill-active); }
 .notice { margin: 0 26px 12px; color: var(--sm-text-secondary); font-size: 12px; line-height: 1.6; }
 .searchPanel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-shrink: 0; padding: 0 26px 12px; }
 .searchPanel > .settingsLink { font-size: 12px !important; text-decoration: underline; text-underline-offset: 3px; }
@@ -45,8 +46,9 @@
 .sourceItem { position: relative; display: flex; flex-direction: column; }
 /* 未找到的来源在行右侧放重新查找图标；行本身留出右侧空间，避免与标签重叠。 */
 .sourceItem:has(> .retry) > .source { padding-right: 44px; }
-.retry { composes: sm-btn from global; position: absolute; top: 50%; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; margin-top: -14px; padding: 0; border-radius: 8px; color: var(--sm-text-secondary); cursor: pointer; }
-.retry:hover:not(:disabled) { color: var(--sm-text-primary); }
+.retry { position: absolute; top: 50%; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; margin-top: -14px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--sm-text-secondary); cursor: pointer; transition: color 140ms var(--sm-ease-out), background 140ms var(--sm-ease-out); }
+.retry:hover:not(:disabled) { color: var(--sm-text-primary); background: var(--sm-fill-hover); }
+.retry:active:not(:disabled) { background: var(--sm-fill-active); }
 .retry:disabled { cursor: default; }
 .retry[data-busy] svg { animation: lyricsRetrySpin 900ms linear infinite; }
 .retry:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 1px; }

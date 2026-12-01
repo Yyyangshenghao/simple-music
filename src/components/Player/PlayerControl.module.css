@@ -1,15 +1,17 @@
-/* 表面随界面风格（全局 .sm-btn）；图标本身再做悬停反馈，点击缩放沿用原有 Motion 动效。 */
+/* 普通按钮以图标本身反馈悬停，点击缩放沿用原有 Motion 动效。 */
 .control {
-  composes: sm-btn from global;
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 36px;
   height: 36px;
+  border: none;
   border-radius: 10px;
+  background: transparent;
   color: var(--sm-accent-warm);
   cursor: pointer;
+  transition: color 180ms var(--sm-ease-out);
 }
 
 .control svg {

@@ -102,7 +102,6 @@
 }
 
 .playBtn {
-  composes: sm-btn from global;
   position: absolute;
   top: 26px;
   left: 26px;
@@ -113,7 +112,9 @@
   height: 32px;
   padding: 0;
   padding-left: 2px;
+  border: none;
   border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
   color: #111;
   cursor: pointer;
   opacity: 0;

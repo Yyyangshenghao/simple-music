@@ -120,9 +120,10 @@
 }
 
 .retryBtn {
-  composes: sm-btn from global;
   padding: 6px 20px;
+  border: 1px solid var(--sm-border);
   border-radius: var(--sm-radius-pill);
+  background: var(--sm-bg-elevated);
   color: var(--sm-text-primary);
   cursor: pointer;
 }
@@ -137,16 +138,21 @@
   border-radius: var(--sm-radius-pill);
   font-size: 13px; font-weight: 600;
   cursor: pointer;
+  transition: background 160ms, color 160ms, opacity 160ms;
 }
-/* 表面由全局 .sm-btn 按界面风格提供；播放全部是 data-primary 实心主按钮。 */
-.shuffleBtn { color: var(--sm-text-primary); }
+.playAllBtn { border: none; background: var(--sm-accent); color: var(--sm-text-on-accent); }
+.playAllBtn:hover:not(:disabled) { background: var(--sm-accent-hover); }
+.shuffleBtn { border: 1px solid var(--sm-border); background: var(--sm-bg-elevated); color: var(--sm-text-primary); }
+.playAllBtn:active:not(:disabled) { background: var(--sm-accent-pressed); }
+.shuffleBtn:hover:not(:disabled) { background: var(--sm-fill-hover); }
+.shuffleBtn:active:not(:disabled) { background: var(--sm-fill-active); }
 .playAllBtn:disabled, .shuffleBtn:disabled { opacity: .5; cursor: default; }
 .playAllBtn:focus-visible, .shuffleBtn:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 3px; }
 .titleRow { display: flex; align-items: flex-start; gap: 16px; }
 .titleRow > h1 { flex: 1; min-width: 0; }
 /* 收藏他人歌单/专辑：与「更多」同尺寸的圆钮，已收藏时实心强调色。 */
-.collectBtn { composes: sm-btn from global; display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; padding: 0; border-radius: 50%; color: var(--sm-text-secondary); cursor: pointer; }
-.collectBtn:hover { color: var(--sm-text-primary); }
+.collectBtn { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--sm-text-secondary); cursor: pointer; transition: background 160ms, color 160ms; }
+.collectBtn:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); border-color: var(--sm-border); }
 .collectBtn[aria-pressed='true'] { color: var(--sm-accent); }
 .collectBtn:disabled { opacity: .5; cursor: default; }
 .inner[data-selecting='true'] { user-select: none; }

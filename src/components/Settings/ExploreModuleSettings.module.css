@@ -16,7 +16,9 @@
 .name strong { font-size: 13px; font-weight: 550; }
 .name small { font-size: 11px; line-height: 1.5; color: var(--sm-text-secondary); }
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0 6px; }
-.footer button { padding: 5px 8px; border-radius: 6px; color: var(--sm-text-primary); font: inherit; cursor: pointer; }
+.footer button { padding: 5px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--sm-text-primary); font: inherit; cursor: pointer; }
+.footer button:hover { background: var(--sm-fill-hover); }
+.footer button:active { background: var(--sm-fill-active); }
 .footer button:focus-visible { outline: 2px solid var(--sm-text-primary); outline-offset: 2px; }
 :global([data-drag-motion-off]) .row[data-reordering] { transition: none; }
 @media (prefers-reduced-motion: reduce) { .row[data-reordering] { transition: none; } }

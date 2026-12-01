@@ -395,7 +395,7 @@ export function ArtistPage({ id, source, initialState }: ArtistPageProps) {
             {similarError ? (
               <div className={styles.similarError}>
                 <p>相似歌手暂时无法加载。</p>
-                <button className="sm-btn" type="button" onClick={() => setSimilarRetry((value) => value + 1)}>重试</button>
+                <button type="button" onClick={() => setSimilarRetry((value) => value + 1)}>重试</button>
               </div>
             ) : similarLoaded && similar.length === 0 && (
               <p className={styles.similarEmpty}>暂无相似歌手数据</p>

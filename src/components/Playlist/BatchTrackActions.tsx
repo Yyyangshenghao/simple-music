@@ -138,11 +138,11 @@ export function BatchTrackActions({ tracks, collections = [], label, compact = f
   }
 
   const commands = <>
-    <button type="button" className={compact ? undefined : 'sm-btn'} role={compact ? 'menuitem' : undefined} disabled={busy || !count} onClick={() => { closeMenu(); setChoosingPlaylist(true) }}>
+    <button type="button" role={compact ? 'menuitem' : undefined} disabled={busy || !count} onClick={() => { closeMenu(); setChoosingPlaylist(true) }}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M12 7v10M7 12h10" strokeLinecap="round" /></svg>加入歌单
     </button>
-    {selection && onRemove && <button type="button" className={compact ? styles.danger : `${styles.danger} sm-btn`} disabled={busy || !count} onClick={() => void run(onRemove)}>{removeLabel}</button>}
-    <button type="button" className={compact ? undefined : `${styles.primary} sm-btn`} data-primary={compact ? undefined : ''} role={compact ? 'menuitem' : undefined} disabled={busy || !count} onClick={() => void run(async (signal) => {
+    {selection && onRemove && <button type="button" className={styles.danger} disabled={busy || !count} onClick={() => void run(onRemove)}>{removeLabel}</button>}
+    <button type="button" className={compact ? undefined : styles.primary} role={compact ? 'menuitem' : undefined} disabled={busy || !count} onClick={() => void run(async (signal) => {
       let added: number
       if (onAddToQueue) added = await onAddToQueue(signal)
       else {
@@ -154,7 +154,7 @@ export function BatchTrackActions({ tracks, collections = [], label, compact = f
       useToastStore.getState().show(added ? `已追加 ${added} 首到播放队列` : '播放队列已包含所选歌曲')
       onDone?.()
     })}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M4 11h10M4 16h7m7-3v8m-4-4h8" strokeLinecap="round" /></svg>添加到播放队列</button>
-    {canSave && <button type="button" className={compact ? undefined : 'sm-btn'} role={compact ? 'menuitem' : undefined} disabled={busy || !count} onClick={() => void run(async (signal) => {
+    {canSave && <button type="button" role={compact ? 'menuitem' : undefined} disabled={busy || !count} onClick={() => void run(async (signal) => {
       const resolved = await resolveBatchTracks(tracks, collections, signal)
       if (signal.aborted) return
       if (!resolved.length) { useToastStore.getState().show('没有可下载的歌曲'); return }
@@ -164,10 +164,10 @@ export function BatchTrackActions({ tracks, collections = [], label, compact = f
       useToastStore.getState().show(added ? `${added} 首已加入下载队列` : '所选歌曲已在下载队列中')
       onDone?.()
     })}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 18v3h14v-3" strokeLinecap="round" strokeLinejoin="round" /></svg>{downloadLabel}</button>}
-    {onDelete && <button type="button" className={compact ? styles.danger : `${styles.danger} sm-btn`} disabled={busy || !count} onClick={() => void run(onDelete)}>
+    {onDelete && <button type="button" className={styles.danger} disabled={busy || !count} onClick={() => void run(onDelete)}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" strokeLinecap="round" strokeLinejoin="round" /></svg>批量删除
     </button>}
-    {busy && <><span className={styles.processing} role="status">处理中…</span><button type="button" className={compact ? undefined : 'sm-btn'} role={compact ? 'menuitem' : undefined} onClick={() => { operation.current?.abort(); setBusy(false); if (compact) closeMenu() }}>取消操作</button></>}
+    {busy && <><span className={styles.processing} role="status">处理中…</span><button type="button" role={compact ? 'menuitem' : undefined} onClick={() => { operation.current?.abort(); setBusy(false); if (compact) closeMenu() }}>取消操作</button></>}
   </>
 
   const picker = choosingPlaylist && <AddToPlaylistDialog tracks={collections.length ? undefined : tracks} sources={[...sourceSet]} allowPlatform={!offline} contextLabel={playlistContextLabel}
@@ -203,13 +203,13 @@ export function BatchTrackActions({ tracks, collections = [], label, compact = f
           {selection ? <><strong className={styles.count}>{count}</strong><div><span className={styles.label}>已选项目</span><span className={styles.hint} title="⌘/Ctrl+A 全选 · Esc 退出 · ⌘/Ctrl 框选反选">共 {selection.total} 项 · 拖动框选 / Shift 连选</span></div></> : <span className={styles.label}>{label ?? `${count} 项已选`}</span>}
         </div>
         {selection && <div className={styles.selectionTools}>
-          <button type="button" className="sm-btn" disabled={busy || !selection.total} onClick={selection.onSelectAll}>全选</button>
-          <button type="button" className="sm-btn" disabled={busy || !count} onClick={selection.onClear}>清空</button>
+          <button type="button" disabled={busy || !selection.total} onClick={selection.onSelectAll}>全选</button>
+          <button type="button" disabled={busy || !count} onClick={selection.onClear}>清空</button>
         </div>}
         <div className={styles.commands}>
           {commands}
         </div>
-        {selection && <button type="button" className={`${styles.exit} sm-btn`} aria-label="退出多选" title="退出多选（Esc）" onClick={selection.onExit}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" /></svg></button>}
+        {selection && <button type="button" className={styles.exit} aria-label="退出多选" title="退出多选（Esc）" onClick={selection.onExit}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" /></svg></button>}
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {picker}

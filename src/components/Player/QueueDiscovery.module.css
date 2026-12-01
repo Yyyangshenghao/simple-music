@@ -1,8 +1,8 @@
 .root { flex-shrink: 0; border-top: 1px solid var(--sm-border); }
 .toggle {
-  composes: sm-btn from global;
   display: flex; align-items: center; justify-content: space-between;
-  width: 100%; padding: 11px 16px;
+  width: 100%; padding: 11px 16px; border: 0;
+  background: color-mix(in srgb, var(--sm-accent) 7%, transparent);
   color: var(--sm-text-primary); cursor: pointer;
 }
 .toggle:hover, .row:hover:not(:disabled) { background: var(--sm-bg-elevated); }
@@ -16,7 +16,7 @@
 .heading { margin: 8px 8px 4px; font-size: 11px; color: var(--sm-text-primary); }
 .heading span { margin-left: 4px; font-weight: 400; color: var(--sm-text-secondary); }
 .sectionHeader { display: flex; align-items: center; justify-content: space-between; }
-.refresh { composes: sm-btn from global; margin-right: 8px; padding: 4px; color: var(--sm-accent); font-size: 11px; cursor: pointer; }
+.refresh { margin-right: 8px; padding: 4px; border: 0; background: transparent; color: var(--sm-accent); font-size: 11px; cursor: pointer; }
 .refresh:disabled { opacity: 0.5; cursor: default; }
 .row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--sm-text-primary); text-align: left; cursor: pointer; }
 .row:disabled { opacity: 0.55; cursor: default; }

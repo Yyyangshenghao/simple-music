@@ -88,7 +88,7 @@ function PlaylistBrowse({ source }: { source: PlaylistBrowseSource }) {
             </div>)}
           </div>}
           {loading && !data && <p className={styles.status} role="status">正在读取推荐歌单…</p>}
-          {failed && <p className={styles.status} role="status">{data ? '下一页暂时无法加载' : '推荐歌单暂时无法加载'} {!data && <button className="sm-btn" type="button" onClick={() => void loadMore(true)}>重试</button>}</p>}
+          {failed && <p className={styles.status} role="status">{data ? '下一页暂时无法加载' : '推荐歌单暂时无法加载'} {!data && <button type="button" onClick={() => void loadMore(true)}>重试</button>}</p>}
           {!loading && !failed && data?.playlists.length === 0 && <p className={styles.status}>暂无推荐歌单</p>}
           {data?.nextCursor && <div className={styles.moreWrap}>
             <button type="button" className={`${styles.more} no-drag`} disabled={loading} onClick={() => void loadMore(failed)}>{loading ? '正在加载…' : failed ? '重试加载下一页' : '加载更多歌单'}</button>

@@ -270,7 +270,7 @@ function OnlineLibraryUnavailable({ source }: { source?: ProviderId }) {
     <div className={styles.emptyHint}>
       <p>{labels.length ? `${labels.join('、')}登录已失效` : unavailableLabels.length ? `${unavailableLabels.join('、')} 暂时不可用` : '没有已启用的在线音乐平台'}</p>
       {(labels.length > 0 || unavailableLabels.length > 0) && (
-        <button className="sm-btn" type="button" onClick={() => useNavigationStore.getState().navigateTo('settings')}>{labels.length ? '前往设置重新登录' : '前往设置重新连接'}</button>
+        <button type="button" onClick={() => useNavigationStore.getState().navigateTo('settings')}>{labels.length ? '前往设置重新登录' : '前往设置重新连接'}</button>
       )}
     </div>
   )

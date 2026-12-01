@@ -6,14 +6,15 @@
 }
 
 .infoButton {
-  composes: sm-btn from global;
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
   width: 17px;
   height: 17px;
   padding: 0;
+  border: 1px solid var(--sm-border-strong);
   border-radius: 50%;
+  background: transparent;
   color: var(--sm-text-muted);
   font-size: 10px;
   font-weight: 700;
@@ -23,6 +24,7 @@
 }
 
 .infoButton:hover {
+  border-color: var(--sm-accent);
   color: var(--sm-accent);
   outline: none;
 }

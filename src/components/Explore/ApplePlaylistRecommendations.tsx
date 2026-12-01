@@ -138,7 +138,7 @@ export function ApplePlaylistRecommendations({ charts, onOpen }: ApplePlaylistRe
       {failed && (
         <p className={styles.status}>
           个性化推荐暂时无法加载
-          <button className="sm-btn no-drag" onClick={() => setRevision(value => value + 1)}>重试</button>
+          <button className="no-drag" onClick={() => setRevision(value => value + 1)}>重试</button>
         </p>
       )}
       {groups.map(group => {
@@ -183,7 +183,7 @@ export function ApplePlaylistRecommendations({ charts, onOpen }: ApplePlaylistRe
       {chartFailed && (
         <p className={styles.status}>
           热门榜单暂时无法加载
-          <button className="sm-btn no-drag" onClick={() => setChartRevision(value => value + 1)}>重试</button>
+          <button className="no-drag" onClick={() => setChartRevision(value => value + 1)}>重试</button>
         </p>
       )}
       {visibleStorefrontCharts.length > 0 && (
@@ -203,7 +203,7 @@ export function ApplePlaylistRecommendations({ charts, onOpen }: ApplePlaylistRe
       {storefrontFailed && (
         <p className={styles.status}>
           地区榜单暂时无法加载
-          <button className="sm-btn no-drag" onClick={() => setStorefrontRevision(value => value + 1)}>重试</button>
+          <button className="no-drag" onClick={() => setStorefrontRevision(value => value + 1)}>重试</button>
         </p>
       )}
       {!chartLoading && !storefrontLoading && !loading && !chartFailed && !storefrontFailed && !failed && chartItems.length === 0 && storefrontCharts.length === 0 && groups.length === 0 && (

@@ -170,7 +170,9 @@
 
 .emptyHint button {
   padding: 6px 14px;
+  border: 1px solid var(--sm-border);
   border-radius: var(--sm-radius-pill);
+  background: var(--sm-bg-elevated);
   color: var(--sm-text-primary);
   cursor: pointer;
 }
@@ -206,15 +208,18 @@
 }
 
 .clearBtn {
-  composes: sm-btn from global;
+  border: none;
+  background: transparent;
   color: var(--sm-text-secondary);
   font-size: 13px;
   cursor: pointer;
   padding: 4px 10px;
   border-radius: var(--sm-radius-pill);
+  transition: background 150ms, color 150ms;
 }
 
 .clearBtn:hover {
+  background: var(--sm-bg-overlay);
   color: var(--sm-text-primary);
 }
 
@@ -247,20 +252,23 @@
 .folderChip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .folderChipRemove {
-  composes: sm-btn from global;
   display: grid;
   place-items: center;
   flex: none;
   width: 28px;
   height: 28px;
+  border: none;
+  background: none;
   color: inherit;
   cursor: pointer;
   padding: 0;
   border-radius: 50%;
   line-height: 1;
   font-size: 14px;
+  transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out);
 }
-.folderChipRemove:hover { color: var(--sm-color-danger); }
+.folderChipRemove:hover { background: var(--sm-fill-hover); color: var(--sm-color-danger); }
+.folderChipRemove:active { background: var(--sm-fill-active); }
 
 /* 本地音乐排序:共用下拉 + 升降序按钮。 */
 .sortMenu {
@@ -271,20 +279,23 @@
 }
 
 .sortDirBtn {
-  composes: sm-btn from global;
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
   padding: 4px 8px;
+  border: 1px solid var(--sm-border);
   border-radius: 9px;
+  background: var(--sm-fill-subtle);
   color: var(--sm-text-secondary);
   font-size: 13px;
   line-height: 1;
   cursor: pointer;
+  transition: background 150ms, color 150ms;
 }
 
 .sortDirBtn:hover { color: var(--sm-text-primary); }
+
 
 .localTrackRow { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .localTrackRow > :first-child { flex: 1; min-width: 0; }

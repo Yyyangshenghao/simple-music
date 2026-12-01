@@ -13,7 +13,6 @@
 }
 
 .trigger {
-  composes: sm-btn from global;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -22,7 +21,9 @@
   min-width: 0;
   min-height: 32px;
   padding: 4px 9px 4px 11px;
+  border: 1px solid var(--sm-border);
   border-radius: 8px;
+  background: var(--sm-fill-subtle);
   color: var(--sm-text-primary);
   font: inherit;
   font-size: 12px;
@@ -34,7 +35,8 @@
 .root[data-searchable] .trigger { min-height: 40px; }
 .trigger:disabled { opacity: .55; cursor: default; }
 .trigger:focus-visible, .search:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 1px; }
-.trigger:not(:disabled):active { transform: scale(.97); }
+.trigger:not(:disabled):hover, .trigger[aria-expanded='true'] { background: var(--sm-fill-hover); }
+.trigger:not(:disabled):active { background: var(--sm-fill-active); transform: scale(.97); }
 
 .label, .description {
   min-width: 0;
@@ -114,7 +116,6 @@
 
 .search::placeholder { color: var(--sm-text-secondary); }
 .clear {
-  composes: sm-btn from global;
   position: absolute;
   right: 4px;
   display: grid;
@@ -122,10 +123,13 @@
   width: 24px;
   height: 24px;
   padding: 0;
+  border: 0;
   border-radius: 6px;
+  background: transparent;
   color: var(--sm-text-secondary);
   cursor: pointer;
 }
+.clear:hover { background: var(--sm-fill-hover); }
 
 .list {
   position: relative;

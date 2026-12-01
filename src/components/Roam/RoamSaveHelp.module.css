@@ -2,11 +2,12 @@
 .help[data-open='true'] { --text-reveal-open: 1; }
 
 .trigger {
-  composes: sm-btn from global;
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--sm-text-secondary);
   font: inherit;
   font-size: 11px;

@@ -24,16 +24,20 @@
 }
 
 .probe {
-  composes: sm-btn from global;
   flex: 0 0 auto;
   height: 28px;
   padding: 0 13px;
+  border: 0;
   border-radius: var(--sm-radius-pill);
+  background: var(--sm-fill-subtle);
   color: var(--sm-text-primary);
   font-size: 12px;
   font-weight: 550;
   cursor: pointer;
+  transition: background-color 140ms var(--sm-ease-out);
 }
+
+.probe:hover:not(:disabled) { background: var(--sm-fill-hover); }
 .probe:disabled { opacity: 0.6; cursor: default; }
 
 .hint {

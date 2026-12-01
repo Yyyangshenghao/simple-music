@@ -12,8 +12,9 @@
 .dialog::backdrop { background: rgba(0, 0, 0, 0.48); backdrop-filter: var(--glass-blur-base); }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .header h2 { margin: 0; font-size: var(--sm-dialog-title-size); font-weight: 600; }
-.dialog button { padding: 8px 14px; border-radius: 10px; color: var(--sm-text-primary); cursor: pointer; }
+.dialog button { padding: 8px 14px; border: 1px solid var(--sm-border); border-radius: 10px; background: var(--sm-bg-elevated); color: var(--sm-text-primary); cursor: pointer; }
+.dialog button:hover:not(:disabled) { background: var(--sm-fill-hover); }
 .dialog button:disabled { opacity: 0.4; cursor: default; }
 /* 关闭按钮与歌单预览一致：图标圆钮，不用文字 ×。 */
-.header button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; color: var(--sm-text-secondary); }
-.header button:hover:not(:disabled) { color: var(--sm-text-primary); }
+.header button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%; background: none; color: var(--sm-text-secondary); }
+.header button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-primary); }

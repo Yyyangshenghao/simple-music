@@ -66,7 +66,7 @@ export function TrackSearch({ value, onChange, placeholder, count, loading, erro
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
           </button>}
         </motion.div>
-        {active && error && <div className={styles.error} role="status">部分歌曲加载失败 <button className="sm-btn" type="button" onClick={onRetry}>重试</button></div>}
+        {active && error && <div className={styles.error} role="status">部分歌曲加载失败 <button type="button" onClick={onRetry}>重试</button></div>}
       </div>
     </div>
   )

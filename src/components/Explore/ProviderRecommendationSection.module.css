@@ -59,14 +59,18 @@
 }
 
 .browseMore {
-  composes: sm-btn from global;
   margin-left: auto;
   padding: 6px 12px;
+  border: 1px solid var(--sm-border);
   border-radius: var(--sm-radius-pill);
+  background: var(--sm-bg-elevated);
   color: var(--sm-text-primary);
   font-size: 12px;
   cursor: pointer;
+  transition: background-color 140ms var(--sm-ease-out);
 }
+
+.browseMore:hover { background: var(--sm-fill-hover); }
 
 .status {
   display: flex;
@@ -79,13 +83,15 @@
 
 .status button {
   padding: 3px 8px;
+  border: 1px solid var(--sm-border);
   border-radius: var(--sm-radius-pill);
+  background: transparent;
   color: var(--sm-text-secondary);
   font-size: 10px;
   cursor: pointer;
 }
 
-.status button:hover { color: var(--sm-text-primary); }
+.status button:hover { color: var(--sm-text-primary); border-color: var(--sm-accent); }
 
 .content {
   position: relative;
@@ -126,13 +132,15 @@
 .retryButton {
   margin-top: 12px;
   padding: 6px 13px;
+  border: 1px solid var(--sm-border);
   border-radius: var(--sm-radius-pill);
+  background: var(--sm-bg-elevated);
   color: var(--sm-text-secondary);
   cursor: pointer;
 }
 
 .redealButton:hover,
-.retryButton:hover { color: var(--sm-text-primary); }
+.retryButton:hover { color: var(--sm-text-primary); border-color: var(--sm-accent); }
 
 .empty {
   width: 100%;

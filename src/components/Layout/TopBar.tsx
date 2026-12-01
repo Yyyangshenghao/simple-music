@@ -70,7 +70,7 @@ export function TopBar({ hidden = false }: TopBarProps) {
       <div className={styles.left}>
         <div className={styles.navGroup}>
           <button
-            className={`${styles.navBtn} sm-btn`}
+            className={styles.navBtn}
             data-dir="back"
             onClick={() => { setNavPulse((p) => ({ ...p, back: p.back + 1 })); goBack() }}
             disabled={history.length === 0}
@@ -83,7 +83,7 @@ export function TopBar({ hidden = false }: TopBarProps) {
             </span>
           </button>
           <button
-            className={`${styles.navBtn} sm-btn`}
+            className={styles.navBtn}
             data-dir="forward"
             onClick={() => { setNavPulse((p) => ({ ...p, forward: p.forward + 1 })); goForward() }}
             disabled={future.length === 0}
@@ -100,7 +100,7 @@ export function TopBar({ hidden = false }: TopBarProps) {
 
       {/* Center: 滑动胶囊导航（绝对居中） */}
       {menu.length > 0 && <div className={styles.center}>
-        <nav className={`${styles.segNav} sm-surface`} aria-label="主导航">
+        <nav className={styles.segNav} aria-label="主导航">
           {menu.map(({ id }) => {
             const active = section === id
             return (

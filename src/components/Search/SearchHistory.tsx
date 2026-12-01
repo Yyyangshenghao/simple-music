@@ -74,23 +74,23 @@ export function SearchHistory({ terms, onSelect, onRemove, onClear }: SearchHist
           <svg className={styles.headingIcon} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></svg>
           <h2>搜索历史</h2>
         </div>
-        <button type="button" className={`${styles.clear} sm-btn`} onClick={onClear}>清空</button>
+        <button type="button" className={styles.clear} onClick={onClear}>清空</button>
       </div>
       <div id={listId} ref={listRef} className={styles.terms} data-glide-list>
         {visibleTerms.map(term => (
           <div className={styles.bubble} key={term} data-glide-item>
             <button type="button" className={styles.term} title={term} onClick={() => onSelect(term)}>{term}</button>
-            <button type="button" className={`${styles.remove} sm-btn`} title={`删除：${term}`} aria-label={`删除搜索历史：${term}`} onClick={() => onRemove(term)}><CloseIcon size={12} /></button>
+            <button type="button" className={styles.remove} title={`删除：${term}`} aria-label={`删除搜索历史：${term}`} onClick={() => onRemove(term)}><CloseIcon size={12} /></button>
           </div>
         ))}
       </div>
       {terms.length > RECENT_COUNT && (
         <div className={styles.footer}>
-          <button ref={moreRef} type="button" className={`${styles.more} sm-btn`} data-exhausted={hasMore ? undefined : ''} aria-expanded={expanded} aria-controls={listId} onClick={showMore}>
+          <button ref={moreRef} type="button" className={styles.more} data-exhausted={hasMore ? undefined : ''} aria-expanded={expanded} aria-controls={listId} onClick={showMore}>
             <span>查看更多</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
-          {expanded && <button ref={collapseRef} type="button" className={`${styles.collapse} sm-btn`} onClick={collapse}>收起</button>}
+          {expanded && <button ref={collapseRef} type="button" className={styles.collapse} onClick={collapse}>收起</button>}
         </div>
       )}
     </section>

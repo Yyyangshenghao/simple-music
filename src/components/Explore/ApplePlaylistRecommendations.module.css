@@ -20,12 +20,13 @@
 .chartCard { min-width: 0; transition: transform 180ms ease; }
 .chartCard:hover { transform: translateY(-3px); }
 .chartMoreWrap { display: flex; justify-content: flex-start; margin-top: 14px; }
-.chartMore { composes: sm-btn from global; padding: 9px 17px; border-radius: var(--sm-radius-pill); color: var(--sm-text-primary); font-size: 11px; font-weight: 600; cursor: pointer; }
+.chartMore { padding: 9px 17px; border: 1px solid var(--sm-border-strong); border-radius: var(--sm-radius-pill); background: var(--sm-bg-elevated); color: var(--sm-text-primary); font-size: 11px; font-weight: 600; cursor: pointer; }
+.chartMore:hover { border-color: #fa5969; }
 
 .row { grid-auto-columns: clamp(160px, 18vw, 220px); gap: 12px; }
 .card { min-width: 0; }
 .status { margin: 0; color: var(--sm-text-secondary); font-size: 11px; }
-.status button { margin-left: 10px; color: var(--sm-accent); cursor: pointer; }
+.status button { margin-left: 10px; border: 0; background: transparent; color: var(--sm-accent); cursor: pointer; }
 
 @container (max-width: 800px) { .carousel { grid-auto-columns: calc((100% - 16px) / 2); } .recommendationCard { height: 340px; } }
 @container (max-width: 480px) { .carousel { grid-auto-columns: 100%; } .recommendationCard { height: 320px; } }

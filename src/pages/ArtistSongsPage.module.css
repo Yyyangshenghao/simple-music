@@ -52,19 +52,22 @@
 }
 
 .availabilityFilter {
-  composes: sm-btn from global;
   margin-left: auto;
   flex-shrink: 0;
   padding: 7px 14px;
+  border: 1px solid var(--sm-border);
   border-radius: var(--sm-radius-pill);
+  background: var(--sm-bg-elevated);
   color: var(--sm-text-secondary);
   font-size: 12px;
   cursor: pointer;
+  transition: color 150ms, border-color 150ms, background 150ms;
 }
 
 .availabilityFilter:hover,
 .availabilityFilter[aria-pressed='true'] {
   color: var(--sm-accent);
+  border-color: var(--sm-accent);
 }
 
 .trackList {
@@ -82,7 +85,9 @@
 
 .pagination button {
   padding: 8px 18px;
+  border: 1px solid var(--sm-border);
   border-radius: var(--sm-radius-pill);
+  background: var(--sm-bg-elevated);
   color: var(--sm-text-primary);
   cursor: pointer;
   transition: color 150ms, border-color 150ms, background 150ms;
@@ -90,6 +95,7 @@
 
 .pagination button:hover:not(:disabled) {
   color: var(--sm-accent);
+  border-color: var(--sm-accent);
 }
 
 .pagination button:disabled {
