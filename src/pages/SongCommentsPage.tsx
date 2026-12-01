@@ -90,7 +90,7 @@ export function SongCommentsPage({ track }: { track: Track }) {
   }
 
   return <ScrollArea className={`${layout.page} ${styles.page}`}>
-    <BackButton autoHide={false} iconOnly className={layout.back} onClick={() => useNavigationStore.getState().goBack()} ariaLabel="返回上一页" />
+    <BackButton className={layout.back} onClick={() => useNavigationStore.getState().goBack()} ariaLabel="返回上一页" />
     <header className={`${layout.group} ${styles.header}`}>
       {track.cover && <img className={styles.cover} src={sizedImage(track.cover, 160)} alt="" />}
       <div className={styles.identity}>

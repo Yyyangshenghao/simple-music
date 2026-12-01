@@ -63,7 +63,7 @@ export function BilibiliVideoPage({ input }: { input: string }) {
   }
 
   return <ScrollArea className={layout.page}>
-    <BackButton autoHide={false} iconOnly className={layout.back} ariaLabel="返回上一页" onClick={() => useNavigationStore.getState().goBack()} />
+    <BackButton className={layout.back} ariaLabel="返回上一页" onClick={() => useNavigationStore.getState().goBack()} />
     {!track && <h1 className={layout.heading}>{title}<SourceBadge source="bilibili" reveal /></h1>}
     <section className={`${layout.group} ${styles.content}`} aria-label="哔哩哔哩视频音频">
       {!parsed || parsed.kind === 'unsupported' ? <p className={styles.status}>{bilibiliLinkMessage(parsed?.kind === 'unsupported' ? parsed.reason : 'invalid-link')}</p>

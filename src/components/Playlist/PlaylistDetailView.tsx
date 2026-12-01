@@ -303,7 +303,7 @@ export function PlaylistDetailView({ playlist, initialTracks, layoutIdPrefix }: 
       <motion.div layoutScroll className={`${styles.page} ${pageScroll.viewport}`} ref={pageRef}>
         <div className={styles.inner} ref={selection.rootRef} {...selection.surfaceProps}>
           <div className={styles.detailHeader}>
-            <BackButton autoHide={false} iconOnly className={styles.backBtn} onClick={() => useNavigationStore.getState().goBack()} ariaLabel="返回上一页" />
+            <BackButton className={styles.backBtn} onClick={() => useNavigationStore.getState().goBack()} ariaLabel="返回上一页" />
             <div className={styles.detailMeta}>
               <motion.div
                 className={styles.detailCover}
