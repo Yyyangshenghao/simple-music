@@ -14,3 +14,7 @@ dist/
 agentdb.rvf
 agentdb.rvf.lock
 ruvector.db
+
+# 本地界面审查和临时验收产物
+/.impeccable/
+/.tmp-*
