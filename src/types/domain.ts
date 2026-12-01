@@ -279,7 +279,7 @@ export interface PerformanceFlags {
    *  每次能量变化都会迫使面板 backdrop-filter 重新取样,是播放期间的持续 GPU 负载。 */
   audioGlowEffect: boolean
 }
-/** 界面风格：按钮、面板、菜单与弹窗的表面统一切换。plain=实底无模糊，frosted=毛玻璃，liquid=通透流体玻璃。 */
+/** 界面风格：面板、菜单与弹窗的表面统一切换。plain=实底无模糊，frosted=毛玻璃，liquid=通透流体玻璃。 */
 export type SurfaceStyle = 'plain' | 'frosted' | 'liquid'
 export const SURFACE_STYLES: readonly SurfaceStyle[] = ['plain', 'frosted', 'liquid']
 /** 歌词面板 3D 模式下的背景场景；频谱环与音箱沙粒已移除，旧存档读取时迁回封面粒子云。 */

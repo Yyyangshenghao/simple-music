@@ -48,7 +48,7 @@
   transform-origin: 100% 100%;
 }
 
-:global([data-reduce-transparency='1']) .panel { background: var(--sm-bg-base); }
+:global([data-surface-style='plain']) .panel { background: var(--sm-bg-base); }
 
 .panelHead {
   display: flex;

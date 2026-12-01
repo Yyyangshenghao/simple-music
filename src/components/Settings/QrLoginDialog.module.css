@@ -23,7 +23,7 @@
   color: var(--sm-text-primary);
 }
 
-:global([data-reduce-transparency]) .dialog { background: var(--sm-bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:global([data-surface-style='plain']) .dialog { background: var(--sm-bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 .header {
   display: flex;

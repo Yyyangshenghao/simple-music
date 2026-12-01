@@ -47,7 +47,7 @@
   overflow: hidden;
 }
 
-:global([data-reduce-transparency]) .panel { background: var(--sm-bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:global([data-surface-style='plain']) .panel { background: var(--sm-bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 .item {
   display: flex;

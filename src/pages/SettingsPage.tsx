@@ -1414,7 +1414,7 @@ export function SettingsPage() {
                     <div data-setting-row className={styles.row}>
                       <span className={styles.rowLabel}>
                         界面风格
-                        <InfoButton label="界面风格" text="按钮、面板、菜单和弹窗一起切换。简单使用实底、不模糊，最省性能。" />
+                        <InfoButton label="界面风格" text="面板、菜单和弹窗一起切换。简单使用实底、不模糊，最省性能。" />
                       </span>
                       <SettingsSegmented label="界面风格" value={surfaceStyle} onChange={setSurfaceStyle}
                         options={[{ value: 'plain', label: '简单' }, { value: 'frosted', label: '毛玻璃' }, { value: 'liquid', label: '流体玻璃' }] as const} />

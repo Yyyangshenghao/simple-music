@@ -17,4 +17,4 @@
 @media (prefers-reduced-motion: reduce) { .ring[data-spinning='true'] { animation-duration: 5s; } }
 
 @media (prefers-reduced-transparency: reduce) { .panelAnchor { background: var(--sm-bg-base); backdrop-filter: none; } }
-:global(html[data-reduce-transparency='1']) .panelAnchor { background: var(--sm-bg-base); backdrop-filter: none; }
+:global(html[data-surface-style='plain']) .panelAnchor { background: var(--sm-bg-base); backdrop-filter: none; }

@@ -174,7 +174,7 @@ interface PersistedSettings {
   accentMode: AccentMode
   accentCustom: string
   contentLayout: 'framed' | 'full'
-  /** 界面风格：按钮与面板表面统一切换。 */
+  /** 界面风格：面板、菜单与弹窗表面统一切换。 */
   surfaceStyle: SurfaceStyle
   topMenu: TopMenuItem[]
   contentGutter: number

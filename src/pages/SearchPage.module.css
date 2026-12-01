@@ -6,7 +6,7 @@
   background: color-mix(in srgb, var(--sm-bg-base) 36%, transparent);
 }
 
-:global([data-reduce-transparency="1"]) .shell { background: var(--sm-bg-base); }
+:global([data-surface-style='plain']) .shell { background: var(--sm-bg-base); }
 
 .scroller { flex: 1; min-height: 0; }
 
