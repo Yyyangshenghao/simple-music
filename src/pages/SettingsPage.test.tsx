@@ -308,7 +308,7 @@ describe('动效设置的实际生效状态', () => {
     expect(effectSwitch(html, '控件动效')).not.toContain('aria-describedby=')
     expect(html).not.toContain('已开启')
   })
-  it('动效合为一张卡片，背景流动开关归应用背景，减少透明度归主题', () => {
+  it('动效合为一张卡片，背景流动开关归应用背景，界面风格归主题', () => {
     const html = visualMarkup()
     for (const title of ['可读性', '背景氛围', '交互反馈', '播放视觉', '单项动效']) {
       expect(html).not.toMatch(new RegExp(`<h3[^>]*>${title}`))
@@ -329,7 +329,8 @@ describe('动效设置的实际生效状态', () => {
     }
     for (const effect of ['bgFluidMotion', 'bgPointerMotion']) expect(background).toContain(`data-effect="${effect}"`)
     const appearance = html.slice(html.indexOf('id="settings-detail-appearance"'), html.indexOf('id="settings-detail-background"'))
-    expect(effectSwitch(appearance, '减少透明度')).toBeDefined()
+    expect(appearance).toContain('aria-label="界面风格"')
+    expect(appearance).not.toContain('减少透明度')
     expect(html).not.toContain('点击火花')
     expect(html).toContain('保留按钮与卡片的基本悬停、按压反馈。')
     expect(html.indexOf('游戏模式')).toBeGreaterThan(html.indexOf('音频辉光'))
@@ -346,20 +347,13 @@ describe('动效设置的实际生效状态', () => {
     expect(useSettingsStore.getState().performance.bgPointerMotion).toBe(true)
   })
 
-  it('独立透明度和 3D 歌词偏好不改变装饰预设匹配', () => {
+  it('界面风格不改变装饰预设匹配，也不暂停流体背景', () => {
     useSettingsStore.getState().applyPerformancePreset('standard')
-    useSettingsStore.setState((state) => ({ performance: { ...state.performance, reduceTransparency: true } }))
-    expect(visualMarkup()).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*标准</)
-    useSettingsStore.setState((state) => ({ performance: { ...state.performance, reduceTransparency: false } }))
-    expect(visualMarkup()).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*标准</)
-  })
-
-  it('减少透明度时流体背景仍可用', () => {
-    useSettingsStore.setState((state) => ({ performance: { ...state.performance, bgFluidMotion: true, reduceTransparency: true } }))
+    useSettingsStore.setState((state) => ({ surfaceStyle: 'plain', performance: { ...state.performance, bgFluidMotion: true } }))
     const html = visualMarkup()
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*标准</)
     expect(effectSwitch(html, '流体背景')).not.toContain('disabled=')
-    expect(effectSwitch(html, '背景鼠标跟随')).not.toContain('disabled=')
-    expect(html).not.toContain('已随减少透明度暂停')
+    useSettingsStore.setState({ surfaceStyle: 'frosted' })
   })
 
   it('节能档禁用背景流体和音频辉光，但不影响卡片开关', () => {
@@ -379,7 +373,7 @@ describe('动效设置的实际生效状态', () => {
     expect(html).toMatch(/<button[^>]*aria-checked="false"[^>]*>(?:<[^>]*>)*简单模式</)
     expect(html).toContain('极简模式关闭全部动效，包括歌词显示里的两项')
     expect(html).toContain('不会互相压制')
-    expect(html).toContain('减少透明度不受影响')
+    expect(html).toContain('界面风格不受影响')
   })
 })
 

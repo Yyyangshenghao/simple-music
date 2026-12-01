@@ -14,7 +14,8 @@ import {
 } from '../lib/mini-player-config'
 import type { HotkeyBinding, MiniPlayerAppearance } from '../types/ipc'
 import { DEFAULT_KARAOKE_MODEL, isKaraokeModelId, type KaraokeModelId } from '../types/karaoke'
-import type { AudioQuality, FxArchive, Lyrics3dEffect, Lyrics3dParams, Lyrics3dStyle, LyricsLayoutParams, LyricsPanelMode, PerformanceFlags, PlayMode } from '../types/domain'
+import type { AudioQuality, FxArchive, Lyrics3dEffect, Lyrics3dParams, Lyrics3dStyle, LyricsLayoutParams, LyricsPanelMode, PerformanceFlags, PlayMode, SurfaceStyle } from '../types/domain'
+import { SURFACE_STYLES } from '../types/domain'
 
 export const SETTINGS_STORAGE_KEY = 'simplemusic-settings'
 export const CONTENT_GUTTER_MIN = 16
@@ -96,7 +97,6 @@ export const DEFAULT_PERFORMANCE: PerformanceFlags = {
   cardSpotlightEffect: true,
   gradientTextMotion: true,
   audioGlowEffect: true,
-  reduceTransparency: false,
 }
 
 function normalizeLyrics3dFpsCap(fps: number): number {
@@ -113,8 +113,8 @@ export function controlMotionFlags(enabled: boolean): Record<(typeof CONTROL_MOT
   return Object.fromEntries(CONTROL_MOTION_KEYS.map(key => [key, enabled])) as Record<(typeof CONTROL_MOTION_KEYS)[number], boolean>
 }
 
-/** 动效预设控制界面与装饰效果；透明度与 3D 歌词保持独立。 */
-export const PERFORMANCE_PRESETS: Record<PerformancePreset, Omit<PerformanceFlags, 'reduceTransparency'>> = {
+/** 动效预设控制界面与装饰效果；界面风格与 3D 歌词保持独立。 */
+export const PERFORMANCE_PRESETS: Record<PerformancePreset, PerformanceFlags> = {
   standard: { pageTransitionMotion: true, ...controlMotionFlags(true), smoothScrollMotion: true, lyricsLineMotion: true, textRevealMotion: true, lyricsWordMotion: true, bgFluidMotion: true, bgPointerMotion: true, cardTiltEffect: true, cardSpotlightEffect: true, gradientTextMotion: true, audioGlowEffect: true },
   simple: { pageTransitionMotion: true, ...controlMotionFlags(true), smoothScrollMotion: true, lyricsLineMotion: true, textRevealMotion: false, lyricsWordMotion: true, bgFluidMotion: false, bgPointerMotion: false, cardTiltEffect: true, cardSpotlightEffect: true, gradientTextMotion: true, audioGlowEffect: true },
   minimal: { pageTransitionMotion: false, ...controlMotionFlags(false), smoothScrollMotion: false, lyricsLineMotion: false, textRevealMotion: false, lyricsWordMotion: false, bgFluidMotion: false, bgPointerMotion: false, cardTiltEffect: false, cardSpotlightEffect: false, gradientTextMotion: false, audioGlowEffect: false },
@@ -174,6 +174,8 @@ interface PersistedSettings {
   accentMode: AccentMode
   accentCustom: string
   contentLayout: 'framed' | 'full'
+  /** 界面风格：按钮与面板表面统一切换。 */
+  surfaceStyle: SurfaceStyle
   topMenu: TopMenuItem[]
   contentGutter: number
   audioQuality: AudioQuality
@@ -258,6 +260,7 @@ interface SettingsStore extends PersistedSettings {
   setThemeMode(m: 'auto' | 'light' | 'dark'): void
   setAccent(mode: AccentMode, custom?: string): void
   setContentLayout(layout: 'framed' | 'full'): void
+  setSurfaceStyle(style: SurfaceStyle): void
   setContentGutter(value: number): void
   setTopMenuItemEnabled(id: TopMenuId, enabled: boolean): void
   moveTopMenuItem(id: TopMenuId, to: number): void
@@ -321,6 +324,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   accentMode: 'mono',
   accentCustom: '#6366f1',
   contentLayout: 'framed',
+  surfaceStyle: 'frosted',
   topMenu: DEFAULT_TOP_MENU,
   contentGutter: CONTENT_GUTTER_DEFAULT,
   audioQuality: 'max',
@@ -507,6 +511,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     set({ contentLayout })
     get().saveToLocal()
   },
+  setSurfaceStyle(surfaceStyle) {
+    if (!SURFACE_STYLES.includes(surfaceStyle)) return
+    set({ surfaceStyle })
+    get().saveToLocal()
+  },
   setTopMenuItemEnabled(id, enabled) {
     const { topMenu, saveToLocal } = get()
     if (typeof enabled !== 'boolean' || !topMenu.some(item => item.id === id && item.enabled !== enabled)) return
@@ -592,8 +601,8 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   saveToLocal() {
     if (typeof localStorage === 'undefined') return
-    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance } = get()
-    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance }
+    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance } = get()
+    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance }
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data))
   },
 
@@ -676,6 +685,9 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         accentMode: ACCENT_MODES.includes(data.accentMode as AccentMode) ? data.accentMode as AccentMode : 'mono',
         accentCustom: isHexColor(data.accentCustom) ? data.accentCustom : '#6366f1',
         contentLayout: data.contentLayout === 'full' ? 'full' : 'framed',
+        // 旧「减少透明度」开关并入界面风格：开着的用户迁为简单风格。
+        surfaceStyle: SURFACE_STYLES.includes(data.surfaceStyle as SurfaceStyle) ? data.surfaceStyle as SurfaceStyle
+          : (data.performance as { reduceTransparency?: boolean } | undefined)?.reduceTransparency === true ? 'plain' : 'frosted',
         topMenu: normalizeTopMenu(data.topMenu),
         contentGutter: normalizeContentGutter(data.contentGutter),
         audioQuality: data.audioQuality ?? 'max',
@@ -697,7 +709,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           // 移除旧全局火花和立体歌词总开关；跟随/光斑继承旧组合选择，已单独配置时原样保留。
           // 旧「减少动态效果」总开关拆成四项：开着的用户四项都关，之后各自独立。
           // 「控件动效」又拆成七项：旧的单一选择带到每一项。
-          const { clickSparkEffect: _removed, lyrics3dEnabled: _removed3dGate, reduceMotion, controlMotion, ...stored } = (data.performance ?? {}) as Partial<PerformanceFlags> & { clickSparkEffect?: boolean; lyrics3dEnabled?: boolean; reduceMotion?: boolean; controlMotion?: boolean }
+          const { clickSparkEffect: _removed, lyrics3dEnabled: _removed3dGate, reduceTransparency: _surfaceStyle, reduceMotion, controlMotion, ...stored } = (data.performance ?? {}) as Partial<PerformanceFlags> & { clickSparkEffect?: boolean; lyrics3dEnabled?: boolean; reduceTransparency?: boolean; reduceMotion?: boolean; controlMotion?: boolean }
           const legacyMotion = {
             ...(reduceMotion === true ? { pageTransitionMotion: false, smoothScrollMotion: false, lyricsLineMotion: false, ...controlMotionFlags(false) } : {}),
             ...(typeof controlMotion === 'boolean' ? controlMotionFlags(controlMotion) : {}),

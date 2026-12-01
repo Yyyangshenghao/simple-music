@@ -278,10 +278,10 @@ export interface PerformanceFlags {
   /** 播放栏底部随低频能量呼吸的氛围辉光。辉光垫在毛玻璃面板后方,
    *  每次能量变化都会迫使面板 backdrop-filter 重新取样,是播放期间的持续 GPU 负载。 */
   audioGlowEffect: boolean
-  /** 减少透明度 / 降低视觉特效:开启后关闭背景流体(退化 CSS 霞光),并把所有玻璃层去模糊、
-   *  底色提到近乎不透明,消除 backdrop-filter 随全屏动态背景逐帧重取样的 GPU 大头开销。 */
-  reduceTransparency: boolean
 }
+/** 界面风格：按钮、面板、菜单与弹窗的表面统一切换。plain=实底无模糊，frosted=毛玻璃，liquid=通透流体玻璃。 */
+export type SurfaceStyle = 'plain' | 'frosted' | 'liquid'
+export const SURFACE_STYLES: readonly SurfaceStyle[] = ['plain', 'frosted', 'liquid']
 /** 歌词面板 3D 模式下的背景场景；频谱环与音箱沙粒已移除，旧存档读取时迁回封面粒子云。 */
 export type Lyrics3dEffect = 'cover-cloud'
 /** 歌词页展示模式：纯歌词列表、3D 舞台、跃字（逐词跳出的大字单句）。 */

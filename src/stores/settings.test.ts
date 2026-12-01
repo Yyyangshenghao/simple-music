@@ -141,13 +141,26 @@ describe('界面动效预设', () => {
       expect(useSettingsStore.getState().performance).not.toHaveProperty('reduceMotion')
     }
   })
-  it.each([true, false])('所有预设都保留独立的减少透明度选择 %s', (reduceTransparency) => {
+  it.each(['plain', 'liquid'] as const)('所有预设都保留独立的界面风格 %s', (surfaceStyle) => {
     vi.stubGlobal('localStorage', { setItem: vi.fn() })
-    useSettingsStore.getState().setPerformance({ reduceTransparency })
+    useSettingsStore.getState().setSurfaceStyle(surfaceStyle)
     for (const preset of ['standard', 'simple', 'minimal'] as const) {
       useSettingsStore.getState().applyPerformancePreset(preset)
-      expect(useSettingsStore.getState().performance.reduceTransparency).toBe(reduceTransparency)
+      expect(useSettingsStore.getState().surfaceStyle).toBe(surfaceStyle)
     }
+  })
+
+  it.each([
+    [{ performance: { reduceTransparency: true } }, 'plain'],
+    [{ performance: { reduceTransparency: false } }, 'frosted'],
+    [{}, 'frosted'],
+    [{ surfaceStyle: 'liquid', performance: { reduceTransparency: true } }, 'liquid'],
+    [{ surfaceStyle: 'bogus' }, 'frosted'],
+  ] as const)('旧减少透明度迁为界面风格 %j → %s', (stored, expected) => {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(stored), setItem: vi.fn() })
+    useSettingsStore.getState().loadFromLocal()
+    expect(useSettingsStore.getState().surfaceStyle).toBe(expected)
+    expect(useSettingsStore.getState().performance).not.toHaveProperty('reduceTransparency')
   })
 
 

@@ -43,7 +43,7 @@ const DevMetricsHud = import.meta.env.DEV ? lazy(() => import('./components/Dev/
 
 const APPEARANCE_KEYS = [
   'themeMode', 'contentLayout', 'contentGutter', 'fontFamily', 'fontFamilyCjk', 'lyricsFontFamily',
-  'lyricsFontFamilyCjk', 'lyrics3dFontFamily', 'lyrics3dFontFamilyCjk'
+  'lyricsFontFamilyCjk', 'lyrics3dFontFamily', 'lyrics3dFontFamilyCjk', 'surfaceStyle'
 ] as const
 
 export default function App() {
@@ -120,7 +120,7 @@ export default function App() {
         lyricsFontFamilyCjk,
         lyrics3dFontFamily,
         lyrics3dFontFamilyCjk,
-        performance
+        surfaceStyle
       } = useSettingsStore.getState()
       const root = document.documentElement
       if (themeMode === 'auto') root.removeAttribute('data-theme')
@@ -142,14 +142,12 @@ export default function App() {
           fontFamilyCssValue(lyrics3dFontFamily || fontFamily, lyrics3dFontFamilyCjk || fontFamilyCjk)
         )
       } else root.style.removeProperty('--sm-lyrics-3d-font-sans')
-      // 减少透明度:tokens.css 用属性选择器把玻璃层降为无模糊/高不透明
-      if (performance.reduceTransparency) root.setAttribute('data-reduce-transparency', '1')
-      else root.removeAttribute('data-reduce-transparency')
+      // 界面风格:tokens.css 按属性切换按钮与面板表面
+      root.setAttribute('data-surface-style', surfaceStyle)
     }
     sync()
     const stopSettingsSync = useSettingsStore.subscribe((state, previous) => {
-      if (state.performance.reduceTransparency !== previous.performance.reduceTransparency
-        || APPEARANCE_KEYS.some((key) => state[key] !== previous[key])) sync()
+      if (APPEARANCE_KEYS.some((key) => state[key] !== previous[key])) sync()
     })
     return () => {
       stopSettingsSync()

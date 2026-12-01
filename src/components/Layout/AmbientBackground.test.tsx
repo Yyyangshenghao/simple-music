@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { AmbientBackground } from './AmbientBackground'
 
 const fluid = vi.hoisted(() => ({ loads: 0 }))
-const flags = vi.hoisted(() => ({ bgFluidMotion: false, bgPointerMotion: true, reduceTransparency: false, performanceMode: 'balanced' }))
+const flags = vi.hoisted(() => ({ bgFluidMotion: false, bgPointerMotion: true, performanceMode: 'balanced' }))
 
 vi.mock('../Visualizer/LiquidEther', () => {
   fluid.loads += 1
@@ -67,14 +67,6 @@ describe('氛围背景按需加载', () => {
     expect(renderToStaticMarkup(<AmbientBackground hidden />)).toBe('')
   })
 
-  it('减少透明度不再暂停流体背景', () => {
-    flags.bgFluidMotion = true
-    flags.reduceTransparency = true
-    flags.performanceMode = 'balanced'
-    expect(renderToStaticMarkup(<AmbientBackground />)).toContain('data-testid="liquid-ether"')
-    flags.reduceTransparency = false
-  })
-
   it('失焦暂停开关原样传给流体背景', async () => {
     flags.bgFluidMotion = true
     flags.performanceMode = 'balanced'
@@ -112,7 +104,6 @@ describe('氛围背景按需加载', () => {
 
   it('鼠标跟随可单独关闭，背景流动仍保持挂载', async () => {
     flags.bgFluidMotion = true
-    flags.reduceTransparency = false
     flags.performanceMode = 'balanced'
     flags.bgPointerMotion = false
     renderToStaticMarkup(<AmbientBackground />)

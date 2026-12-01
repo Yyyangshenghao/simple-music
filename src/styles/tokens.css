@@ -246,14 +246,39 @@
   --artist-cover-scrim-opacity: 1;
 }
 
-/* ── 减少透明度 / 降低视觉特效 ──
-   开启后玻璃层去模糊 + 底色提到近乎不透明。核心动机：探索页同屏十余个 backdrop-filter
+/* ── 界面风格（设置 surfaceStyle → 根节点 data-surface-style）──
+   按钮表面统一读 --surface-btn-*（见 styles/surface.css 的 .sm-btn），面板/菜单/弹窗读 --glass-*。
+   按钮 token 用 --sm-text-primary / --sm-bg-base 混色，深浅主题不用各写一份。
+   放在主题块之后：与 data-theme 单属性选择器同特异性时靠后者胜出。 */
+
+/* 毛玻璃（默认）：沿用 --glass-* 的半透明 + 背景模糊。 */
+:root {
+  --surface-btn-bg:        var(--glass-bg-base);
+  --surface-btn-bg-hover:  color-mix(in srgb, var(--sm-text-primary) 12%, transparent);
+  --surface-btn-bg-active: color-mix(in srgb, var(--sm-text-primary) 16%, transparent);
+  /* 细边：border 只用纯色（底色半透明时，渐变边框写法会从底色下透出来）；
+     流体玻璃“上亮下弱”的渐变细边改用内阴影画。--surface-btn-inset 不能为 none（要拼进 box-shadow 列表）。 */
+  --surface-btn-border:       var(--glass-border-base);
+  --surface-btn-border-hover: var(--glass-border-card);
+  --surface-btn-inset:        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  /* 按钮不单独做背景模糊：放在已模糊的面板（播放栏、弹窗）里时 Chromium 只能采样到面板本身，
+     会出现发灰的“洞”，几十个按钮各自重取样也是 GPU 负担。模糊只留给面板。 */
+  --surface-btn-blur:      none;
+  --surface-btn-shadow:    0 8px 22px -12px rgba(0, 0, 0, 0.45);
+  --surface-btn-hover-scale: 1;
+  --surface-btn-press-scale: 0.96;
+  --surface-btn-ease:      var(--sm-ease-out);
+  --surface-btn-duration:  160ms;
+  /* liquidPillSpring（stiffness 380 / damping 22 / mass 0.8）在 420ms 内的采样，供 CSS 果冻回弹。 */
+  --sm-ease-liquid: linear(0, 0.062, 0.207, 0.387, 0.568, 0.73, 0.86, 0.957, 1.021, 1.059, 1.075, 1.077, 1.069, 1.056, 1.042, 1.029, 1.017, 1.008, 1.001, 0.997, 0.995, 0.994, 0.994, 0.995, 1);
+}
+
+/* 简单：实底、无模糊、无投影。核心动机：探索页同屏十余个 backdrop-filter
    叠在全屏动态流体背景上，背景每帧变化会逼玻璃层逐帧重取样模糊，是 GPU 占用大头。
    仅把 --glass-blur-* 置 0 不够——不少玻璃层写成 `var(--glass-blur-*) saturate(120%)`，
    saturate() 本身仍会每帧重取样，故再用一条兜底规则把 backdrop-filter 整体关掉。
-   backdrop-filter 关掉后流体背景不再拖累玻璃层，故流体保持运行，不随本开关暂停。
-   放文件末尾：与 data-theme 单属性选择器同特异性时靠后者胜出。 */
-[data-reduce-transparency="1"] {
+   流体背景保持运行，不随风格暂停。 */
+[data-surface-style='plain'] {
   --glass-blur-base:  blur(0);
   --glass-blur-card:  blur(0);
   --glass-blur-modal: blur(0);
@@ -262,27 +287,59 @@
   --glass-bg-base:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(22, 22, 22, 0.88));
   --glass-bg-card:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(28, 28, 28, 0.92));
   --glass-bg-modal:   color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(14, 14, 14, 0.95));
+  --surface-btn-bg:        color-mix(in srgb, var(--sm-text-primary) 7%, var(--sm-bg-base));
+  --surface-btn-bg-hover:  color-mix(in srgb, var(--sm-text-primary) 11%, var(--sm-bg-base));
+  --surface-btn-bg-active: color-mix(in srgb, var(--sm-text-primary) 15%, var(--sm-bg-base));
+  --surface-btn-border:       var(--sm-border);
+  --surface-btn-border-hover: var(--sm-border-strong);
+  --surface-btn-inset:        0 0 #0000;
+  --surface-btn-shadow:       0 0 #0000;
 }
-[data-reduce-transparency="1"][data-theme="light"] {
+[data-surface-style='plain'][data-theme="light"] {
   --glass-bg-base:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(244, 244, 244, 0.92));
   --glass-bg-card:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(250, 250, 250, 0.95));
   --glass-bg-modal:   color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(238, 238, 238, 0.97));
 }
 @media (prefers-color-scheme: light) {
   /* auto 主题跟随系统浅色时（无 data-theme 属性）也要用浅色不透明底 */
-  :root[data-reduce-transparency="1"]:not([data-theme]) {
+  :root[data-surface-style='plain']:not([data-theme]) {
     --glass-bg-base:  color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(244, 244, 244, 0.92));
     --glass-bg-card:  color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(250, 250, 250, 0.95));
     --glass-bg-modal: color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(238, 238, 238, 0.97));
   }
 }
 /* 兜底：彻底关掉 backdrop-filter，消除 saturate()/blur() 的逐帧重取样成本 */
-[data-reduce-transparency="1"] *,
-[data-reduce-transparency="1"] *::before,
-[data-reduce-transparency="1"] *::after,
-[data-reduce-transparency="1"] *::backdrop {
+[data-surface-style='plain'] *,
+[data-surface-style='plain'] *::before,
+[data-surface-style='plain'] *::after,
+[data-surface-style='plain'] *::backdrop {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+/* 流体玻璃：以我的库透镜为准——内部通透、不模糊不压暗，只留上亮下弱的渐变细边与浅投影；
+   悬停/按压用 liquidPillSpring 果冻回弹。面板更通透，仍保留模糊保证文字可读，不描边。 */
+[data-surface-style='liquid'] {
+  --glass-bg-base:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-text-primary) 3%, transparent));
+  --glass-bg-card:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-text-primary) 4%, transparent));
+  --glass-bg-modal:   color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-bg-base) 38%, transparent));
+  --glass-blur-base:  blur(10px) saturate(115%);
+  --glass-blur-card:  blur(16px) saturate(115%);
+  --glass-blur-modal: blur(28px) saturate(115%);
+  --surface-btn-bg:        color-mix(in srgb, var(--sm-text-primary) 3%, transparent);
+  --surface-btn-bg-hover:  color-mix(in srgb, var(--sm-text-primary) 6%, transparent);
+  --surface-btn-bg-active: color-mix(in srgb, var(--sm-text-primary) 9%, transparent);
+  --surface-btn-border:       transparent;
+  --surface-btn-border-hover: transparent;
+  /* 上缘亮线 + 下缘较实的暗线 + 一圈很淡的轮廓 ≈ 透镜的渐变细边（白 0.5 → 0.06 → 0.2）。 */
+  --surface-btn-inset:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 20%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) 7%, transparent);  --surface-btn-shadow:    0 6px 18px -10px rgba(0, 0, 0, 0.35);
+  --surface-btn-hover-scale: 1.03;
+  --surface-btn-press-scale: 0.94;
+  --surface-btn-ease:      var(--sm-ease-liquid);
+  --surface-btn-duration:  420ms;
 }
 
 /* ── 无障碍：去除动画 ── */

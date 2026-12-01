@@ -949,6 +949,8 @@ export function SettingsPage() {
   const setContentGutter = useSettingsStore((s) => s.setContentGutter)
   const contentLayout = useSettingsStore((s) => s.contentLayout)
   const setContentLayout = useSettingsStore((s) => s.setContentLayout)
+  const surfaceStyle = useSettingsStore((s) => s.surfaceStyle)
+  const setSurfaceStyle = useSettingsStore((s) => s.setSurfaceStyle)
   const fontFamily = useSettingsStore((s) => s.fontFamily)
   const setFontFamily = useSettingsStore((s) => s.setFontFamily)
   const fontFamilyCjk = useSettingsStore((s) => s.fontFamilyCjk)
@@ -1410,15 +1412,12 @@ export function SettingsPage() {
                       onChange={setContentGutter}
                     />}
                     <div data-setting-row className={styles.row}>
-                      <span className={styles.rowLabel}>减少透明度</span>
-                      <div className={styles.rowControls}>
-                        <InfoButton label="减少透明度" text="使用更实的面板底色，关闭毛玻璃的背景模糊和折射，方便阅读。切换动效预设不会改变这一项。" />
-                        <Switch
-                          checked={performance.reduceTransparency}
-                          onChange={(v) => setPerformance({ reduceTransparency: v })}
-                          aria-label="减少透明度"
-                        />
-                      </div>
+                      <span className={styles.rowLabel}>
+                        界面风格
+                        <InfoButton label="界面风格" text="按钮、面板、菜单和弹窗一起切换。简单使用实底、不模糊，最省性能。" />
+                      </span>
+                      <SettingsSegmented label="界面风格" value={surfaceStyle} onChange={setSurfaceStyle}
+                        options={[{ value: 'plain', label: '简单' }, { value: 'frosted', label: '毛玻璃' }, { value: 'liquid', label: '流体玻璃' }] as const} />
                     </div>
                   </section>
 
@@ -1509,7 +1508,7 @@ export function SettingsPage() {
                   <section id="settings-detail-motion" className={styles.group}>
                     <h3 className={styles.groupTitle}>
                       动效
-                      <InfoButton label="动效预设" text="标准保留完整动效；简单模式静止背景、直接显示说明；极简模式关闭全部动效，包括歌词显示里的两项。预设只是一次性批量设置各项，之后每项独立调整，不会互相压制；减少透明度不受影响。" />
+                      <InfoButton label="动效预设" text="标准保留完整动效；简单模式静止背景、直接显示说明；极简模式关闭全部动效，包括歌词显示里的两项。预设只是一次性批量设置各项，之后每项独立调整，不会互相压制；界面风格不受影响。" />
                     </h3>
                     <div className={styles.effectPresetOptions}>
                       <SettingsSegmented<PerformancePreset | 'custom'> label="动效预设" fill className={styles.effectPresetControl}

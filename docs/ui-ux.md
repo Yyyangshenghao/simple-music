@@ -50,7 +50,7 @@
 
 ## 动效与主题的现状
 
-- 基础与玻璃表面使用 [tokens.css](../src/styles/tokens.css)，字体沿用用户设置。深浅主题、封面氛围与减少透明度都有现有路径，普通页面不另建配色体系。
+- 基础与玻璃表面使用 [tokens.css](../src/styles/tokens.css)，字体沿用用户设置。深浅主题、封面氛围与界面风格（简单/毛玻璃/流体玻璃）都有现有路径；按钮表面统一用全局 `sm-btn`（见 [surface.css](../src/styles/surface.css)），不在组件里写死底色、边框或模糊，普通页面不另建配色体系。
 - 强调色经 [theme-tone.ts](../src/lib/theme-tone.ts) 和 [useAccentTheme](../src/hooks/useAccentTheme.ts) 生成静止、悬停、按下色；近期修复了主按钮反馈降低文字对比的问题。色彩函数的测试不等于所有玻璃背景、文字和图标已经通过对比验收。
 - [useMotion](../src/hooks/useMotion.ts) 读取独立开关：页面转场、平滑滚动、歌词换句，以及按压、悬停抬升、切换、指示器、滑杆、拖动、图标、弹层生长、队列动效。预设做批量设置，各开关不互相压制。
 - [useSystemReducedMotion](../src/hooks/useSystemReducedMotion.ts) 当前用于任务入口、任务面板和共用提示；共用按钮、播放队列等局部 CSS 也有系统偏好分支。其他区域需逐处查实现，不能宣称全应用已统一响应系统减少动态。
