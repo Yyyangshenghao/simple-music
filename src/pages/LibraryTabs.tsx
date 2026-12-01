@@ -279,8 +279,11 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
     })
     resize.observe(root)
     // 文字色和底色共同决定色散合成；主题变化时同步更新，避免浅底黑字留下暗边。
+    // 根节点 style 在切歌时会被氛围色补间连续改写，取色要强制整页样式重算，等变动停下再比对一次。
+    let themeTimer: number | undefined
     const theme = new MutationObserver(() => {
-      if (paletteKey() !== lastPalette) void rebuild()
+      window.clearTimeout(themeTimer)
+      themeTimer = window.setTimeout(() => { if (!disposed && paletteKey() !== lastPalette) void rebuild() }, 120)
     })
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent', 'style'] })
     const onLost = (event: Event) => { event.preventDefault(); setGlFailed(true) }
@@ -293,6 +296,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
       stops.forEach(stop => stop())
       cancelFrame(draw)
       window.clearTimeout(resizeTimer)
+      window.clearTimeout(themeTimer)
       resize.disconnect()
       theme.disconnect()
       canvas.removeEventListener('webglcontextlost', onLost)

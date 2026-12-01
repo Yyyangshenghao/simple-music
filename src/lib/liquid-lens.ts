@@ -308,14 +308,20 @@ export async function rasterizeTabStrip(root: HTMLElement, buttons: HTMLElement[
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   // 透明标签贴图不含底色；仅用于色散通道的合成补偿，不把底色画进透镜。
+  // 底色在单独的软件画布上解析：在 GPU 贴图画布上读像素会同步等待 GPU（实测打开歌词页卡 39ms）。
   const rootStyle = getComputedStyle(root)
-  ctx.fillStyle = rootStyle.getPropertyValue('--sm-bg-base').trim() || '#000'
-  ctx.fillRect(0, 0, 1, 1)
-  ctx.fillStyle = rootStyle.backgroundColor
-  ctx.fillRect(0, 0, 1, 1)
-  const pixel = ctx.getImageData(0, 0, 1, 1).data
-  const backdrop = [pixel[0] / 255, pixel[1] / 255, pixel[2] / 255]
-  ctx.clearRect(0, 0, 1, 1)
+  const probe = document.createElement('canvas')
+  probe.width = probe.height = 1
+  const probeCtx = probe.getContext('2d', { willReadFrequently: true })
+  let backdrop = [0, 0, 0]
+  if (probeCtx) {
+    probeCtx.fillStyle = rootStyle.getPropertyValue('--sm-bg-base').trim() || '#000'
+    probeCtx.fillRect(0, 0, 1, 1)
+    probeCtx.fillStyle = rootStyle.backgroundColor
+    probeCtx.fillRect(0, 0, 1, 1)
+    const pixel = probeCtx.getImageData(0, 0, 1, 1).data
+    backdrop = [pixel[0] / 255, pixel[1] / 255, pixel[2] / 255]
+  }
   const base = root.getBoundingClientRect()
   const ox = base.left + root.clientLeft - root.scrollLeft
   const oy = base.top + root.clientTop

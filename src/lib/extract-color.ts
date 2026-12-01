@@ -3,7 +3,8 @@ export function extractColor(img: HTMLImageElement): string {
     const canvas = document.createElement('canvas')
     canvas.width = 8
     canvas.height = 8
-    const ctx = canvas.getContext('2d')!
+    // 只读像素的小画布用软件后端，避免 GPU 画布读回时同步等待
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
     ctx.drawImage(img, 0, 0, 8, 8)
     const d = ctx.getImageData(0, 0, 8, 8).data
     let r = 0, g = 0, b = 0
@@ -32,7 +33,7 @@ export function extractLuma(img: HTMLImageElement): number {
     const canvas = document.createElement('canvas')
     canvas.width = 16
     canvas.height = 16
-    const ctx = canvas.getContext('2d')
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return 0
     ctx.drawImage(img, 0, 0, 16, 16)
     return lumaFromPixels(ctx.getImageData(0, 0, 16, 16).data)
@@ -112,7 +113,7 @@ export function extractPalette(img: HTMLImageElement): [string, string, string] 
     const canvas = document.createElement('canvas')
     canvas.width = 24
     canvas.height = 24
-    const ctx = canvas.getContext('2d')
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return [...DEFAULT_PALETTE]
     ctx.drawImage(img, 0, 0, 24, 24)
     return paletteFromPixels(ctx.getImageData(0, 0, 24, 24).data)
