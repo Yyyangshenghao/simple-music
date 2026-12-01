@@ -260,8 +260,12 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
       const color = lensRef.current ? getComputedStyle(lensRef.current).color : '#fff'
       lastPalette = paletteKey()
       const strip = await rasterizeTabStrip(root, buttons(), color, (window.devicePixelRatio || 1) * LENS_MAGNIFY)
-      if (disposed || current !== version || !strip) return
-      renderer.setStrip(strip.canvas, strip.width, strip.height, strip.backdrop)
+      if (!strip) return
+      if (!disposed && current === version) renderer.setStrip(strip.canvas, strip.width, strip.height, strip.backdrop)
+      // 贴图已上传到 GPU（或已过期），立即释放离屏画布的位图。
+      strip.canvas.width = 0
+      strip.canvas.height = 0
+      if (disposed || current !== version) return
       rest.set(1)
       draw()
     }
@@ -398,7 +402,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
         </motion.span>}
       </motion.span>
       <svg className={styles.tabLensRim} width="100%" height="100%">
-        <defs><linearGradient id={rimId} x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+        <defs><linearGradient id={rimId} x1="0.3" y1="0" x2="0.7" y2="1" gradientUnits="objectBoundingBox">
           <stop offset="0" stopColor="white" stopOpacity="0.5" />
           <stop offset="0.45" stopColor="white" stopOpacity="0.06" />
           <stop offset="1" stopColor="white" stopOpacity="0.2" />
