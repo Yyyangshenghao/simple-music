@@ -182,6 +182,23 @@ describe('track match', () => {
     expect(search).toHaveBeenCalledTimes(3)
   })
 
+  it('同一首歌同时找等价曲目时同关键词只搜一次；单个调用方中止不影响其他调用方', async () => {
+    const matched = track({ source: 'qq', provider: 'qq', id: 'q-shared' })
+    let release!: (value: Track[]) => void
+    const search = vi.spyOn(providerFor('qq').catalog, 'searchTracks').mockImplementation(() => new Promise(resolve => { release = resolve }))
+    const aborted = new AbortController()
+    const first = findEquivalentTrack(track(), 'qq', aborted.signal, 1000)
+    const second = findEquivalentTrack(track(), 'qq', undefined, 1000)
+    const third = findEquivalentTrack(track(), 'qq', undefined, 1000)
+    await vi.waitFor(() => expect(search).toHaveBeenCalledOnce())
+    aborted.abort()
+    release([matched])
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(second).resolves.toMatchObject({ track: { id: 'q-shared' } })
+    await expect(third).resolves.toMatchObject({ track: { id: 'q-shared' } })
+    expect(search).toHaveBeenCalledOnce()
+  })
+
   it('出现达标候选即停止降级搜索；任何一级失败都抛出且不写负缓存', async () => {
     const weak = track({ source: 'qq', provider: 'qq', id: 'q-weak', album: undefined, duration: 271_000 })
     const search = vi.spyOn(providerFor('qq').catalog, 'searchTracks').mockResolvedValueOnce([weak])
@@ -223,7 +240,7 @@ describe('track match', () => {
     const account = vi.spyOn(providerFor('qq').catalog, 'searchTracks').mockResolvedValue([])
     const getByIds = vi.spyOn(providerFor('qq').catalog, 'getTracksByIds')
     await expect(findEquivalentTrack(track(), 'qq', undefined, 1000, false, false, 'guest')).resolves.toMatchObject({ track: { id: 'q-guest' } })
-    expect(guest).toHaveBeenCalledWith('qq', '晴天 周杰伦', undefined)
+    expect(guest).toHaveBeenCalledWith('qq', '晴天 周杰伦')
     await expect(findEquivalentTrack(track(), 'qq', undefined, 1001)).resolves.toBeNull()
     expect(account.mock.calls).toEqual([['晴天 周杰伦'], ['晴天']])
     await expect(findEquivalentTrack(track(), 'qq', undefined, 1002, false, false, 'guest')).resolves.toMatchObject({ track: { id: 'q-guest' } })

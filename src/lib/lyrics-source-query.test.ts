@@ -5,6 +5,7 @@ import { clearProviderRequestCache } from './provider-request-cache'
 import { advanceProviderAccountSession } from './provider-account-session'
 import { fetchLyrics } from './lyrics-fetch'
 import { clearBilibiliSongIdentityCache } from './bilibili-song-identity'
+import { clearTrackMatchCache } from './track-match'
 import { useBilibiliCoverStore } from '../stores/bilibili-covers'
 import { useLyricsSourceStore } from '../stores/lyrics-source'
 import { useProviderStore, isProviderParticipating } from '../stores/providers'
@@ -36,6 +37,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   clearProviderRequestCache()
   clearBilibiliSongIdentityCache()
+  clearTrackMatchCache()
   useBilibiliCoverStore.setState({ entries: {} })
   useLyricsSourceStore.setState({ health: {}, probes: {} })
   vi.stubGlobal('localStorage', undefined)

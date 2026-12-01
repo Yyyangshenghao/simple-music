@@ -360,6 +360,22 @@ const GUEST_EMPTY_TTL_MS = 5 * 60 * 1000
 const MAX_GUEST_EMPTY = 200
 const guestEmpty = new Map<string, number>()
 
+/**
+ * 同一首歌切换时，歌词、音质、红心等会同时为它找等价曲目，各自搜索会对同一关键词并发数次。
+ * 进行中的同平台同关键词搜索只发一次，结束即释放（失败照常让下一次重试）；不随单个调用方中止，
+ * 调用方拿到结果后自行判断是否已中止。手动强制刷新不复用。
+ */
+const pendingSearches = new Map<string, Promise<Track[]>>()
+function sharedSearch(key: string, run: () => Promise<Track[]>, fresh = false): Promise<Track[]> {
+  const pending = fresh ? undefined : pendingSearches.get(key)
+  if (pending) return pending
+  const started = run()
+  const release = () => { if (pendingSearches.get(key) === started) pendingSearches.delete(key) }
+  started.then(release, release)
+  pendingSearches.set(key, started)
+  return started
+}
+
 function cacheableTrack(track: Track): Track {
   const { url: _url, pending: _pending, ...rest } = track
   return rest as Track
@@ -425,9 +441,10 @@ export async function findEquivalentTrack(
   let result: TrackMatchResult | null = null
   // 任何一级搜索失败都如实抛出且不写负缓存；能走到下一级说明前面还没有达标候选。
   for (const keyword of queries) {
-    const found = guest
-      ? await searchGuestTracks(targetSource as 'netease' | 'qq', keyword, signal)
-      : await provider.catalog.searchTracks(keyword)
+    if (signal?.aborted) throw abortError()
+    const found = await sharedSearch(`${guest ? 'guest' : 'account'}\n${targetSource}\n${keyword}`, () => guest
+      ? searchGuestTracks(targetSource as 'netease' | 'qq', keyword)
+      : provider.catalog.searchTracks(keyword), forceRefresh)
     if (signal?.aborted) throw abortError()
     candidates.push(...found)
     // 出现达标候选就停，未收录的歌才会用满各级搜索；同级的其他达标候选留作后备。
@@ -461,6 +478,7 @@ export async function findEquivalentTrack(
 
 export function clearTrackMatchCache(): void {
   guestEmpty.clear()
+  pendingSearches.clear()
   if (typeof localStorage === 'undefined') return
   localStorage.removeItem(MATCH_CACHE_KEY)
 }
