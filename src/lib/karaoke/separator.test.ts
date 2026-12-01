@@ -11,7 +11,6 @@ class FakeWorker {
   postMessage(message: unknown, transfer: Transferable[] = []) { this.posted.push(message); this.transfers.push(transfer) }
 }
 vi.mock('./separator.worker?worker&inline', () => ({ default: FakeWorker }))
-vi.mock('onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url', () => ({ default: 'file:///ort.wasm' }))
 vi.mock('./wav-file', () => ({ removeTemporaryWav: vi.fn(async () => {}) }))
 vi.mock('../api', () => ({
   api: {
@@ -156,6 +155,8 @@ describe('K 歌分离调度', () => {
 
   it.each([true, false])('优先尝试原生推理；不可用时恢复原 Worker 路径（原生 %s）', async (native) => {
     const bridge = { initNative: vi.fn(async () => native), inferNative: vi.fn(async (spec: Float32Array) => spec.slice()) }
+    const { api } = await import('../api')
+    vi.mocked(api.post).mockClear()
     vi.stubGlobal('window', { karaokeHelper: bridge })
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => init?.method === 'HEAD'
       ? new Response(null, { status: 404 }) : new Response(new ArrayBuffer(8))))
@@ -166,6 +167,9 @@ describe('K 歌分离调度', () => {
     const worker = workers[0]
     expect(worker.posted[0]).toMatchObject({ type: native ? 'init-native' : 'init' })
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/api/karaoke/model/file'))).toBe(!native)
+    // 运行库只在走浏览器引擎时下载和读取
+    expect(vi.mocked(api.post).mock.calls.some(([path]) => path === '/api/karaoke/runtime')).toBe(!native)
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/api/karaoke/runtime/file'))).toBe(!native)
     worker.onmessage!({ data: { type: 'ready' } } as MessageEvent)
     await vi.waitFor(() => expect(worker.posted).toHaveLength(2))
     const { id } = worker.posted[1] as { id: number }

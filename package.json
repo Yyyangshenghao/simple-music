@@ -98,12 +98,28 @@
       "out/**/*",
       "build/icon.ico",
       "build/icon.png",
-      "package.json"
+      "package.json",
+      "!**/*.map",
+      "!node_modules/mediabunny/**",
+      "!node_modules/webwallgl/{webwallgl.mjs,imgs/**}",
+      "!node_modules/NeteaseCloudMusicApi/public/**",
+      "!node_modules/opencc-js/dist/{umd,esm-lib}/**",
+      "!node_modules/opencc-js/dist/esm/{full,cn2t}.js",
+      "!node_modules/koffi/{doc,src,vendor,lib}/**"
     ],
     "asar": true,
     "asarUnpack": [
       "node_modules/koffi/build/koffi/**/*.node",
       "node_modules/onnxruntime-node/bin/**/*"
+    ],
+    "compression": "maximum",
+    "electronLanguages": [
+      "en",
+      "en-US",
+      "zh_CN",
+      "zh_TW",
+      "zh-CN",
+      "zh-TW"
     ],
     "mac": {
       "target": [
@@ -125,7 +141,8 @@
         "package.json",
         "!node_modules/onnxruntime-node/bin/napi-v6/{linux,win32}/**",
         "!node_modules/onnxruntime-node/bin/napi-v6/darwin/!(${arch})/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**/libonnxruntime.*.*.dylib"
+        "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**/libonnxruntime.*.*.dylib",
+        "!node_modules/koffi/build/koffi/!(darwin_${arch})/**"
       ]
     },
     "win": {
@@ -150,7 +167,8 @@
         "build/icon.png",
         "package.json",
         "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/win32/!(${arch})/**"
+        "!node_modules/onnxruntime-node/bin/napi-v6/win32/!(${arch})/**",
+        "!node_modules/koffi/build/koffi/!(win32_${arch})/**"
       ]
     },
     "dmg": {
@@ -207,7 +225,8 @@
         "build/icon.png",
         "package.json",
         "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/linux/!(${arch})/**"
+        "!node_modules/onnxruntime-node/bin/napi-v6/linux/!(${arch})/**",
+        "!node_modules/koffi/build/koffi/!(linux_${arch})/**"
       ]
     }
   }

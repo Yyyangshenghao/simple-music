@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
-import { mkdtemp, readdir, utimes, writeFile, mkdir } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, utimes, writeFile, mkdir } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   KARAOKE_MODELS,
+  KARAOKE_WASM_RUNTIME,
   clearKaraokeStems,
   enforceKaraokeStemLimit,
   ensureKaraokeModel,
+  ensureKaraokeRuntime,
   findKaraokeStem,
   karaokeModelFile,
   karaokeModelInfo,
   karaokeModelStatus,
   karaokeModelViews,
+  karaokeRuntimeFile,
+  karaokeRuntimeStatus,
   karaokeStemPath,
   uninstallKaraokeModel,
   writeKaraokeStem,
@@ -26,6 +31,7 @@ const wavBytes = (size: number) => {
   return buf
 }
 async function* chunks(...parts: Buffer[]) { for (const part of parts) yield part }
+const ortWeb = fileURLToPath(new URL('../../node_modules/onnxruntime-web/', import.meta.url))
 const tmp = () => mkdtemp(join(tmpdir(), 'karaoke-'))
 const fakeModel = (bytes: Buffer): KaraokeModelInfo => ({
   ...karaokeModelInfo('kara2')!, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
@@ -149,5 +155,26 @@ describe('AI K 歌存储', () => {
     await uninstallKaraokeModel(dir, model)
     expect(aborted).toBe(true)
     expect((await karaokeModelStatus(dir, model)).state).toBe('missing')
+  })
+  it('运行库常量与打进渲染层的 onnxruntime-web 版本、文件一致', async () => {
+    const pkg = JSON.parse(await readFile(join(ortWeb, 'package.json'), 'utf8')) as { version: string }
+    expect(KARAOKE_WASM_RUNTIME.version).toBe(pkg.version)
+    const local = await readFile(join(ortWeb, 'dist', KARAOKE_WASM_RUNTIME.fileName))
+    expect(local.length).toBe(KARAOKE_WASM_RUNTIME.bytes)
+    expect(createHash('sha256').update(local).digest('hex')).toBe(KARAOKE_WASM_RUNTIME.sha256)
+  })
+
+  it('运行库下载失败时换下一个地址；最后一个模型卸载后一并删除', async () => {
+    const local = await readFile(join(ortWeb, 'dist', KARAOKE_WASM_RUNTIME.fileName))
+    const dir = await tmp()
+    const urls: string[] = []
+    const fetcher = async (url: string) => { urls.push(url); return urls.length === 1 ? new Response(null, { status: 503 }) : new Response(local) }
+    expect((await ensureKaraokeRuntime(dir, fetcher)).state).toBe('downloading')
+    await waitFor(async () => (await karaokeRuntimeStatus(dir)).state !== 'downloading')
+    expect((await karaokeRuntimeStatus(dir)).state).toBe('ready')
+    expect(urls).toHaveLength(2)
+    expect(await karaokeRuntimeFile(dir)).toMatchObject({ size: KARAOKE_WASM_RUNTIME.bytes })
+    await uninstallKaraokeModel(dir, karaokeModelInfo('hq3')!)
+    expect(await karaokeRuntimeFile(dir)).toBeNull()
   })
 })

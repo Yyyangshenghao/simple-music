@@ -34,3 +34,28 @@ describe('原生分离运行库打包', () => {
     expect(filter(`${prefix}libonnxruntime.1.30.0.dylib`, stat)).toBe(false)
   })
 })
+
+describe('打包裁剪', () => {
+  const filterFor = (target: 'mac' | 'win' | 'linux', arch: string) =>
+    new FileMatcher('/app', '/out', (text: string) => text.replaceAll('${arch}', arch), ['**/*', ...config.build.files, ...config.build[target].files]).createFilter()
+
+  it.each(['mac', 'win', 'linux'] as const)('%s 的 koffi 只带目标平台和架构的原生绑定', (target) => {
+    const nativePlatform = { mac: 'darwin', win: 'win32', linux: 'linux' }[target]
+    for (const arch of ['x64', 'arm64']) {
+      const filter = filterFor(target, arch)
+      for (const triplet of ['darwin_arm64', 'darwin_x64', 'win32_x64', 'win32_arm64', 'linux_x64', 'linux_arm64', 'musl_x64', 'freebsd_x64']) {
+        expect(filter(`/app/node_modules/koffi/build/koffi/${triplet}/koffi.node`, stat)).toBe(triplet === `${nativePlatform}_${arch}`)
+      }
+      expect(filter('/app/node_modules/koffi/index.js', stat)).toBe(true)
+    }
+  })
+
+  it('运行时实际加载的入口保留，用不到的构建与示例排除', () => {
+    const filter = filterFor('mac', 'arm64')
+    const kept = ['out/main/index.js', 'node_modules/opencc-js/dist/esm/t2cn.js', 'node_modules/webwallgl/webwallgl.global.min.js', 'node_modules/NeteaseCloudMusicApi/main.js']
+    const dropped = ['node_modules/mediabunny/dist/index.js', 'node_modules/webwallgl/webwallgl.mjs', 'node_modules/NeteaseCloudMusicApi/public/index.html',
+      'node_modules/opencc-js/dist/esm/full.js', 'node_modules/opencc-js/dist/umd/t2cn.js', 'node_modules/axios/dist/axios.min.js.map', 'node_modules/koffi/src/koffi/src/init.js']
+    for (const file of kept) expect(filter(`/app/${file}`, stat)).toBe(true)
+    for (const file of dropped) expect(filter(`/app/${file}`, stat)).toBe(false)
+  })
+})
