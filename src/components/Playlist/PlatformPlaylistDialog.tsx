@@ -221,9 +221,9 @@ export function PlatformPlaylistPicker({ source, loadTracks, onClose, onDone }: 
       {loading && <span className={nameStyles.srOnly} role="status">正在读取可编辑歌单</span>}
       {!loading && !items.length && !listError && <p className={nameStyles.empty}>还没有可加入的自建歌单</p>}
       {created && <p className={nameStyles.note}>已新建「{created.name}」。{error ? '歌曲尚未确认加入，歌单会保留。' : '正在加入歌曲…'}</p>}
-      {listError && <div className={nameStyles.notice}><span role="alert">{listError}</span><button type="button" disabled={task.busy || loading} onClick={() => setReload(value => value + 1)}>刷新歌单</button></div>}
+      {listError && <div className={nameStyles.notice}><span role="alert">{listError}</span><button className="sm-btn" type="button" disabled={task.busy || loading} onClick={() => setReload(value => value + 1)}>刷新歌单</button></div>}
       {error && <p className={nameStyles.error} role="alert">{error}</p>}
-      {error && !listError && <div className={nameStyles.notice}><span /><button type="button" disabled={task.busy || loading} onClick={() => setReload(value => value + 1)}>刷新歌单</button></div>}
+      {error && !listError && <div className={nameStyles.notice}><span /><button className="sm-btn" type="button" disabled={task.busy || loading} onClick={() => setReload(value => value + 1)}>刷新歌单</button></div>}
     </>}
     <div className={nameStyles.actions}>
       <Button label="取消" variant="ghost" size="lg" onClick={close} {...busyTitle(task.busy)} />

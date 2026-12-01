@@ -129,12 +129,12 @@
 .privacy { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 2px 0; color: var(--sm-text-secondary); font-size: 12px; }
 .privacy > span { display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* 锁即开关：上锁为私有，解锁为公开并转为强调色（锁梁动画见 LockGlyph）。 */
-.lock { display: grid; flex: 0 0 34px; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--sm-fill-subtle); color: var(--sm-text-secondary); cursor: pointer; transition: background 180ms var(--sm-ease-out), color 180ms var(--sm-ease-out), transform 120ms var(--sm-ease-out); }
-.lock:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.lock { composes: sm-btn from global; display: grid; flex: 0 0 34px; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--sm-text-secondary); cursor: pointer; transition: background 180ms var(--sm-ease-out), color 180ms var(--sm-ease-out), transform 120ms var(--sm-ease-out); }
+.lock:hover:not(:disabled) { color: var(--sm-text-primary); }
 .lock:active:not(:disabled) { transform: scale(0.92); }
 .lock:disabled { opacity: .4; cursor: default; }
 .lock:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sm-accent) 45%, transparent); }
-.lock[aria-pressed='true'] { background: color-mix(in srgb, var(--sm-accent) 16%, transparent); color: var(--sm-accent); }
+.lock[aria-pressed='true'] { color: var(--sm-accent); }
 
 /* 关闭「页面转场」时弹窗直接出现。 */
 :global([data-page-motion-off]) .dialog[open],

@@ -184,7 +184,7 @@ function AppleCharts({ session, available, initialKind }: { session: string; ava
     <h1 className={layout.heading}><GradientText>Apple Music 榜单</GradientText><SourceBadge source="apple" reveal /></h1>
     <div className={layout.group}>
       <div className={styles.categories} role="group" aria-label="榜单类型">
-        {kinds.map(value => <button key={value} type="button" aria-pressed={kind === value} onClick={() => {
+        {kinds.map(value => <button className="sm-btn" key={value} type="button" aria-pressed={kind === value} onClick={() => {
           if (kind === value) return
           if (scrollRef.current) scroll.current[kind] = scrollRef.current.scrollTop
           setKind(value)
@@ -208,7 +208,7 @@ function AppleCharts({ session, available, initialKind }: { session: string; ava
           </div>)}
         </div>}
         {(loading || (!page && !failed)) && <p className={styles.status}>正在读取{labels[kind]}…</p>}
-        {failed && !page && <p className={styles.status}>{labels[kind]}暂时无法加载 <button type="button" onClick={() => setRevision(value => value + 1)}>重试</button></p>}
+        {failed && !page && <p className={styles.status}>{labels[kind]}暂时无法加载 <button className="sm-btn" type="button" onClick={() => setRevision(value => value + 1)}>重试</button></p>}
         {!loading && !failed && page && count === 0 && !page.nextCursor && <p className={styles.status}>暂无{labels[kind]}</p>}
         {page?.nextCursor && <div className={styles.moreWrap}>
           <button type="button" className={`${styles.more} no-drag`} disabled={loading} onClick={() => void loadMore()}>
@@ -223,7 +223,7 @@ function AppleCharts({ session, available, initialKind }: { session: string; ava
             <PlaylistCard playlist={playlist} meta="" onClick={() => setPreview(playlist)} />
           </div>)}
         </div>}
-        {storefrontFailed && <p className={styles.status}>地区榜单暂时无法加载 <button type="button" onClick={() => setStorefrontRevision(value => value + 1)}>重试</button></p>}
+        {storefrontFailed && <p className={styles.status}>地区榜单暂时无法加载 <button className="sm-btn" type="button" onClick={() => setStorefrontRevision(value => value + 1)}>重试</button></p>}
       </section>}
     </>}
     <PlaylistPreviewModal playlist={active ? preview : null} onClose={() => setPreview(null)} />

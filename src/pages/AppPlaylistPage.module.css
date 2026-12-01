@@ -9,21 +9,19 @@
 .unavailableDot { width: 6px; height: 6px; border-radius: 50%; background: var(--sm-color-danger); }
 .notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--sm-border); border-radius: 12px; background: var(--sm-fill-subtle); }
 .notice p { margin: 0; color: var(--sm-text-secondary); font-size: 12px; line-height: 1.6; }
-.noticeAction { padding: 6px 14px; border: 1px solid color-mix(in srgb, var(--sm-color-danger) 40%, transparent); border-radius: var(--sm-radius-pill); background: none; color: var(--sm-color-danger); font-size: 12px; white-space: nowrap; cursor: pointer; }
-.noticeAction:hover { background: color-mix(in srgb, var(--sm-color-danger) 10%, transparent); }
+.noticeAction { composes: sm-btn from global; padding: 6px 14px; border-radius: var(--sm-radius-pill); color: var(--sm-color-danger); font-size: 12px; white-space: nowrap; cursor: pointer; }
 
 /* 调整顺序模式：操作常显，替代搜索栏位置。 */
 .reorderBar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; padding: 10px 10px 10px 16px; border: 1px solid var(--glass-border-card); border-radius: 14px; background: color-mix(in srgb, var(--glass-bg-card) 76%, transparent); }
 .reorderBar > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 .reorderBar strong { font-size: 14px; font-weight: 600; }
 .reorderBar span { color: var(--sm-text-secondary); font-size: 12px; }
-.reorderBar > button { padding: 6px 18px; border: 0; border-radius: var(--sm-radius-pill); background: var(--sm-accent); color: var(--sm-text-on-accent); font-size: 12px; cursor: pointer; }
-.reorderBar > button:hover { background: var(--sm-accent-warm); }
+.reorderBar > button { padding: 6px 18px; border-radius: var(--sm-radius-pill); color: var(--sm-text-on-accent); font-size: 12px; cursor: pointer; }
 .reorderRow { display: flex; align-items: center; gap: 4px; height: 56px; border-radius: 10px; }
 .reorderRow > :first-child { flex: 1; min-width: 0; }
 .reorderRow:hover, .reorderRow:focus-within { background: var(--sm-fill-subtle); }
 .reorderActions { display: flex; gap: 2px; padding-right: 8px; }
-.reorderActions button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: none; border-radius: 8px; background: none; color: var(--sm-text-secondary); cursor: pointer; }
-.reorderActions button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.reorderActions button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 8px; color: var(--sm-text-secondary); cursor: pointer; }
+.reorderActions button:hover:not(:disabled) { color: var(--sm-text-primary); }
 .reorderActions button:disabled { opacity: .35; cursor: default; }
 @media (max-width: 580px) { .reorderActions { padding-right: 0; gap: 0; } .reorderActions button { width: 26px; } }

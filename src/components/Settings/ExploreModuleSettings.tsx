@@ -69,7 +69,7 @@ export function ExploreModuleSettings({ source }: { source: ProviderId }) {
         </li>)}
         {ghost}
       </ol>
-      <footer className={styles.footer}><span>更改自动保存</span><button type="button" onClick={() => setLayout(source, [])}>恢复默认</button></footer>
+      <footer className={styles.footer}><span>更改自动保存</span><button className="sm-btn" type="button" onClick={() => setLayout(source, [])}>恢复默认</button></footer>
     </div>
     <ExplorePagePreview source={source} />
   </section>

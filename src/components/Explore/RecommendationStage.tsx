@@ -218,7 +218,7 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
             {loading ? <span>正在连接平台…</span> : <span>{errors.length} 个栏目暂不可用</span>}
             {errors.length > 0 && (
               <button
-                className="no-drag"
+                className="sm-btn no-drag"
                 onClick={() => {
                   const session = sessionRef.current
                   void Promise.all(errors.map((result) => loadSurface(result.surface, session, true)))
@@ -285,7 +285,7 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
                 {top.description && <p className={styles.topDesc}>{top.description}</p>}
                 <p className={styles.hint}>拖拽换一张 · 点击查看</p>
                 <button
-                  className={`${styles.redealButton} no-drag`}
+                  className={`${styles.redealButton} sm-btn no-drag`}
                   onClick={() => {
                     setDealId((current) => current + 1)
                     setPool((current) => redeal(current))
@@ -303,7 +303,7 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
             <p>{errors[0]?.error?.message ?? '这个平台暂时没有推荐内容'}</p>
             {errors.length > 0 && (
               <button
-                className={`${styles.retryButton} no-drag`}
+                className={`${styles.retryButton} sm-btn no-drag`}
                 onClick={() => {
                   const session = ++sessionRef.current
                   void Promise.all(surfaces.map((surface) => loadSurface(surface, session, true)))

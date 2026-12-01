@@ -9,19 +9,16 @@
 }
 
 .trigger {
+  composes: sm-btn from global;
   padding: 0;
-  border: 0;
   border-radius: 9px;
-  background: transparent;
   color: var(--sm-text-muted);
   cursor: pointer;
-  transition: background 160ms ease, color 160ms ease;
 }
 
 .trigger svg { width: 18px; height: 18px; transition: transform 0.2s cubic-bezier(0.4, 0, 1, 1); }
-.trigger:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
-.trigger:active { background: var(--sm-fill-active); }
-.trigger[data-open] { background: var(--sm-fill-subtle); color: var(--sm-text-primary); }
+.trigger:hover { color: var(--sm-text-primary); }
+.trigger[data-open] { color: var(--sm-text-primary); }
 /* 齿轮随开合拧两齿，与歌词设置齿轮一致。 */
 .trigger[data-open] svg { transform: rotate(-90deg); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 :global([data-icon-motion-off]) .trigger svg { transition: none; transform: none !important; }
@@ -47,7 +44,7 @@
   overflow: hidden;
 }
 
-:global([data-reduce-transparency]) .panel { background: var(--sm-bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:global([data-surface-style='plain']) .panel { background: var(--sm-bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 .item {
   display: flex;
@@ -67,9 +64,8 @@
 .trigger:disabled:hover { color: var(--sm-text-muted); }
 .heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px 14px; }
 .heading h2 { margin: 0; font-size: 18px; font-weight: 650; }
-.close { display: grid; place-items: center; width: 32px; height: 32px; padding: 6px; border: 0; border-radius: 9px; background: transparent; color: var(--sm-text-secondary); cursor: pointer; }
+.close { composes: sm-btn from global; display: grid; place-items: center; width: 32px; height: 32px; padding: 6px; border-radius: 9px; color: var(--sm-text-secondary); cursor: pointer; }
 .close svg { width: 20px; height: 20px; }
-.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
-.close:active { background: var(--sm-fill-active); }
+.close:hover { color: var(--sm-text-primary); }
 .body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 20px; }
 .trigger:focus-visible, .close:focus-visible { outline: 2px solid var(--sm-text-primary); outline-offset: 2px; }

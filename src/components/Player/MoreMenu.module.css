@@ -5,6 +5,7 @@
 }
 
 .toggleBtn {
+  composes: sm-btn from global;
   composes: control from './PlayerControl.module.css';
 }
 
@@ -48,7 +49,7 @@
   transform-origin: 100% 100%;
 }
 
-:global([data-reduce-transparency='1']) .panel { background: var(--sm-bg-base); }
+:global([data-surface-style='plain']) .panel { background: var(--sm-bg-base); }
 
 .panelHead {
   display: flex;
@@ -62,21 +63,18 @@
 .panelTitle { font-size: 15px; font-weight: 600; color: var(--sm-text-primary); }
 
 .closeBtn {
+  composes: sm-btn from global;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   padding: 0;
-  border: none;
   border-radius: var(--sm-radius-pill);
-  background: transparent;
   color: var(--sm-text-secondary);
   cursor: pointer;
-  transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out);
 }
 
-.closeBtn:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
-.closeBtn:active { background: var(--sm-fill-active); }
+.closeBtn:hover { color: var(--sm-text-primary); }
 
 .content {
   min-height: 0;
@@ -144,19 +142,17 @@
 .headLink:hover .textAction { color: var(--sm-text-primary); }
 
 .iconAction {
+  composes: sm-btn from global;
   display: grid;
   place-items: center;
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 0;
   border-radius: var(--sm-radius-pill);
-  background: none;
   color: var(--sm-text-secondary);
   cursor: pointer;
-  transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out);
 }
-.iconAction:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.iconAction:hover { color: var(--sm-text-primary); }
 .iconAction[data-danger]:hover { color: var(--sm-color-danger); }
 
 .sectionStatus {
@@ -278,20 +274,16 @@
 
 /* 没有伴奏任务时生成/播放是本区主操作，用实心强调色；其余状态用轻底。 */
 .generateButton {
+  composes: sm-btn from global;
   min-height: 32px;
   padding: 6px 12px;
-  border: 0;
   border-radius: var(--sm-radius-pill);
-  background: var(--sm-fill-subtle);
   color: var(--sm-text-primary);
   font: inherit;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 160ms var(--sm-ease-out);
 }
-.generateButton:hover:not(:disabled) { background: var(--sm-fill-hover); }
-.generateButton:active:not(:disabled) { background: var(--sm-fill-active); }
 .generateButton[data-primary='true'] { background: var(--sm-accent); color: var(--sm-text-on-accent); font-weight: 600; }
 .generateButton[data-primary='true']:hover:not(:disabled) { background: var(--sm-accent-hover); }
 .generateButton[data-primary='true']:active:not(:disabled) { background: var(--sm-accent-pressed); }

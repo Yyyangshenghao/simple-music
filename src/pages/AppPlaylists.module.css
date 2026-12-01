@@ -2,10 +2,8 @@
 .createButton:disabled { opacity: 0.35; cursor: default; }
 .welcome > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; font-size: 13px; }
 .hint { margin: 6px 0; color: var(--sm-text-secondary); font-size: 13px; line-height: 1.6; }
-.buttons button, .empty button, .welcome > button { padding: 8px 16px; border: 1px solid var(--sm-border); border-radius: var(--sm-radius-pill); background: var(--sm-bg-elevated); color: var(--sm-text-primary); cursor: pointer; white-space: nowrap; }
-.buttons button:hover:not(:disabled) { background: var(--sm-fill-hover); }
-.buttons .primary, .welcome > .primary { background: var(--sm-accent); color: var(--sm-text-on-accent); }
-.buttons .primary:hover:not(:disabled), .welcome > .primary:hover:not(:disabled) { background: var(--sm-accent-warm); }
+.buttons button, .empty button, .welcome > button { padding: 8px 16px; border-radius: var(--sm-radius-pill); color: var(--sm-text-primary); cursor: pointer; white-space: nowrap; }
+.buttons .primary, .welcome > .primary { color: var(--sm-text-on-accent); }
 .buttons button:disabled, .rowActions button:disabled { opacity: 0.35; cursor: default; }
 .cardSources { margin: 8px 2px 0; }
 .welcome { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 56px 20px; text-align: center; }
@@ -25,8 +23,8 @@
 .row { display: flex; align-items: center; gap: 8px; height: 58px; }
 .row > :first-child { flex: 1; min-width: 0; }
 .rowActions { display: flex; gap: 2px; }
-.rowActions button { padding: 6px 8px; border: none; border-radius: 8px; background: none; color: var(--sm-text-secondary); cursor: pointer; }
-.rowActions button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.rowActions button { padding: 6px 8px; border-radius: 8px; color: var(--sm-text-secondary); cursor: pointer; }
+.rowActions button:hover:not(:disabled) { color: var(--sm-text-primary); }
 .error { color: var(--sm-color-danger); font-size: 13px; }
 .syncSection { margin: -8px 0 24px; }
 .syncSection .buttons { margin-top: 0; }

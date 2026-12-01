@@ -23,7 +23,7 @@
   color: var(--sm-text-primary);
 }
 
-:global([data-reduce-transparency]) .dialog { background: var(--sm-bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:global([data-surface-style='plain']) .dialog { background: var(--sm-bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 .header {
   display: flex;
@@ -36,20 +36,18 @@
 .header strong { font-size: 14px; font-weight: 600; }
 
 .close {
+  composes: sm-btn from global;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 0;
   border-radius: 8px;
-  background: transparent;
   color: var(--sm-text-muted);
   cursor: pointer;
-  transition: background 160ms ease, color 160ms ease;
 }
 
-.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.close:hover { color: var(--sm-text-primary); }
 
 /* 二维码固定尺寸：加载、过期、刷新都在同一个框里切换，不跳动。 */
 .qrFrame {
@@ -74,11 +72,10 @@
 .qrFrame[data-scanned] img { opacity: .35; }
 
 .refresh {
+  composes: sm-btn from global;
   position: absolute;
   padding: 7px 14px;
-  border: 0;
   border-radius: 999px;
-  background: #111;
   color: #fff;
   font-size: 12px;
   cursor: pointer;
@@ -118,10 +115,9 @@
 
 /* 备用入口压成小字，不和扫码争主次。 */
 .fallback {
+  composes: sm-btn from global;
   margin-top: 10px;
   padding: 2px 4px;
-  border: 0;
-  background: transparent;
   color: var(--sm-text-secondary);
   font-size: 11px;
   cursor: pointer;

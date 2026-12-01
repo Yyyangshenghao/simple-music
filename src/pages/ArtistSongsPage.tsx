@@ -194,7 +194,7 @@ export function ArtistSongsPage({ id, source }: ArtistSongsPageProps) {
         {loading ? (
           <span>正在载入完整曲库…</span>
         ) : loadError ? (
-          <button
+          <button className="sm-btn"
             type="button"
             onClick={() => songs.length > 0
               ? setLoadError(false)

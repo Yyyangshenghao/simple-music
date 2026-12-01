@@ -58,7 +58,7 @@ export function ProviderPlaylistRail({ source, onOpen }: ProviderPlaylistRailPro
       {failed ? (
         <div className={styles.error}>
           <span>账号歌单暂时无法加载</span>
-          <button className="no-drag" onClick={() => setRevision((current) => current + 1)}>重试</button>
+          <button className="sm-btn no-drag" onClick={() => setRevision((current) => current + 1)}>重试</button>
         </div>
       ) : playlists.length > 0 && (
         <HorizontalCardRail className={styles.row} label="我的歌单">{cards}</HorizontalCardRail>

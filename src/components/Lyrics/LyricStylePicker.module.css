@@ -26,7 +26,7 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-:global([data-reduce-transparency="1"]) .menu {
+:global([data-surface-style='plain']) .menu {
   background: rgb(var(--lyrics-menu-rgb, 24, 26, 32));
 }
 
@@ -189,14 +189,13 @@
 .railWrap[data-end='true'] .rail { --fade-end: 30px; }
 
 .chip {
+  composes: sm-btn from global;
   position: relative;
   flex: none;
   min-width: 52px;
   height: 32px;
   padding: 0 14px;
-  border: 0;
   border-radius: 999px;
-  background: transparent;
   color: rgba(var(--ink), 0.6);
   font: inherit;
   font-size: 13px;
@@ -204,7 +203,7 @@
   transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.22s var(--ease);
 }
 
-.chip:hover { background: rgba(var(--ink), 0.07); color: rgba(var(--ink), 0.88); }
+.chip:hover { color: rgba(var(--ink), 0.88); }
 .chip:active { transform: scale(0.94); transition-duration: 0.08s; }
 .chip[aria-checked='true'] { background: transparent; color: rgb(var(--ink)); cursor: default; }
 .chip[aria-checked='true']:active { transform: none; }
@@ -227,21 +226,20 @@
 
 /* 方形图标按钮：横条右端的「全部样式」与全部样式里的「收起」在同一位置。 */
 .iconButton {
+  composes: sm-btn from global;
   display: grid;
   flex: none;
   place-items: center;
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 0;
   border-radius: 10px;
-  background: transparent;
   color: rgba(var(--ink), 0.66);
   cursor: pointer;
   transition: background 0.16s var(--ease), color 0.16s var(--ease), transform 0.2s var(--ease);
 }
 
-.iconButton:hover { background: rgba(var(--ink), 0.08); color: rgb(var(--ink)); }
+.iconButton:hover { color: rgb(var(--ink)); }
 .iconButton:active { transform: scale(0.9); transition-duration: 0.08s; }
 .iconButton:focus-visible { outline: 2px solid rgba(var(--ink), 0.5); outline-offset: -2px; }
 .iconButton svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -373,11 +371,10 @@
 }
 
 .reset {
+  composes: sm-btn from global;
   height: 22px;
   padding: 0 10px;
-  border: 0;
   border-radius: 999px;
-  background: rgba(var(--ink), 0.07);
   color: rgba(var(--ink), 0.78);
   font: inherit;
   font-size: 11px;
@@ -386,7 +383,7 @@
   transition: background 0.16s var(--ease), color 0.16s var(--ease), scale 0.2s var(--ease);
 }
 
-.reset:hover { background: rgba(var(--ink), 0.13); color: rgb(var(--ink)); }
+.reset:hover { color: rgb(var(--ink)); }
 .reset:active { scale: 0.94; }
 
 .row {
@@ -457,24 +454,21 @@
 :global([data-slider-motion-off]) .slider::-webkit-slider-thumb { transition: none; }
 
 .disclosure {
+  composes: sm-btn from global;
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 34px;
   margin: 2px -6px 0;
   padding: 0 8px 0 6px;
-  border: 0;
   border-radius: 10px;
-  background: transparent;
   color: rgba(var(--ink), 0.66);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
-  transition: background 0.16s var(--ease), color 0.16s var(--ease);
 }
 
-.disclosure:hover { background: rgba(var(--ink), 0.06); color: rgb(var(--ink)); }
-.disclosure:active { background: rgba(var(--ink), 0.1); }
+.disclosure:hover { color: rgb(var(--ink)); }
 .disclosure svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.36s cubic-bezier(0.34, 1.4, 0.5, 1); }
 .disclosure:hover svg { transform: translateY(1px); }
 .disclosure[aria-expanded='true'] svg { transform: rotate(180deg); }

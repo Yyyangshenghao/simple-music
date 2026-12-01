@@ -28,8 +28,6 @@
 }
 
 .error button {
-  border: none;
-  background: transparent;
   color: var(--sm-accent);
   cursor: pointer;
 }

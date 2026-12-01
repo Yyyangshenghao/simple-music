@@ -20,14 +20,13 @@
 .selectionTools, .commands { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .selectionTools { padding-left: 12px; border-left: 1px solid var(--sm-border); }
 .commands { margin-left: auto; }
-.bar button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 13px; border: 1px solid var(--sm-border); border-radius: var(--sm-radius-pill); background: var(--sm-fill-subtle); color: var(--sm-text-primary); font-size: 12px; font-weight: 550; cursor: pointer; transition: background 160ms, opacity 160ms; white-space: nowrap; }
-.bar button:hover { background: var(--sm-fill-hover); }
+.bar button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 13px; border-radius: var(--sm-radius-pill); color: var(--sm-text-primary); font-size: 12px; font-weight: 550; cursor: pointer; white-space: nowrap; }
+/* 操作条按钮表面由全局 .sm-btn 按界面风格提供；主按钮带 data-primary。 */
 .bar button:disabled { opacity: .35; cursor: default; }
-.bar .primary { background: var(--sm-accent); color: var(--sm-text-on-accent); border-color: transparent; }
-.bar .primary:hover { opacity: .85; }
+.bar .primary { color: var(--sm-text-on-accent); }
 .bar .danger { color: var(--sm-color-danger); }
-.selectionTools button { border: 0; background: none; color: var(--sm-text-secondary); padding: 0 8px; }
-.bar .exit { width: 32px; min-height: 32px; padding: 0; flex-shrink: 0; border: 0; background: none; color: var(--sm-text-secondary); }
+.selectionTools button { color: var(--sm-text-secondary); padding: 0 10px; }
+.bar .exit { width: 32px; min-height: 32px; padding: 0; flex-shrink: 0; color: var(--sm-text-secondary); }
 .processing { font-size: 11px; color: var(--sm-text-secondary); }
 .error { font-size: 12px; color: var(--sm-color-danger); margin: 8px 16px; }
 @media (max-width: 880px) {
@@ -38,8 +37,8 @@
 }
 
 .compact { position: relative; flex-shrink: 0; }
-.more { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--sm-text-secondary); cursor: pointer; transition: background 160ms, color 160ms; }
-.more:hover, .more[aria-expanded='true'] { background: var(--sm-fill-hover); color: var(--sm-text-primary); border-color: var(--sm-border); }
+.more { composes: sm-btn from global; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; color: var(--sm-text-secondary); cursor: pointer; }
+.more:hover, .more[aria-expanded='true'] { color: var(--sm-text-primary); }
 .more:disabled { opacity: .35; cursor: default; }
 /* 菜单挂在带动画的标题区内，backdrop-filter 采样不到下方列表；底色本身要足够实，避免行内图标透出。 */
 .menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 224px; padding: 6px; border: 1px solid var(--glass-border-card); border-radius: 14px; background: linear-gradient(var(--glass-bg-modal), var(--glass-bg-modal)), color-mix(in srgb, var(--sm-bg-base) 82%, transparent); backdrop-filter: var(--glass-blur-modal) saturate(120%); -webkit-backdrop-filter: var(--glass-blur-modal) saturate(120%); box-shadow: var(--sm-shadow); animation: menuEnter 140ms var(--sm-ease-out); }

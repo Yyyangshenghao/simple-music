@@ -23,7 +23,7 @@ export function Toast() {
             transition={pageTransition(springGentle)}
           >
             <span>{notification.message}</span>
-            <button type="button" onClick={() => useActionToastStore.getState().activate()}>{notification.label}</button>
+            <button className="sm-btn" type="button" onClick={() => useActionToastStore.getState().activate()}>{notification.label}</button>
           </motion.div>
         )}
         {message && (

@@ -20,7 +20,7 @@
   -webkit-backdrop-filter: blur(36px) saturate(160%);
   color: var(--sm-text-primary);
 }
-:global([data-reduce-transparency='1']) .surface { background: var(--sm-bg-base); }
+:global([data-surface-style='plain']) .surface { background: var(--sm-bg-base); }
 
 /* 外形描边：与玻璃同一路径，上亮下弱的细边。 */
 .outline {
@@ -57,7 +57,6 @@
   overflow: hidden;
   pointer-events: auto;
 }
-
 
 .head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 14px 8px 20px; }
 .heading { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
@@ -114,7 +113,6 @@
 .modelDot[data-state='failed'] { background: var(--sm-color-danger); }
 @keyframes modelDotPulse { 50% { opacity: 0.35; } }
 :global([data-icon-motion-off]) .modelDot { animation: none; }
-
 
 .hint { margin: 0 2px; font-size: 11px; line-height: 1.5; color: var(--sm-text-secondary); }
 /* 生成区的状态说明：始终一行高，空时也占位；过长省略，完整内容在悬停提示里。 */

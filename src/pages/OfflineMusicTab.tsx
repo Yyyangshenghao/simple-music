@@ -137,7 +137,7 @@ export function OfflineMusicTab({ scrollRef }: { scrollRef: RefObject<HTMLDivEle
         onDelete={!loading && !error ? deleteSelected : undefined}
         selection={{ total: visible.length, onSelectAll: selection.selectAll, onClear: selection.clear, onExit: selection.exit }} />}
       {loading ? <div className={libraryStyles.emptyHint} role="status">加载中…</div>
-        : error ? <div className={libraryStyles.emptyHint} role="alert"><p>已下载加载失败</p><button onClick={() => setRefresh((value) => value + 1)}>重试</button></div>
+        : error ? <div className={libraryStyles.emptyHint} role="alert"><p>已下载加载失败</p><button className="sm-btn" onClick={() => setRefresh((value) => value + 1)}>重试</button></div>
         : !visible.length ? <div className={libraryStyles.emptyHint}><p>{items.length ? '没有匹配的曲目' : '还没有下载的歌曲，在歌曲旁点击「下载歌曲」开始'}</p></div>
         : <div ref={listRef}><VirtualList total={visible.length} rowHeight={58} scrollRef={scrollRef} renderRow={(index) => {
           const item = visible[index]

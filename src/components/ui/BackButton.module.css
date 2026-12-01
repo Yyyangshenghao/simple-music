@@ -7,42 +7,27 @@
   height: 38px;
   padding: 0;
   border-radius: var(--sm-radius-pill);
-  border: 1px solid var(--glass-border-base);
-  background: var(--glass-bg-base);
-  backdrop-filter: var(--glass-blur-base);
-  -webkit-backdrop-filter: var(--glass-blur-base);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 8px 22px -12px rgba(0, 0, 0, 0.45);
   color: var(--sm-text-secondary);
   font: inherit;
   cursor: pointer;
+  /* 表面与按压缩放由全局 .sm-btn 按界面风格提供；这里只追加展开动画。 */
   transition:
     grid-template-columns 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.22s ease,
-    border-color 0.22s ease,
+    --btn-bg 0.22s ease,
     color 0.22s ease,
     box-shadow 0.22s ease,
-    transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
+    scale var(--surface-btn-duration) var(--surface-btn-ease);
 }
 
 .backBtn:hover,
 .backBtn:focus-visible {
   grid-template-columns: 36px 1fr;
-  background: var(--glass-bg-card);
-  border-color: var(--glass-border-card);
   color: var(--sm-text-primary);
 }
 
 .backBtn:focus-visible {
   outline: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    var(--glow-ring);
-}
-
-.backBtn:active {
-  transform: scale(0.94);
+  box-shadow: var(--glow-ring);
 }
 
 .icon {
@@ -110,11 +95,11 @@
   transform: translateX(0);
   transition:
     grid-template-columns 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.22s ease,
-    border-color 0.22s ease,
+    --btn-bg 0.22s ease,
     color 0.22s ease,
     box-shadow 0.22s ease,
     transform 0.46s var(--sm-ease-out),
+    scale var(--surface-btn-duration) var(--surface-btn-ease),
     opacity 0.3s ease;
 }
 
@@ -127,8 +112,11 @@
     opacity 0.3s ease 0.28s;
 }
 
-.dock > .backBtn:active { transform: scale(0.94); }
-
 /* 关闭「图标小动画」时直接到位。 */
 :global([data-icon-motion-off]) :is(.backBtn, .label > span, .dock > .backBtn, .dock[data-hidden='true'] > .backBtn) { transition: none !important; animation: none !important; }
 
+/* 返回按钮直接浮在页面内容上（不在面板里），毛玻璃风格下保留自己的背景模糊。 */
+:global([data-surface-style='frosted']) .backBtn {
+  -webkit-backdrop-filter: var(--glass-blur-base);
+  backdrop-filter: var(--glass-blur-base);
+}

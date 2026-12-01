@@ -136,6 +136,7 @@
 .row:focus-within .duration { opacity: 1; }
 
 .offlineBtn {
+  composes: sm-btn from global;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -146,11 +147,10 @@
   color: var(--sm-text-secondary);
   opacity: 0;
   cursor: pointer;
-  transition: opacity 160ms var(--sm-ease-out), color 120ms, background 120ms;
 }
 .row:hover .offlineBtn,
 .row:focus-within .offlineBtn { opacity: 0.85; }
-.offlineBtn:hover { opacity: 1; background: var(--sm-fill-hover); }
+.offlineBtn:hover { opacity: 1; }
 .offlineBtn[data-state='downloaded'] { opacity: 1; color: var(--sm-accent); }
 .offlineBtn [data-offline-trash] { display: none; }
 .offlineBtn[data-state='downloaded']:hover,
@@ -162,6 +162,7 @@
 
 /* 逐行红心：整行 hover 显形，已红心常驻点亮。 */
 .likeBtn {
+  composes: sm-btn from global;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -172,11 +173,10 @@
   color: var(--sm-accent-warm);
   opacity: 0;
   cursor: pointer;
-  transition: opacity 160ms var(--sm-ease-out), color 120ms, background 120ms;
 }
 .row:hover .likeBtn,
 .row:focus-within .likeBtn { opacity: 0.85; }
-.likeBtn:hover { opacity: 1; background: var(--sm-fill-hover); }
+.likeBtn:hover { opacity: 1; }
 .likeBtn[data-liked='true'] {
   opacity: 1;
   color: var(--sm-color-like);
@@ -187,6 +187,7 @@
 
 /* 加入应用歌单：与离线、红心同一悬停显形规则。 */
 .addBtn {
+  composes: sm-btn from global;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -197,11 +198,10 @@
   color: var(--sm-text-secondary);
   opacity: 0;
   cursor: pointer;
-  transition: opacity 160ms var(--sm-ease-out), color 120ms, background 120ms;
 }
 .row:hover .addBtn,
 .row:focus-within .addBtn { opacity: 0.85; }
-.addBtn:hover { opacity: 1; color: var(--sm-text-primary); background: var(--sm-fill-hover); }
+.addBtn:hover { opacity: 1; color: var(--sm-text-primary); }
 
 .actionSlot { width: 26px; height: 26px; flex-shrink: 0; }
 

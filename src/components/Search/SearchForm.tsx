@@ -91,8 +91,8 @@ export function SearchForm({ keyword, focusInput, busy, onRefresh, children }: {
           onKeyDown={event => {
             if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault()
           }} />
-        {(draft || keyword) && <button type="button" className={styles.clear} aria-label="清除搜索" data-tip="清除搜索" onClick={clear}><CloseIcon size={16} /></button>}
-        <button type="submit" className={styles.submit} disabled={!draft.trim() || pending} aria-busy={pending || undefined}>{pending ? '搜索中…' : '搜索'}</button>
+        {(draft || keyword) && <button type="button" className={`${styles.clear} sm-btn`} aria-label="清除搜索" data-tip="清除搜索" onClick={clear}><CloseIcon size={16} /></button>}
+        <button type="submit" className={`${styles.submit} sm-btn`} disabled={!draft.trim() || pending} aria-busy={pending || undefined}>{pending ? '搜索中…' : '搜索'}</button>
       </form>
       {error && <p className={styles.error} id={errorId} role="alert">{error}</p>}
       {keyword && draft.trim() !== keyword && <p className={styles.current}>当前结果 · {keyword}</p>}

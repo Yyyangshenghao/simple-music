@@ -191,12 +191,12 @@ export function SearchPage({ keyword, initialState, focusInput }: { keyword: str
         <div className={styles.results} ref={selection.rootRef} {...selection.surfaceProps}>
           {keyword && sources.length > 0 && <div className={styles.toolbar}>
             {!songsOnly && <div className={styles.categories} role="group" aria-label="筛选搜索类型">
-              {(Object.keys(categories) as Category[]).map((item) => <button type="button" key={item} aria-pressed={category === item} onClick={() => changeFilters({ category: item })}>{categories[item]}</button>)}
+              {(Object.keys(categories) as Category[]).map((item) => <button type="button" className="sm-btn" key={item} aria-pressed={category === item} onClick={() => changeFilters({ category: item })}>{categories[item]}</button>)}
             </div>}
             <div className={styles.filters} role="group" aria-label="筛选搜索来源">
-              <button type="button" aria-pressed={!activeFilter} onClick={() => changeFilters({ sourceFilter: null })}>全部平台</button>
+              <button type="button" className="sm-btn" aria-pressed={!activeFilter} onClick={() => changeFilters({ sourceFilter: null })}>全部平台</button>
               {sources.map((source) => (
-                <button key={source} type="button" aria-pressed={activeFilter === source} onClick={() => changeFilters({ sourceFilter: source })}>
+                <button key={source} type="button" className="sm-btn" aria-pressed={activeFilter === source} onClick={() => changeFilters({ sourceFilter: source })}>
                   <span aria-hidden="true"><SourceBadge source={source} compact reveal /></span>
                   <span><SourceName source={source} /></span>
                 </button>
@@ -211,7 +211,7 @@ export function SearchPage({ keyword, initialState, focusInput }: { keyword: str
             <div className={styles.empty}>
               <h2>暂无可搜索的音源</h2>
               <p>请在设置中启用音源，部分平台需要先登录。</p>
-              <button type="button" onClick={() => {
+              <button className="sm-btn" type="button" onClick={() => {
                 useNavigationStore.getState().requestSettingsMusic()
                 navigateTo('settings')
               }}>前往设置</button>
@@ -232,7 +232,7 @@ export function SearchPage({ keyword, initialState, focusInput }: { keyword: str
                       <li key={`${source}:${label}`}><SourceName source={source} /> · {label}：{error?.message ?? '搜索失败'}</li>
                     ))}</ul>
                   </details>}
-                  <button type="button" onClick={retryFailed}>重试失败项</button>
+                  <button className="sm-btn" type="button" onClick={retryFailed}>重试失败项</button>
                 </div>
               )}
 

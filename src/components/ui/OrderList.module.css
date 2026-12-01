@@ -62,34 +62,29 @@
 .row > :is(.action, .quiet) { flex: 0 0 auto; }
 /* 需要处理的动作（去连接、去登录、测试恢复）：常驻、轻底、无描边。 */
 .action {
+  composes: sm-btn from global;
   height: 28px;
   padding: 0 13px;
-  border: 0;
   border-radius: var(--sm-radius-pill);
-  background: var(--sm-fill-subtle);
   color: var(--sm-text-primary);
   font-size: 12px;
   font-weight: 550;
   cursor: pointer;
-  transition: background-color 140ms var(--sm-ease-out);
 }
-.action:hover:not(:disabled) { background: var(--sm-fill-hover); }
 .action:disabled { opacity: 0.5; cursor: default; }
 /* 低频辅助动作（测试）：只在悬停该行或进行中时出现；隐藏时仍占位，避免出现时挤动开关。 */
 .quiet {
+  composes: sm-btn from global;
   height: 28px;
   padding: 0 10px;
-  border: 0;
   border-radius: var(--sm-radius-pill);
-  background: transparent;
   color: var(--sm-text-secondary);
   font-size: 12px;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 140ms var(--sm-ease-out), background-color 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out);
 }
 .row:hover .quiet:not(:disabled), .quiet[data-busy] { opacity: 1; }
-.quiet:hover:not(:disabled) { background: var(--sm-fill-subtle); color: var(--sm-text-primary); }
+.quiet:hover:not(:disabled) { color: var(--sm-text-primary); }
 .quiet:disabled { cursor: default; }
 .row[data-reordering] .quiet { opacity: 0; }
 

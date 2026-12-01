@@ -139,7 +139,7 @@ export function ShuangePage() {
       {error && !track && (
         <div className={styles.error} role="alert">
           <strong>{error}</strong>
-          <button type="button" onClick={() => void useShuangeStore.getState().enter()}>再试一次</button>
+          <button className="sm-btn" type="button" onClick={() => void useShuangeStore.getState().enter()}>再试一次</button>
         </div>
       )}
     </div>

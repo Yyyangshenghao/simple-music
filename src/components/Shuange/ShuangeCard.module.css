@@ -54,21 +54,20 @@
 .eyebrow i { width: 24px; height: 1px; background: var(--sm-border-strong); }
 
 .refreshAction {
+  composes: sm-btn from global;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 32px;
   padding: 0 12px;
   color: var(--sm-text-secondary);
-  background: var(--glass-bg-base);
-  border: 1px solid var(--glass-border-base);
   border-radius: 999px;
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
 }
 
-.refreshAction:hover:not(:disabled) { color: var(--sm-text-primary); background: var(--glass-bg-card); }
+.refreshAction:hover:not(:disabled) { color: var(--sm-text-primary); }
 .refreshAction:disabled { opacity: 0.45; cursor: wait; }
 
 .stage {
@@ -198,10 +197,10 @@
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; }
 .actions button { height: 42px; color: var(--sm-text-primary); background: var(--glass-bg-base); border: 1px solid var(--glass-border-base); cursor: pointer; }
-.iconAction { display: grid; place-items: center; flex-shrink: 0; width: 42px; padding: 0; border-radius: 50%; }
+.iconAction { composes: sm-btn from global; display: grid; place-items: center; flex-shrink: 0; width: 42px; padding: 0; border-radius: 50%; }
 .iconAction[data-liked='true'] { color: var(--sm-color-like); }
-.fullAction { display: inline-flex; align-items: center; gap: 9px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 600; }
-.dismissAction { padding: 0 13px; border-radius: 999px; color: var(--sm-text-secondary) !important; font-size: 12px; }
+.fullAction { composes: sm-btn from global; display: inline-flex; align-items: center; gap: 9px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.dismissAction { composes: sm-btn from global; padding: 0 13px; border-radius: 999px; color: var(--sm-text-secondary) !important; font-size: 12px; }
 .actions button:hover { background: var(--glass-bg-card); }
 
 .stepRail {

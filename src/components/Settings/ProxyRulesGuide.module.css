@@ -57,6 +57,7 @@
 /* 复制按钮浮在代码框右上角；代码右侧留出按钮宽度，长行不被盖住。 */
 .codeWrap { position: relative; margin-top: 6px; }
 .copy {
+  composes: sm-btn from global;
   position: absolute;
   top: 6px;
   right: 6px;
@@ -65,14 +66,11 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 1px solid var(--sm-border);
   border-radius: 7px;
-  background: var(--sm-bg-overlay);
   color: var(--sm-text-secondary);
   cursor: pointer;
-  transition: color 150ms, background 150ms;
 }
-.copy:hover { color: var(--sm-text-primary); background: var(--sm-fill-subtle); }
+.copy:hover { color: var(--sm-text-primary); }
 
 /* 规则原样显示，可手动选中复制；长行横向滚动而不是折行，避免改变规则文本。 */
 .code {

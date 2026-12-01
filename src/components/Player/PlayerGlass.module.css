@@ -49,7 +49,7 @@
   --player-lyrics-blend: 100%;
 }
 
-:global([data-reduce-transparency='1']) .panel {
+:global([data-surface-style='plain']) .panel {
   --player-lyrics-card: color-mix(in srgb, var(--player-page-glass-bg-card) 95%, var(--ambient-1));
   --player-lyrics-base: color-mix(in srgb, var(--player-page-glass-bg-base) 95%, var(--ambient-1));
 }

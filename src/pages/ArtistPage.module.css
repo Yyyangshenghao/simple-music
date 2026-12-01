@@ -50,21 +50,18 @@
 .tabsOnly { display: flex; align-items: center; min-height: 56px; }
 
 .viewAllSongs {
+  composes: sm-btn from global;
   display: block;
   margin: 24px auto 0;
   padding: 6px 14px;
-  border: 1px solid var(--sm-border);
   border-radius: var(--sm-radius-pill);
-  background: transparent;
   color: var(--sm-text-secondary);
   font-size: 12px;
   cursor: pointer;
-  transition: color 150ms, border-color 150ms, background 150ms;
 }
 
 .viewAllSongs:hover {
   color: var(--sm-accent);
-  border-color: var(--sm-accent);
 }
 
 .albumGrid {
@@ -98,9 +95,7 @@
 .similarError button {
   margin-top: 10px;
   padding: 6px 14px;
-  border: 1px solid var(--sm-border);
   border-radius: var(--sm-radius-pill);
-  background: var(--sm-bg-elevated);
   color: var(--sm-text-primary);
   cursor: pointer;
 }

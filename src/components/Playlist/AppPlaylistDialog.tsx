@@ -23,7 +23,7 @@ export function AppPlaylistModal({ title, onClose, children }: { title: string; 
   }, [])
   return <dialog ref={ref} className={`${styles.dialog} no-drag`} aria-labelledby={titleId} data-astryx-theme="neutral"
     onCancel={event => { event.preventDefault(); onClose() }} onKeyDown={event => event.stopPropagation()}>
-    <div className={styles.header}><h2 id={titleId}>{title}</h2><button type="button" aria-label="关闭对话框" onClick={onClose}><CloseIcon size={14} /></button></div>
+    <div className={styles.header}><h2 id={titleId}>{title}</h2><button className="sm-btn" type="button" aria-label="关闭对话框" onClick={onClose}><CloseIcon size={14} /></button></div>
     {children}
   </dialog>
 }
@@ -101,7 +101,7 @@ export function AppPlaylistPicker({ loadTracks, tracks, onClose, onDone }: AddTr
   }
 
   return <>
-    {archiveError ? <div className={nameStyles.notice} role="alert"><span>{archiveError}</span><button type="button" onClick={() => useAppPlaylistsStore.getState().reload()}>重试读取</button></div>
+    {archiveError ? <div className={nameStyles.notice} role="alert"><span>{archiveError}</span><button className="sm-btn" type="button" onClick={() => useAppPlaylistsStore.getState().reload()}>重试读取</button></div>
       : creating || !items.length ? <form onSubmit={event => { event.preventDefault(); void save() }}>
         <div className={nameStyles.field} data-filled={name.length > 0}>
           <input autoFocus required maxLength={80} value={name} disabled={busy} placeholder="新歌单名称" aria-label="新歌单名称" onChange={event => setName(event.target.value)} />

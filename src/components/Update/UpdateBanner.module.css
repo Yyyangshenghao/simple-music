@@ -60,10 +60,9 @@
 .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
 .actionBtn {
+  composes: sm-btn from global;
   padding: 6px 12px;
   border-radius: var(--sm-radius-pill);
-  background: var(--sm-bg-overlay);
-  border: 1px solid var(--sm-border);
   color: var(--sm-text-primary);
   font-size: 12px;
   white-space: nowrap;
@@ -76,18 +75,17 @@
 .actionBtn:disabled { opacity: 0.7; cursor: default; }
 
 .dismissBtn {
+  composes: sm-btn from global;
   width: 22px;
   height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: none;
-  border: none;
   color: var(--sm-text-secondary);
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
 }
 
-.dismissBtn:hover { color: var(--sm-text-primary); background: var(--sm-bg-overlay); }
+.dismissBtn:hover { color: var(--sm-text-primary); }

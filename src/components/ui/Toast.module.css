@@ -14,8 +14,7 @@
 
 .actionCard { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
 .actionCard > span { min-width: 0; overflow-wrap: anywhere; }
-.actionCard > button { flex-shrink: 0; padding: 4px 10px; border: 1px solid var(--sm-border-strong); border-radius: var(--sm-radius-pill); background: var(--sm-fill-subtle); color: var(--sm-text-primary); font: inherit; cursor: pointer; }
-.actionCard > button:hover { background: var(--sm-fill-hover); }
+.actionCard > button { flex-shrink: 0; padding: 4px 10px; border-radius: var(--sm-radius-pill); color: var(--sm-text-primary); font: inherit; cursor: pointer; }
 
 .card {
   max-width: min(480px, calc(100vw - 48px));

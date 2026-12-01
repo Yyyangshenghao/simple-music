@@ -350,10 +350,10 @@ export function PlaylistDetailView({ playlist, initialTracks, layoutIdPrefix }: 
                 {infoLine && <p className={styles.detailSub}>{infoLine}</p>}
                 {description && <p className={styles.detailDescription} title={description}>{description}</p>}
                 <div className={styles.headerActions}>
-                  <button type="button" className={`${styles.playAllBtn} no-drag`} disabled={!canPlay} onClick={() => playAt(0)}>
+                  <button type="button" className={`${styles.playAllBtn} sm-btn no-drag`} data-primary disabled={!canPlay} onClick={() => playAt(0)}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>播放全部
                   </button>
-                  <button type="button" className={`${styles.shuffleBtn} no-drag`} disabled={!canPlay} onClick={playShuffled}>
+                  <button type="button" className={`${styles.shuffleBtn} sm-btn no-drag`} disabled={!canPlay} onClick={playShuffled}>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>随机播放
                   </button>
                 </div>
