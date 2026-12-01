@@ -47,6 +47,7 @@ import {
   type LoginInfo,
 } from '../lib/netease-client'
 import { collectNeteaseUserPlaylists } from '../lib/netease-user-playlists'
+import { neteaseHeartbeatTracks, neteaseRoamTracks } from '../lib/netease-listening-modes'
 
 const FEATURED_BATCH_SIZE = 5
 
@@ -265,6 +266,36 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
       console.error('[FeaturedSongs]', err)
       if (tracks.length) sendJson(res, { tracks, partial: true })
       else sendJson(res, { error: '网易云歌曲精选暂时无法换一批' }, 502)
+    }
+    return true
+  }
+
+  if (pn === '/api/netease/listening-modes/tracks') {
+    const mode = url.searchParams.get('mode')
+    if (mode !== 'heartbeat' && mode !== 'roam') {
+      sendJson(res, { error: '未知的网易云听歌模式' }, 400)
+      return true
+    }
+    try {
+      const cookie = getCookie(ctx, 'netease')
+      const info = await requireLogin(res, ctx, sendJson)
+      if (!info?.userId || res.destroyed) return true
+      const current = () => !res.destroyed && getCookie(ctx, 'netease') === cookie
+      if (!current()) {
+        sendJson(res, { error: 'ACCOUNT_CHANGED' }, 409)
+        return true
+      }
+      const exclude = new Set((url.searchParams.get('exclude') ?? '').split(',', 64))
+      const result = mode === 'heartbeat'
+        ? await neteaseHeartbeatTracks(info.userId, cookie, exclude, current)
+        : await neteaseRoamTracks(cookie, exclude, current)
+      if (current()) sendJson(res, result)
+      else if (!res.destroyed) sendJson(res, { error: 'ACCOUNT_CHANGED' }, 409)
+    } catch (err) {
+      if (!res.destroyed) {
+        console.error('[NeteaseListeningModes]', err)
+        sendJson(res, { error: '网易云听歌模式暂时无法加载' }, 502)
+      }
     }
     return true
   }

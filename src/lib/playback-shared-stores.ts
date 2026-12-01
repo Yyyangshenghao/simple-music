@@ -27,6 +27,7 @@ import { expireProviderAccount } from '../stores/provider-auth'
 import { providerAccountSession } from './provider-account-session'
 import { isProviderId } from '../providers/types'
 import { setPlaybackShortcutBlocked } from './playback-host-observation'
+import { startNeteaseListeningMode } from './netease-listening-modes'
 
 export type PlaybackStore = StoreApi<Record<string, unknown>>
 
@@ -41,6 +42,7 @@ export const playbackStores = {
   karaoke: useKaraokeStore,
   bilibiliCovers: useBilibiliCoverStore,
   controls: createStore(() => ({
+    startNeteaseListeningMode,
     cancelLyricsSelection() {
       const state = useLyricsSourceStore.getState()
       if (state.candidateToken) state.cancelSelection(state.candidateToken)
@@ -89,5 +91,5 @@ export const remoteActions: Record<string, readonly string[]> = {
   navigation: ['navigateTo', 'openSearch', 'updateArtistPageState', 'updateSearchPageState', 'requestSettingsMusic', 'consumeSettingsMusicRequest', 'requestSettingsLyrics', 'consumeSettingsLyricsRequest', 'requestSettingsKaraoke', 'consumeSettingsKaraokeRequest', 'requestLibraryAccompaniments', 'consumeLibraryAccompanimentsRequest', 'goBack', 'goForward'],
   toast: ['show', 'dismiss'],
   bilibiliCovers: ['request', 'remember', 'rememberIdentity', 'querySongCandidates', 'confirmSongCandidate'],
-  controls: ['shortcut', 'setShortcutBlocked', 'loginCookie', 'refreshKugouAccount', 'commitQishuiLogin', 'logout', 'expireAccount', 'cancelLyricsSelection'],
+  controls: ['startNeteaseListeningMode', 'shortcut', 'setShortcutBlocked', 'loginCookie', 'refreshKugouAccount', 'commitQishuiLogin', 'logout', 'expireAccount', 'cancelLyricsSelection'],
 }

@@ -1,0 +1,15 @@
+.section { margin: 28px 0 0; }
+.section h3 { margin: 0 0 12px; color: var(--sm-text-primary); font-size: 18px; font-weight: 700; }
+.modes { display: flex; flex-wrap: wrap; gap: 8px; }
+.mode {
+  min-height: 36px;
+  padding-inline: 14px;
+  border: 1px solid var(--sm-border);
+  background: var(--glass-bg-card);
+  color: var(--sm-text-primary);
+}
+.mode[aria-pressed='true'] {
+  border-color: var(--sm-accent);
+  color: var(--sm-accent);
+}
+.feedback { margin: 8px 0 0; color: var(--sm-text-secondary); font-size: 13px; }

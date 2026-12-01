@@ -9,6 +9,7 @@ vi.mock('../../stores/settings', async importOriginal => {
   return { ...original, useSettingsStore: Object.assign((selector: (state: ReturnType<typeof store.getState>) => unknown) => selector(store.getState()), store) }
 })
 vi.mock('./RecommendationStage', () => ({ RecommendationStage: () => <div>推荐与发现模块</div> }))
+vi.mock('./NeteaseListeningModes', () => ({ NeteaseListeningModes: () => <div>网易听歌模式模块</div> }))
 vi.mock('./FeaturedSongs', () => ({ FeaturedSongs: () => <div>歌曲精选模块</div> }))
 vi.mock('./PersonalListeningSection', () => ({ PersonalListeningSection: () => <div>个人常听模块</div> }))
 vi.mock('./ProviderPlaylistRail', () => ({ ProviderPlaylistRail: () => <div>我的歌单模块</div> }))
@@ -23,12 +24,13 @@ describe('探索页模块组合', () => {
     const html = renderToStaticMarkup(<ProviderRecommendationSection source="netease" onPreview={() => {}} />)
     expect(html.indexOf('个人常听模块')).toBeLessThan(html.indexOf('歌曲精选模块'))
     expect(html).not.toContain('推荐与发现模块')
+    expect(html).toContain('网易听歌模式模块')
     expect(renderToStaticMarkup(<ProviderRecommendationSection source="qq" onPreview={() => {}} />)).toContain('推荐与发现模块')
   })
   it('全部关闭时呈现恢复路径且不挂载任何内容模块', () => {
     useSettingsStore.getState().setExploreLayout('netease', initial.exploreLayouts.netease.map(module => ({ ...module, enabled: false })))
     const html = renderToStaticMarkup(<ProviderRecommendationSection source="netease" onPreview={() => {}} />)
     expect(html).toContain('音源与播放')
-    for (const label of ['推荐与发现模块', '歌曲精选模块', '个人常听模块', '排行榜模块', '最近播放模块', '我的歌单模块']) expect(html).not.toContain(label)
+    for (const label of ['推荐与发现模块', '网易听歌模式模块', '歌曲精选模块', '个人常听模块', '排行榜模块', '最近播放模块', '我的歌单模块']) expect(html).not.toContain(label)
   })
 })
