@@ -77,7 +77,7 @@ export function FeaturedSongs() {
         <ActionButton label="播放全部" icon="play" compact onClick={() => usePlaylistStore.getState().setQueue(tracks, 0)} />
       </div>}
     </div>
-    <div className={styles.tracks}>
+    <div className={styles.tracks} data-glide-list>
       {tracks.map((track, index) => <TrackRow key={String(track.id)} track={track} index={index} hideSource
         onPlay={() => usePlaylistStore.getState().setQueue(tracks, index)} />)}
     </div>

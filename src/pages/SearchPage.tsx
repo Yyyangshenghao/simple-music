@@ -237,7 +237,7 @@ export function SearchPage({ keyword, initialState, focusInput }: { keyword: str
               )}
 
               <div className={styles.overview} data-split={category === 'all' && showSection('songs') && showSection('artists')}>
-                {showSection('songs') && <section className={styles.section} aria-label="歌曲搜索结果" aria-busy={songsLoading}>
+                {showSection('songs') && <section className={styles.section} aria-label="歌曲搜索结果" aria-busy={songsLoading} data-glide-list>
                   <div className={styles.sectionHeading}>
                     <h2>歌曲{resultCount.songs > 0 && <span>{resultCount.songs}</span>}</h2>
                     <div className={styles.sectionActions}>

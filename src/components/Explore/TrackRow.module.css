@@ -11,6 +11,7 @@
   color: var(--sm-text-primary);
   text-align: left;
   border-radius: 10px;
+  --glide-bg: var(--sm-bg-elevated);
   transition: background 120ms;
   position: relative;
   container-type: inline-size;
@@ -18,7 +19,7 @@
 
 .rowWithCaption { height: 68px; }
 
-.row:hover { background: var(--sm-bg-elevated); }
+/* 悬停底色由列表级滑动高亮提供（src/lib/glide-hover.ts）。 */
 
 .playArea {
   display: flex;

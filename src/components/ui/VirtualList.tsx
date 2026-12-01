@@ -83,7 +83,7 @@ export function VirtualList({ total, rowHeight, scrollRef, overscan = 10, onRang
     )
   }
   return (
-    <div ref={innerRef} data-list-scrolling={scrolling || undefined} style={{ position: 'relative', height: total * rowHeight }}>
+    <div ref={innerRef} data-glide-list data-list-scrolling={scrolling || undefined} style={{ position: 'relative', height: total * rowHeight }}>
       <ListScrollActivity.Provider value={scrolling}>{rows}</ListScrollActivity.Provider>
     </div>
   )

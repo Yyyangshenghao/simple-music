@@ -44,12 +44,13 @@ export function SearchHotkeys({ source, onSelect }: SearchHotkeysProps) {
       {status === 'loading' ? <p className={styles.hint} role="status">正在加载热搜…</p>
         : status === 'error' ? <p className={styles.hint}>热搜暂不可用</p>
           : keywords.length === 0 ? <p className={styles.hint}>暂无热搜</p>
-            : <div className={styles.keywords}>
+            : <div className={styles.keywords} data-glide-list>
                 {keywords.map((keyword, index) => (
                   <button
                     key={keyword}
                     type="button"
                     className={styles.keyword}
+                    data-glide-item
                     title={keyword}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => onSelect(keyword)}

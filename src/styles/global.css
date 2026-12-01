@@ -108,3 +108,25 @@ button, input, a, .no-drag {
   -webkit-app-region: no-drag;
 }
 
+
+/* Glide Select 式悬停高亮（src/lib/glide-hover.ts）：列表内同一块底色在项之间滑动。 */
+[data-glide-list] { isolation: isolate; }
+[data-glide-pill] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 0;
+  height: 0;
+  background: var(--sm-fill-hover);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-glide-pill][data-active] { opacity: 1; }
+/* 多选和拖动排序有各自的反馈，不叠加滑块。 */
+[data-selecting='true'] [data-glide-pill],
+[data-glide-list]:has([data-reordering]) > [data-glide-pill] { opacity: 0; }
+[data-toggle-motion-off] [data-glide-pill] { transition: opacity 150ms ease !important; }
+@media (prefers-reduced-motion: reduce) {
+  [data-glide-pill] { transition: opacity 150ms ease !important; }
+}

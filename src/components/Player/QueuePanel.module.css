@@ -101,14 +101,12 @@
   cursor: grab;
 }
 
-.row:hover {
-  background: var(--sm-bg-elevated);
-}
+/* 悬停底色由列表级滑动高亮提供（src/lib/glide-hover.ts）。 */
+.row { --glide-bg: var(--sm-bg-elevated); }
 
 /* 指针拖动排序（参考 React Bits Shredder）：其余行平滑让位，被拖行留下空位 */
 .row { touch-action: none; user-select: none; }
 .row[data-reordering] { transition: transform 220ms var(--sm-ease-out); }
-.row[data-reordering]:hover { background: transparent; }
 .row[data-drag-placeholder] { opacity: 0; }
 
 .dragGhost {

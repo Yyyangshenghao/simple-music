@@ -5,9 +5,11 @@ import './styles/astryx-theme.css'
 import App from './App'
 import { initTaskCenterRuntime } from './lib/task-center-runtime'
 import { startPlaybackClient } from './lib/playback-client'
+import { installGlideHover } from './lib/glide-hover'
 
 const root = document.getElementById('root')!
 let starting = false
+installGlideHover()
 
 async function start(): Promise<void> {
   if (starting) return

@@ -35,7 +35,8 @@
   text-align: left;
   cursor: pointer;
 }
-.menu button:hover, .menu button:focus-visible { background: var(--sm-fill-hover); outline: none; }
+/* 悬停/键盘焦点底色由滑动高亮提供（src/lib/glide-hover.ts）。 */
+.menu button:focus-visible { outline: none; }
 .menu button > svg { flex-shrink: 0; color: var(--sm-text-secondary); }
 
 @keyframes floatingEnter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }

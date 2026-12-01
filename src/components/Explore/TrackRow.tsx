@@ -93,6 +93,7 @@ export function TrackRow({ track, index, expandedCaption = false, onPlay, disabl
 
   return (
     <div
+      data-glide-item
       className={`${styles.row}${expandedCaption && display?.caption ? ` ${styles.rowWithCaption}` : ''}${isCurrent ? ` ${styles.rowActive}` : ''} no-drag`}
       onContextMenu={(e) => {
         e.preventDefault()

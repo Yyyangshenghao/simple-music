@@ -35,7 +35,7 @@ function ListeningTracks({ source, title, tracks, caption }: { source: 'netease'
         <button type="button" className={`${styles.more} no-drag`} onClick={() => openTrackCollection(source, tracks, title)}>查看全部</button>
       </div>}
     </div>
-    <div className={styles.tracks}>
+    <div className={styles.tracks} data-glide-list>
       {tracks.slice(0, PREVIEW_COUNT).map((track, index) => <TrackRow key={`${track.source}:${String(track.id)}`}
         track={track} index={index} hideSource onPlay={() => usePlaylistStore.getState().setQueue(tracks, index)} />)}
     </div>

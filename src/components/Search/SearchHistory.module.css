@@ -17,8 +17,9 @@
   background: var(--sm-fill-subtle);
   transition: background 150ms var(--sm-ease-out), border-color 150ms var(--sm-ease-out);
 }
+/* 悬停底色由滑动高亮提供（src/lib/glide-hover.ts），这里只加深描边。 */
 .bubble:hover,
-.bubble:focus-within { background: var(--sm-fill-hover); border-color: var(--sm-border-strong); }
+.bubble:focus-within { border-color: var(--sm-border-strong); }
 .bubble:active { background: var(--sm-fill-active); }
 .section .term {
   position: relative;
