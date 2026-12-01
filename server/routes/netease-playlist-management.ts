@@ -105,7 +105,7 @@ export const neteasePlaylistManagementRoutes: RouteHandler = async (req, res, ur
       return asObj(response.body)
     }
     const detail = async (id: string) => {
-      const response = await request('playlist_detail', { id, s: 0 })
+      const response = await request('playlist_detail', { id, s: 0, n: 0 })
       const target = asObj(response.playlist)
       if (String(target.id) !== id || typeof target.name !== 'string') throw new Error('云端歌单信息不完整，请稍后重试')
       if (String(asObj(target.creator).userId) !== accountId || target.subscribed === true || UNWRITABLE_SPECIAL_TYPES.has(Number(target.specialType ?? 0))) {

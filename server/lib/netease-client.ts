@@ -1,4 +1,5 @@
 import * as NCM from 'NeteaseCloudMusicApi'
+import { createRequire } from 'node:module'
 import type { ServerContext } from '../types'
 import { getCookie, clearCookie } from './cookie'
 import { deviceHex } from './device-identity'
@@ -51,8 +52,28 @@ export function withGuestDevice(params: NcmParams): NcmParams {
 }
 
 /** 调用 NCM 接口；未导出时抛错（仅用于必然存在的接口）。 */
+/**
+ * NCM 的 playlist_detail 把 n 写死为 100000：大歌单会附带全部曲目详情（870 首约 2MB、近 1 秒）。
+ * 只要歌单信息与 trackIds 时传 n（通常 0），按同一接口与 NCM 自己的请求、Cookie 处理发出。
+ */
+let ncmInternals: { request: NcmRequest; option: (query: NcmParams) => unknown; cookieToJson: (cookie: string) => Record<string, unknown> } | null = null
+type NcmRequest = (uri: string, data: Record<string, unknown>, options: unknown) => Promise<NcmResponse>
+function playlistDetailWithLimit(params: NcmParams): Promise<NcmResponse> {
+  if (!ncmInternals) {
+    const require = createRequire(import.meta.url)
+    ncmInternals = {
+      request: require('NeteaseCloudMusicApi/util/request.js'),
+      option: require('NeteaseCloudMusicApi/util/option.js'),
+      cookieToJson: require('NeteaseCloudMusicApi/util/index.js').cookieToJson,
+    }
+  }
+  const { request, option, cookieToJson } = ncmInternals
+  const query = { ...params, cookie: typeof params.cookie === 'string' ? cookieToJson(params.cookie) : params.cookie ?? {} }
+  return request('/api/v6/playlist/detail', { id: params.id, n: params.n, s: params.s ?? 8 }, option(query))
+}
+
 export function call(name: string, params: NcmParams): Promise<NcmResponse> {
-  const fn = ncmTable[name]
+  const fn = name === 'playlist_detail' && typeof params.n === 'number' ? playlistDetailWithLimit : ncmTable[name]
   if (typeof fn !== 'function') throw new Error(`${name} not available`)
   return (fn as NcmFn)(withGuestDevice(params)).catch((err: unknown) => {
     // NCM 自己的 [ERR] 日志不带接口名，这里补一行便于定位风控(-460)等失败来源。

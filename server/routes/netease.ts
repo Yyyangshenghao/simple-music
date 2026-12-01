@@ -1056,7 +1056,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
       let finalMessage = ''
       let success = false
 
-      const detail = await call('playlist_detail', { id: String(pid), s: 0, cookie })
+      const detail = await call('playlist_detail', { id: String(pid), s: 0, n: 0, cookie })
       const target = asObj(asObj(detail.body).playlist)
       if (String(asObj(target.creator).userId) !== String(info.userId) || target.subscribed === true || asNum(target.specialType) !== 0) {
         sendJson(res, { error: 'PLAYLIST_NOT_WRITABLE' }, 409)
@@ -1126,7 +1126,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
         return true
       }
       const pid = String(body.pid)
-      const detail = await call('playlist_detail', { id: pid, s: 0, cookie, timestamp: Date.now() })
+      const detail = await call('playlist_detail', { id: pid, s: 0, n: 0, cookie, timestamp: Date.now() })
       const target = asObj(asObj(detail.body).playlist)
       if (String(asObj(target.creator).userId) !== String(info.userId) || target.subscribed === true || asNum(target.specialType) !== 0) {
         sendJson(res, { error: 'PLAYLIST_NOT_WRITABLE' }, 409)
@@ -1414,7 +1414,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
       return true
     }
     try {
-      const detail = await call('playlist_detail', { id, s: 0, cookie: getCookie(ctx, 'netease'), timestamp: Date.now() })
+      const detail = await call('playlist_detail', { id, s: 0, n: 0, cookie: getCookie(ctx, 'netease'), timestamp: Date.now() })
       const pl = asObj(asObj(detail.body).playlist)
       if (!pl.id || !Array.isArray(pl.trackIds)) throw new Error('INVALID_PLAYLIST_DETAIL')
       const trackIds = asArr(pl.trackIds).map((track) => asStr(asObj(track).id)).filter(Boolean)
@@ -1456,7 +1456,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
       // 1) playlist_detail:meta + 完整 trackIds(快,不受 500 限制)
       if (has('playlist_detail')) {
         try {
-          const detail = await call('playlist_detail', { id, s: 0, cookie, timestamp: Date.now() })
+          const detail = await call('playlist_detail', { id, s: 0, n: 0, cookie, timestamp: Date.now() })
           const pl = asObj(asObj(detail.body).playlist)
           playlistMeta = {
             id: pl.id || id,
