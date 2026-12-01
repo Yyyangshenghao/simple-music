@@ -13,6 +13,8 @@ const TRANSIT_LIFT_MS = 260
 const HOLD_LIFT_MS = 140
 /** 透镜放大倍数。 */
 const LENS_MAGNIFY = 1.08
+/** 新画布延后创建 WebGL 上下文的时长：页面或面板刚出现时 GPU 正忙，实测此时创建要 30–50ms，500ms 后约 2ms。 */
+const LENS_INIT_DELAY_MS = 500
 /** 静置与浮起时的斜面宽度、折射深度（占透镜高度）：静置斜面窄，只弯折边缘不碰文字；浮起后更厚。 */
 const REST_LENS = { bezel: 0.1, depth: 0.04 }
 const LIFT_LENS = { bezel: 0.22, depth: 0.09 }
@@ -229,84 +231,92 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
     const root = rootRef.current
     const canvas = canvasRef.current
     if (!ready || reducedMotion || glFailed || !root || !canvas) return
-    if (rendererRef.current?.canvas !== canvas) {
-      const created = LiquidLensRenderer.create(canvas)
-      rendererRef.current = created ? { canvas, renderer: created } : null
-    }
-    const renderer = rendererRef.current?.renderer
-    if (!renderer) { setGlFailed(true); return }
-    rest.set(0)
-    let version = 0
-    let disposed = false
-    let lastPalette = ''
-    const paletteKey = () => {
-      const style = getComputedStyle(root)
-      return `${lensRef.current ? getComputedStyle(lensRef.current).color : '#fff'}|${style.getPropertyValue('--sm-bg-base')}|${style.backgroundColor}`
-    }
-    const draw = () => {
-      if (disposed || glass.get() < 0.01) return
-      const rect = lensRect(x.get(), width.get(), 3, rootHeight.current - 6, scaleX.get(), scaleY.get())
-      const l = lift.get()
-      renderer.render({
-        ...rect, magnify: magnify.get(),
-        bezel: rect.height * (REST_LENS.bezel + (LIFT_LENS.bezel - REST_LENS.bezel) * l),
-        depth: rect.height * (REST_LENS.depth + (LIFT_LENS.depth - REST_LENS.depth) * l),
-        flowX: flowX.get(), flowY: flowY.get(),
-      }, window.devicePixelRatio || 1)
-    }
-    const rebuild = async () => {
-      if (disposed) return
-      const current = ++version
-      const color = lensRef.current ? getComputedStyle(lensRef.current).color : '#fff'
-      lastPalette = paletteKey()
-      const strip = await rasterizeTabStrip(root, buttons(), color, (window.devicePixelRatio || 1) * LENS_MAGNIFY)
-      if (!strip) return
-      if (!disposed && current === version) renderer.setStrip(strip.canvas, strip.width, strip.height, strip.backdrop)
-      // 贴图已上传到 GPU（或已过期），立即释放离屏画布的位图。
-      strip.canvas.width = 0
-      strip.canvas.height = 0
-      if (disposed || current !== version) return
-      rest.set(1)
-      draw()
-    }
-    const schedule = () => frame.render(draw)
-    const stops = [x, width, scaleX, scaleY, glass, flowX, flowY].map(value => value.on('change', schedule))
-    // 尺寸连续变化（如标签展开）时等它停下再重画贴图，不逐帧栅格化
-    let resizeTimer: number | undefined
-    const resize = new ResizeObserver(() => {
-      window.clearTimeout(resizeTimer)
-      resizeTimer = window.setTimeout(() => void rebuild(), 90)
-    })
-    resize.observe(root)
-    // 文字色和底色共同决定色散合成；主题变化时同步更新，避免浅底黑字留下暗边。
-    // 根节点 style 在切歌时会被氛围色补间连续改写，取色要强制整页样式重算，等变动停下再比对一次。
-    let themeTimer: number | undefined
-    const theme = new MutationObserver(() => {
-      window.clearTimeout(themeTimer)
-      themeTimer = window.setTimeout(() => { if (!disposed && paletteKey() !== lastPalette) void rebuild() }, 120)
-    })
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent', 'style'] })
-    const onLost = (event: Event) => { event.preventDefault(); setGlFailed(true) }
-    canvas.addEventListener('webglcontextlost', onLost)
-    void rebuild()
-    void document.fonts?.ready.then(() => void rebuild())
-    return () => {
-      disposed = true
+    const setup = (): (() => void) | undefined => {
+      if (rendererRef.current?.canvas !== canvas) {
+        const created = LiquidLensRenderer.create(canvas)
+        rendererRef.current = created ? { canvas, renderer: created } : null
+      }
+      const renderer = rendererRef.current?.renderer
+      if (!renderer) { setGlFailed(true); return }
       rest.set(0)
-      stops.forEach(stop => stop())
-      cancelFrame(draw)
-      window.clearTimeout(resizeTimer)
-      window.clearTimeout(themeTimer)
-      resize.disconnect()
-      theme.disconnect()
-      canvas.removeEventListener('webglcontextlost', onLost)
-      // effect 重跑仍复用原画布；只有画布真正卸载才释放其 WebGL 上下文。
-      queueMicrotask(() => {
-        if (canvasRef.current === canvas) return
-        if (rendererRef.current?.canvas === canvas) rendererRef.current = null
-        renderer.dispose()
+      let version = 0
+      let disposed = false
+      let lastPalette = ''
+      const paletteKey = () => {
+        const style = getComputedStyle(root)
+        return `${lensRef.current ? getComputedStyle(lensRef.current).color : '#fff'}|${style.getPropertyValue('--sm-bg-base')}|${style.backgroundColor}`
+      }
+      const draw = () => {
+        if (disposed || glass.get() < 0.01) return
+        const rect = lensRect(x.get(), width.get(), 3, rootHeight.current - 6, scaleX.get(), scaleY.get())
+        const l = lift.get()
+        renderer.render({
+          ...rect, magnify: magnify.get(),
+          bezel: rect.height * (REST_LENS.bezel + (LIFT_LENS.bezel - REST_LENS.bezel) * l),
+          depth: rect.height * (REST_LENS.depth + (LIFT_LENS.depth - REST_LENS.depth) * l),
+          flowX: flowX.get(), flowY: flowY.get(),
+        }, window.devicePixelRatio || 1)
+      }
+      const rebuild = async () => {
+        if (disposed) return
+        const current = ++version
+        const color = lensRef.current ? getComputedStyle(lensRef.current).color : '#fff'
+        lastPalette = paletteKey()
+        const strip = await rasterizeTabStrip(root, buttons(), color, (window.devicePixelRatio || 1) * LENS_MAGNIFY)
+        if (!strip) return
+        if (!disposed && current === version) renderer.setStrip(strip.canvas, strip.width, strip.height, strip.backdrop)
+        // 贴图已上传到 GPU（或已过期），立即释放离屏画布的位图。
+        strip.canvas.width = 0
+        strip.canvas.height = 0
+        if (disposed || current !== version) return
+        rest.set(1)
+        draw()
+      }
+      const schedule = () => frame.render(draw)
+      const stops = [x, width, scaleX, scaleY, glass, flowX, flowY].map(value => value.on('change', schedule))
+      // 尺寸连续变化（如标签展开）时等它停下再重画贴图，不逐帧栅格化
+      let resizeTimer: number | undefined
+      const resize = new ResizeObserver(() => {
+        window.clearTimeout(resizeTimer)
+        resizeTimer = window.setTimeout(() => void rebuild(), 90)
       })
+      resize.observe(root)
+      // 文字色和底色共同决定色散合成；主题变化时同步更新，避免浅底黑字留下暗边。
+      // 根节点 style 在切歌时会被氛围色补间连续改写，取色要强制整页样式重算，等变动停下再比对一次。
+      let themeTimer: number | undefined
+      const theme = new MutationObserver(() => {
+        window.clearTimeout(themeTimer)
+        themeTimer = window.setTimeout(() => { if (!disposed && paletteKey() !== lastPalette) void rebuild() }, 120)
+      })
+      theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent', 'style'] })
+      const onLost = (event: Event) => { event.preventDefault(); setGlFailed(true) }
+      canvas.addEventListener('webglcontextlost', onLost)
+      void rebuild()
+      void document.fonts?.ready.then(() => void rebuild())
+      return () => {
+        disposed = true
+        rest.set(0)
+        stops.forEach(stop => stop())
+        cancelFrame(draw)
+        window.clearTimeout(resizeTimer)
+        window.clearTimeout(themeTimer)
+        resize.disconnect()
+        theme.disconnect()
+        canvas.removeEventListener('webglcontextlost', onLost)
+        // effect 重跑仍复用原画布；只有画布真正卸载才释放其 WebGL 上下文。
+        queueMicrotask(() => {
+          if (canvasRef.current === canvas) return
+          if (rendererRef.current?.canvas === canvas) rendererRef.current = null
+          renderer.dispose()
+        })
+      }
     }
+    // 已有上下文的画布直接复用；新画布等出现动画过去再建 WebGL 上下文，避免在 GPU 最忙时同步等待。
+    // 透镜就绪前选中底板照常显示，就绪后渐显。
+    if (rendererRef.current?.canvas === canvas) return setup()
+    let cleanup: (() => void) | undefined
+    const timer = window.setTimeout(() => { cleanup = setup() }, LENS_INIT_DELAY_MS)
+    return () => { window.clearTimeout(timer); cleanup?.() }
   }, [ready, reducedMotion, glFailed, itemsKey])
 
   // WebGL 不可用时 DOM 副本同步渲染，可直接作为静置玻璃。
