@@ -7,6 +7,7 @@ import { usePlayerStore } from '../stores/player'
 import { useNavigationStore } from '../stores/navigation'
 import { useToastStore } from '../stores/toast'
 import { accompanimentTrack } from '../lib/karaoke-library'
+import { sizedImage } from '../lib/image-size'
 import { useTaskCenterStore } from '../stores/task-center'
 import { karaokeTrackKey } from '../lib/karaoke/queue'
 import type { Accompaniment } from '../types/karaoke'
@@ -78,7 +79,7 @@ export function AccompanimentsLibrary() {
               const position = tracks.findIndex(track => String(track.id) === `karaoke:${item.id}`)
               if (position >= 0) usePlaylistStore.getState().setQueue(tracks, position)
             }}>
-              <span className={styles.artwork}><span className={styles.playOverlay}><ActionIcon name="play" /></span>{item.track.cover ? <img src={accompanimentTrack(item).cover} alt="" loading="lazy" /> : <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 18V5l11-2v13M9 9l11-2" /><ellipse cx="6" cy="18" rx="3" ry="2" /><ellipse cx="17" cy="16" rx="3" ry="2" /></svg>}</span>
+              <span className={styles.artwork}><span className={styles.playOverlay}><ActionIcon name="play" /></span>{item.track.cover ? <img src={sizedImage(accompanimentTrack(item).cover ?? '', 88)} alt="" loading="lazy" /> : <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 18V5l11-2v13M9 9l11-2" /><ellipse cx="6" cy="18" rx="3" ry="2" /><ellipse cx="17" cy="16" rx="3" ry="2" /></svg>}</span>
               <span className={styles.songInfo}><strong title={item.track.name}>{item.track.name}</strong><span title={item.track.artist}>{item.track.artist}{!item.available ? ' · 文件已丢失' : ''}</span></span>
             </button>
             {entries.length > 1 ? <Select aria-label={`${item.track.name}的伴奏模型版本`} className={styles.version} value={item.id}

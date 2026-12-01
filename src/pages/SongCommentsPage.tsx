@@ -21,7 +21,7 @@ function Comments({ title, comments }: { title: string; comments: SongComment[] 
         const date = new Date(comment.time)
         const showDate = comment.time > 0 && Number.isFinite(date.getTime())
         return <li className={styles.comment} key={songCommentKey(comment)}>
-        {comment.user?.avatar ? <img className={styles.avatar} src={comment.user.avatar} alt="" loading="lazy" /> : <span className={styles.avatar} aria-hidden="true" />}
+        {comment.user?.avatar ? <img className={styles.avatar} src={sizedImage(comment.user.avatar, 72)} alt="" loading="lazy" /> : <span className={styles.avatar} aria-hidden="true" />}
         <div className={styles.body}>
           <div className={styles.meta}>
             <span className={styles.nickname}>{comment.user?.nickname || '音乐用户'}</span>

@@ -194,4 +194,16 @@ describe('系统媒体键开关', () => {
     expect(h.player.currentTrack).toBe(video)
     stop()
   })
+  it('系统媒体封面按小图请求，不让播放宿主解码原图', async () => {
+    const track: Track = { provider: 'netease', source: 'netease', type: 'song', id: 1, name: '晴天', artist: '周杰伦', artists: [],
+      duration: 240_000, cover: 'https://p1.music.126.net/a/1.jpg' }
+    h.player = { currentTrack: track, duration: 240, position: 0, status: 'playing', rate: 1 }
+    const ms = { metadata: null as { data: { artwork: Array<{ src: string; sizes: string }> } } | null, playbackState: 'none', setPositionState: vi.fn(), setActionHandler: vi.fn() }
+    vi.stubGlobal('navigator', { mediaSession: ms })
+    vi.stubGlobal('MediaMetadata', class { constructor(public data: unknown) {} })
+    const { initMediaSession } = await import('./media-session')
+    const stop = initMediaSession()
+    expect(ms.metadata?.data.artwork).toEqual([{ src: 'https://p1.music.126.net/a/1.jpg?param=512y512', sizes: '512x512' }])
+    stop()
+  })
 })

@@ -3,6 +3,7 @@ import type { Track } from '../../types/domain'
 import type { TrackMatchResult } from '../../lib/track-match'
 import { bilibiliIdentityKey } from '../../lib/bilibili-song-match'
 import { useBilibiliCoverStore } from '../../stores/bilibili-covers'
+import { sizedImage } from '../../lib/image-size'
 import styles from './LyricsSourceDialog.module.css'
 
 interface Props {
@@ -67,7 +68,7 @@ export function BilibiliSongCandidates({ track, disabled, onBusyChange, onConfir
       {loading ? <p role="status">正在识别歌曲…</p> : <p>选择视频对应的歌曲，更新歌名、封面和歌词。</p>}
     </div>
     {candidates.map(({ track: candidate, score }) => <div className={styles.songCandidate} key={`${candidate.source}:${String(candidate.mid ?? candidate.id)}`}>
-      <span className={styles.songCandidateCover}>{candidate.cover && <img src={candidate.cover} alt="" loading="lazy" onError={event => { event.currentTarget.style.visibility = 'hidden' }} />}</span>
+      <span className={styles.songCandidateCover}>{candidate.cover && <img src={sizedImage(candidate.cover, 76)} alt="" loading="lazy" onError={event => { event.currentTarget.style.visibility = 'hidden' }} />}</span>
       <div className={styles.songCandidateInfo}>
         <strong>{candidate.name}</strong>
         <span>{candidate.artist}{candidate.album ? ` · ${candidate.album}` : ''}</span>
