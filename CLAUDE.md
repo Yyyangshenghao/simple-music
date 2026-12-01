@@ -41,7 +41,7 @@ npm run release:check  # 发版元数据校验;发版用 gh workflow run release
 
 ## 关键约定(易踩坑)
 
-- **`Track.duration` 全项目约定为毫秒**(网易 `dt` 原样、QQ `interval×1000`)。格式化参考 `SearchResults.tsx` 的 `formatDuration`(ms 入参);曾有把 ms 当秒显示的 bug(ca700db)。
+- **`Track.duration` 全项目约定为毫秒**(网易 `dt` 原样、QQ `interval×1000`)。格式化统一用 `src/lib/format-duration.ts`(ms 入参);曾有把 ms 当秒显示的 bug(ca700db)。
 - **异步竞态守卫**:切换音源/快速导航时,在途请求要丢弃。ExplorePage 用 `loadSession` 计数 ref 判断响应是否过期;新加异步 setter 沿用该模式。
 - **动效统一引用 `src/lib/motion-presets.ts`**(springSnappy/springGentle/tapScale/fadeRise 等)与 `src/styles/tokens.css` 的 `--sm-*`/`--glass-*`/`--ambient-*`/`--glow-*` 变量,不要另写魔法数值。全屏 WebGL 场景同屏只跑一个。
 - **页面、文案和控件遵循根目录 `DESIGN.md`**：减少重复说明，明确操作层级，保留风险与不可用原因；颜色、字体与玻璃表面沿用 `tokens.css`，用实际界面截图验收。
