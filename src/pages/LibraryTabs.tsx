@@ -407,6 +407,12 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
         buttons()[next]?.focus()
       }}
     >{content(item)}</button>)}
+    {/* 无透镜时胶囊内叠一层选中色的标签副本：拖动经过的标签在实色/玻璃胶囊上也看得清。 */}
+    {ready && !lensOn && <motion.span className={styles.tabPillInk} aria-hidden="true" style={{ x, width, scaleX, scaleY }}>
+      <motion.span className={styles.tabLensCopy} style={{ x: lensCopyX, scaleX: lensCopyScaleX, scaleY: lensCopyScaleY, transformOrigin: lensCopyOrigin }}>
+        {items.map(item => <span key={item.value} data-active={item.value === value || undefined} className={`${styles.subTab}${tabClassName ? ` ${tabClassName}` : ''}`}>{content(item)}</span>)}
+      </motion.span>
+    </motion.span>}
     {ready && lensOn && <motion.span
       ref={lensRef}
       className={styles.tabLens}

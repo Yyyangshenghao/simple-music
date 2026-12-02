@@ -162,7 +162,20 @@
   -webkit-backdrop-filter: none;
   box-shadow: var(--ctl-active-ring);
 }
-:global(:root:not([data-surface-style='liquid'])) .subTab.subTabActive { color: var(--ctl-active-text); }
+/* 选中色只画在胶囊内的副本上；真实标签用主文字色，拖动离开胶囊后在轨道上仍看得清。 */
+:global(:root:not([data-surface-style='liquid'])) .subTab.subTabActive { color: var(--sm-text-primary); }
+.tabPillInk {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: var(--sm-radius-pill);
+  pointer-events: none;
+}
+.tabPillInk .subTab,
+.tabPillInk .subTab .subTabIcon { color: var(--ctl-active-text); opacity: 1; }
 /* 按住拖动时选中态交给透镜，原选中项退回普通色。 */
 .subTabs[data-holding='true'] > .subTabActive { color: var(--sm-text-secondary); }
 .subTabs[data-holding='true'] > .subTabActive .subTabIcon { opacity: 0.85; }

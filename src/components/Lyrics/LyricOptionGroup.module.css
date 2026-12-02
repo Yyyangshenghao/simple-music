@@ -15,13 +15,14 @@
   opacity: 0.6;
 }
 
-/* 浅槽：选中项只抬一层底，与播放设置的分段控件同款。 */
+/* 浅槽分段：底座与选中块随界面风格（--ctl-*，歌词页按歌词墨色重定义）。 */
 .options {
   position: relative;
   display: flex;
   padding: 2px;
   border-radius: 999px;
-  background: color-mix(in srgb, currentColor 7%, transparent);
+  background: var(--ctl-surface);
+  box-shadow: var(--ctl-ring);
 }
 
 .thumb {
@@ -31,8 +32,8 @@
   left: 2px;
   width: calc((100% - 4px) / var(--count));
   border-radius: 999px;
-  background: color-mix(in srgb, currentColor 15%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent);
+  background: var(--ctl-active-bg);
+  box-shadow: var(--ctl-active-ring);
   transform: translateX(calc(var(--index) * 100%));
   pointer-events: none;
 }
@@ -58,7 +59,7 @@
 
 .options button:hover { background: color-mix(in srgb, currentColor 6%, transparent); color: color-mix(in srgb, currentColor 90%, transparent); }
 .options button:active { transform: scale(0.94); transition-duration: 0.08s; }
-.options button[aria-pressed='true'] { background: transparent; color: inherit; font-weight: 600; }
+.options button[aria-pressed='true'] { background: transparent; color: var(--ctl-active-text); font-weight: 600; }
 .options button[aria-pressed='true']:active { transform: none; }
 .options button:focus-visible { outline: 2px solid color-mix(in srgb, currentColor 45%, transparent); outline-offset: -2px; }
 
