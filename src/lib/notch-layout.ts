@@ -8,7 +8,7 @@ export const NOTCH_PANEL = {
   lyricWidthMin: 80,
   lyricWidthMax: 280,
   /** 频谱区宽度（含间距）；关闭频谱时翅膀末端只留这点收口。 */
-  spectrumSlot: 38,
+  spectrumSlot: 46,
   wingEnd: 12,
   /** 展开态最小宽度。 */
   expandedWidth: 420,

@@ -198,37 +198,33 @@ button:disabled {
 }
 
 .bars {
+  --bar-hi: color-mix(in srgb, var(--notch-accent) 35%, #fff);
+  --bar-lo: color-mix(in srgb, var(--notch-accent) 75%, #fff 10%);
   flex: none;
   display: flex;
   align-items: center;
-  gap: 2px;
-  height: 16px;
-  width: 26px;
   justify-content: center;
+  gap: 2.5px;
+  height: 18px;
+  width: 30px;
+  /* 辉光随封面主色；条本身只改 transform/opacity，合成层完成，不触发重排。 */
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--notch-accent) 65%, transparent));
 }
 
 .bars span {
-  width: 3px;
+  width: 2.5px;
   height: 100%;
-  border-radius: 2px;
-  background: linear-gradient(to top, var(--notch-accent), color-mix(in srgb, var(--notch-accent) 40%, #fff));
+  border-radius: 999px;
+  /* 中线最亮，向两端过渡到主色，配合从中线对称伸缩。 */
+  background: linear-gradient(to bottom, var(--bar-lo), var(--bar-hi) 50%, var(--bar-lo));
   transform-origin: 50% 50%;
-  transition: transform 90ms linear;
+  transform: scaleY(0.14);
+  opacity: 0.57;
+  will-change: transform, opacity;
 }
 
-/* 拿不到真实频谱（Apple Music 等）时的律动。 */
-.bars[data-simulated] span {
-  animation: notch-bar 900ms ease-in-out infinite alternate;
-}
-
-.bars[data-simulated] span:nth-child(2) { animation-duration: 640ms; }
-.bars[data-simulated] span:nth-child(3) { animation-duration: 780ms; }
-.bars[data-simulated] span:nth-child(4) { animation-duration: 560ms; }
-.bars[data-simulated] span:nth-child(5) { animation-duration: 840ms; }
-
-@keyframes notch-bar {
-  from { transform: scaleY(0.18); }
-  to { transform: scaleY(0.9); }
+.bars:not([data-playing]) {
+  filter: none;
 }
 
 .peek {

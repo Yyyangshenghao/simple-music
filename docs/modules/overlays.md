@@ -52,7 +52,7 @@
 - 外观设置 `notchAppearance`(设置页刘海播放器下方):收起态歌词位置 右侧/左侧/不显示(不显示只影响收起态，展开面板仍显示两句)、歌词区宽度 80–280px、频谱条开关(关闭后运行时不再采样推送)。macOS 新版菜单栏状态图标不是独立窗口，`CGWindowListCopyWindowInfo` 读不到各图标坐标，无法自动避让，所以交给用户选位置和宽度。设置随托盘状态拍平成 `notchLyrics/notchLyricWidth/notchSpectrum` 推给刘海，`setNotchAppearance` 已列入宿主动作白名单。
 - 窗口须设 `enableLargerThanScreen`,否则 macOS 会把它挤到菜单栏下方。
 - 鼠标：窗口平时整窗穿透；渲染层按目标形状上报热区，主进程 50ms 轮询光标，进入热区才关闭穿透并发 `overlay:notch-hover`。
-- 频谱：播放运行时 `notch-sync.ts` 仅在开启且播放中时以 20fps 推 5 段能量(`notch:spectrum` 单向 send);Apple Music 等拿不到分析器数据时推一次空数组，刘海改用 CSS 模拟律动。
+- 频谱：播放运行时 `notch-sync.ts` 仅在开启且播放中时以约 30fps 推 6 段能量(`notch:spectrum` 单向 send);刘海侧 `NotchSpectrum` 自己订阅并用 rAF 逐帧驱动(不经 React 状态),运动由 `notch-spectrum-motion.ts` 计算：每段按近期谷底→峰值区间归一化并用扩张曲线拉开对比，快起慢落，条从中线对称伸缩、越响越亮。Apple Music 等拿不到分析器数据时推一次空数组，刘海改用程序化节拍脉冲模拟。
 - 歌词：播放运行时 `notch-lyrics-sync.ts` 在刘海开启时推送当前句、下一句、句长、逐字时间轴与时钟快照(`notch:lyrics` 单向 send),只在换句、播放状态/倍速变化或实际进度偏离外推超过 250ms 时发送，不走固定频率时钟。收起态刘海按设置把当前句放在左翼或右翼(两翼不对称，实体刘海仍居中),浮岛把中间歌名换成歌词；长句随本句进度横向滚动并两端淡出；展开面板多出当前句与下一句两行。逐字高亮复用 `createWordHighlightTimeline`,刘海按快照外推，只在播放中跑 rAF。刘海开着时游戏模式也保留歌词生产(`overlaysNeedLyrics`)。窗口尺寸按含歌词翼与歌词行的最大形态一次定死。
 
 ## 修改注意

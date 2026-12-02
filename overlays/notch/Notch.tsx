@@ -8,6 +8,7 @@ import { formatDuration } from '../../src/lib/format-duration'
 import { clampNotchLyricWidth, DEFAULT_NOTCH_APPEARANCE, NOTCH_PANEL, notchExpandedHeight, notchExpandedWidth, notchWindowSize, notchWings } from '../../src/lib/notch-layout'
 import type { NotchLayout, NotchLyricsPayload, TrayPlaybackState } from '../../src/types/ipc'
 import { NotchLyricLine, type NotchClock } from './NotchLyricLine'
+import { NotchSpectrum } from './NotchSpectrum'
 import styles from './notch.module.css'
 
 type Shape = 'hidden' | 'idle' | 'compact' | 'peek' | 'expanded'
@@ -21,8 +22,6 @@ const PEEK_MS = 2600
 /** 离开热区后延迟收起，光标掠过边缘时不抖动。 */
 const COLLAPSE_DELAY_MS = 220
 /** 超过这段时间没收到频谱，改用模拟律动。 */
-const SPECTRUM_STALE_MS = 400
-const BAR_COUNT = 5
 const PEEK_EXTRA = { width: 56, height: 30 }
 /** 浮岛切歌时横向加宽，在同一行放下歌名与歌手。 */
 const ISLAND_PEEK_EXTRA = 130
@@ -58,16 +57,6 @@ function Cover({ src, size, onClick }: { src: string; size: number; onClick?: ()
   )
 }
 
-function Bars({ bars, simulated, playing }: { bars: number[]; simulated: boolean; playing: boolean }) {
-  return (
-    <div className={styles.bars} data-simulated={(simulated && playing) || undefined} aria-hidden="true">
-      {Array.from({ length: BAR_COUNT }, (_, i) => (
-        <span key={i} style={{ transform: `scaleY(${playing && !simulated ? Math.max(0.12, bars[i] ?? 0) : 0.12})`, animationDelay: `${i * -137}ms` }} />
-      ))}
-    </div>
-  )
-}
-
 /** 刘海播放器：收起时刘海两侧显示封面与频谱，切歌时下方露出歌名，悬停展开成播放面板。 */
 export function Notch() {
   const overlay = window.desktopOverlay
@@ -76,8 +65,6 @@ export function Notch() {
   const [hovered, setHovered] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [peek, setPeek] = useState(false)
-  const [bars, setBars] = useState<number[]>([])
-  const [spectrumAt, setSpectrumAt] = useState(0)
   const [now, setNow] = useState(() => Date.now())
   const [lyrics, setLyrics] = useState<NotchLyricsPayload | null>(null)
   const clockRef = useRef<NotchClock>({ elapsedMs: 0, playing: false, rate: 1, receivedAt: 0 })
@@ -89,15 +76,11 @@ export function Notch() {
     const offState = overlay.onNotchState(setState)
     const offLayout = overlay.onNotchLayout(setLayout)
     const offHover = overlay.onNotchHover(setHovered)
-    const offSpectrum = overlay.onNotchSpectrum((next) => {
-      setBars(next)
-      setSpectrumAt(next.length ? Date.now() : 0)
-    })
     const offLyrics = overlay.onNotchLyrics((next) => {
       clockRef.current = { ...next.clock, receivedAt: performance.now() }
       setLyrics(next)
     })
-    return () => { offState(); offLayout(); offHover(); offSpectrum(); offLyrics() }
+    return () => { offState(); offLayout(); offHover(); offLyrics() }
   }, [overlay])
 
   useEffect(() => {
@@ -125,11 +108,11 @@ export function Notch() {
     return () => clearTimeout(timer)
   }, [state.hasTrack, state.title, state.artist])
 
-  // 只在展开且播放时走秒；也用于判断频谱是否过期。
+  // 只在展开且播放时走秒。
   useEffect(() => {
-    if (!state.playing) return
+    if (!state.playing || !expanded) return
     setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), expanded ? 500 : SPECTRUM_STALE_MS)
+    const timer = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(timer)
   }, [expanded, state.playing])
 
@@ -198,7 +181,6 @@ export function Notch() {
   const title = state.title || '未知歌曲'
   const artist = state.artist || '未知歌手'
   const accent = state.accent || '#8b8bf0'
-  const simulated = !spectrumAt || now - spectrumAt > SPECTRUM_STALE_MS
   const radius = isNotch
     ? { top: 0, bottom: shape === 'expanded' ? 26 : shape === 'peek' ? 18 : 10 }
     : { top: shape === 'expanded' ? 26 : size.height / 2, bottom: shape === 'expanded' ? 26 : size.height / 2 }
@@ -248,7 +230,7 @@ export function Notch() {
           )}
           <span className={styles.wingRight}>
             {isNotch && wingLyric === 'right' && <LyricSwap lyrics={lyricLine!} clockRef={clockRef} className={styles.wingLyric} />}
-            {appearance.spectrum && <Bars bars={bars} simulated={simulated} playing={state.playing} />}
+            {appearance.spectrum && <NotchSpectrum playing={state.playing} />}
           </span>
         </div>
 

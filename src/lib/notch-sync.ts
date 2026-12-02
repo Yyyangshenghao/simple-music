@@ -2,10 +2,12 @@ import { usePlayerStore } from '../stores/player'
 import { useSettingsStore } from '../stores/settings'
 import { logBandsFrom } from './audio-energy'
 
-/** 刘海频谱条数与推送间隔（约 20fps，刘海侧再做 CSS 补间）。 */
-export const NOTCH_SPECTRUM_BARS = 5
-const PUSH_MS = 50
-const RAW_BANDS = 20
+import { NOTCH_SPECTRUM_BARS } from './notch-spectrum-bars'
+
+export { NOTCH_SPECTRUM_BARS }
+/** 推送间隔约 30fps；刘海侧逐帧插值，并按频段自适应增益。 */
+const PUSH_MS = 33
+const RAW_BANDS = 24
 
 /** 把频谱压成若干段 0–1 能量；全零（无分析器或 Apple Music）时返回 null，由刘海自行模拟律动。 */
 export function notchBarsFrom(data: Uint8Array | number[]): number[] | null {
@@ -16,8 +18,8 @@ export function notchBarsFrom(data: Uint8Array | number[]): number[] | null {
   for (let i = 0; i < NOTCH_SPECTRUM_BARS; i++) {
     let sum = 0
     for (let j = 0; j < per; j++) sum += bands[i * per + j]
-    // 高频天然偏弱，按段位逐级补偿，避免右侧几条一直贴底。
-    const value = Math.min(1, (sum / per) * (1 + i * 0.35) * 1.4)
+    // 只做轻微高频补偿；动态范围由刘海侧按频段自适应增益处理。
+    const value = Math.min(1, (sum / per) * (1 + i * 0.12))
     bars.push(Math.round(value * 100) / 100)
     total += value
   }
