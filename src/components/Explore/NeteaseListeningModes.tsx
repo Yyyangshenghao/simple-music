@@ -6,20 +6,20 @@ import { usePlaylistStore } from '../../stores/playlist'
 import { useProviderStore } from '../../stores/providers'
 import { EqIndicator } from '../ui/EqIndicator'
 import { HeroCard } from './HeroCard'
+import { ListeningModeArt } from './ListeningModeArt'
 import styles from './NeteaseListeningModes.module.css'
 
 const MODES = [
-  { id: 'heartbeat', label: '心动模式', hint: '从红心歌曲出发连续播放', glyph: 'M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z' },
-  { id: 'roam', label: '私人漫游', hint: '按你的口味一直放下去', glyph: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.8 5.2-2.3 5.3-5.3 2.3 2.3-5.3 5.3-2.3Z' },
+  { id: 'heartbeat', label: '心动模式', hint: '从红心歌曲出发连续播放' },
+  { id: 'roam', label: '私人漫游', hint: '按你的口味一直放下去' },
 ] as const
 
 type TileState = 'idle' | 'starting' | 'playing' | 'paused'
 
-function StateBadge({ glyph, state }: { glyph: string; state: TileState }) {
+// 插画已表明模式，左上角只在选歌、播放、暂停时显示状态。
+function StateBadge({ state }: { state: Exclude<TileState, 'idle'> }) {
   if (state === 'starting') return <span className={styles.spinner} aria-hidden="true" />
-  if (state === 'playing' || state === 'paused') return <span className={styles.eq}><EqIndicator paused={state === 'paused'} /></span>
-  return <svg className={styles.glyph} width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={glyph} /></svg>
+  return <span className={styles.eq}><EqIndicator paused={state === 'paused'} /></span>
 }
 
 /** 网易云听歌模式：与每日推荐、私人雷达同款卡片，排在推荐卡片行里。 */
@@ -78,14 +78,11 @@ export function NeteaseListeningModes() {
   }
 
   return <>
-    {MODES.map(({ id, label, glyph }) => {
+    {MODES.map(({ id, label }) => {
       const state = stateOf(id)
       return <HeroCard key={id} title={label} subtitle={subtitleOf(id)}
-        art={<span className={styles.art} data-mode={id} aria-hidden="true">
-          <svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"
-            strokeLinecap="round" strokeLinejoin="round"><path d={glyph} /></svg>
-        </span>}
-        badge={<StateBadge glyph={glyph} state={state} />}
+        art={<ListeningModeArt mode={id} className={styles.art} />}
+        badge={state === 'idle' ? undefined : <StateBadge state={state} />}
         subtitleRole={failed?.mode === id ? 'status' : undefined}
         buttonProps={{
           'aria-pressed': id === selected,
