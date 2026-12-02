@@ -199,8 +199,8 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
           await useLyricsSourceStore.getState().queryCandidates(trackKey, token, undefined, null)
           if (active.current) useToastStore.getState().show('已确认歌曲，歌名、封面和歌词按此歌曲匹配')
         }} />}
-        <div className={styles.sources} role="radiogroup" aria-label="歌词来源">
-          <button type="button" role="radio" aria-checked={selected === 'auto'} className={styles.source} data-selected={selected === 'auto'} disabled={busy} onClick={() => { setSelected('auto'); setError('') }}>
+        <div className={styles.sources} role="radiogroup" aria-label="歌词来源" data-glide-list>
+          <button type="button" role="radio" aria-checked={selected === 'auto'} className={styles.source} data-glide-item data-selected={selected === 'auto'} disabled={busy} onClick={() => { setSelected('auto'); setError('') }}>
             <LyricOriginRow origin="auto">
               <span className={styles.sourceHead}><span>自动选择</span>{autoActive && <small>使用中</small>}</span>
               {/* 自动选择生效时直接写出它为本曲选中的来源，「使用中」只挂在自动选择上 */}
@@ -210,7 +210,7 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
             </LyricOriginRow>
           </button>
           {sortedCandidates.map((candidate) => <div className={styles.sourceItem} key={candidate.origin}>
-            <button type="button" role="radio" aria-checked={selected === candidate.origin} className={styles.source} data-selected={selected === candidate.origin} data-available={candidate.status === 'ready' || candidate.status === 'loading' || candidate.status === 'idle'} disabled={busy} onClick={() => {
+            <button type="button" role="radio" aria-checked={selected === candidate.origin} className={styles.source} data-glide-item data-selected={selected === candidate.origin} data-available={candidate.status === 'ready' || candidate.status === 'loading' || candidate.status === 'idle'} disabled={busy} onClick={() => {
               setSelected(candidate.origin)
               setError('')
               if (candidate.status === 'ready' || candidate.status === 'idle') query(candidate.origin)
