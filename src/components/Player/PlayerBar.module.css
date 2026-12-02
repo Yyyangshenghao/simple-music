@@ -228,7 +228,8 @@
   transition: opacity 260ms var(--sm-ease-out), filter 260ms var(--sm-ease-out);
 }
 
-.right:has(> .volumeGroup[data-open]) .tools > * {
+/* 用兄弟选择器而非 :has()：:has(...) 后再接 > * 会让任意节点插入都触发全树样式重算（切页掉帧）。 */
+.right .volumeGroup[data-open] ~ .tools > * {
   opacity: 0.2;
   filter: blur(3px);
   pointer-events: none;
