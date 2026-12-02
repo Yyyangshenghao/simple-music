@@ -125,7 +125,9 @@ button:disabled {
 
 .stage[data-mode='notch'] .wingLeft {
   justify-content: flex-start;
-  padding-left: 10px;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 6px 0 10px;
 }
 
 .wingRight {

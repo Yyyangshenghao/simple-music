@@ -59,7 +59,8 @@ import { ACCENT_PRESETS, accentTokensFor } from '../lib/theme-tone'
 import { isFallbackOnlyProvider, isGuestLoginProvider, type ProviderId } from '../providers/types'
 import { useQrLoginDialog } from '../components/Settings/QrLoginDialog'
 import type { AppBackgroundKind, PerformanceFlags, WallpaperSelection } from '../types/domain'
-import type { MiniPlayerAppearance, SystemFontFamily } from '../types/ipc'
+import type { MiniPlayerAppearance, NotchLyricsPosition, SystemFontFamily } from '../types/ipc'
+import { DEFAULT_NOTCH_APPEARANCE, NOTCH_PANEL } from '../lib/notch-layout'
 import { version as appVersion } from '../../package.json'
 import { EffectPreview, type PreviewEffect } from '../components/Settings/EffectPreview'
 import styles from './SettingsPage.module.css'
@@ -311,6 +312,12 @@ function FontPairSetting({
     </div>
   )
 }
+
+const NOTCH_LYRICS_POSITIONS: { value: NotchLyricsPosition; label: string }[] = [
+  { value: 'right', label: '右侧' },
+  { value: 'left', label: '左侧' },
+  { value: 'off', label: '不显示' }
+]
 
 const MINI_PLAYER_TINTS: { value: MiniPlayerAppearance['tint']; label: string }[] = [
   { value: 'cover', label: '跟随封面' },
@@ -1113,6 +1120,8 @@ export function SettingsPage() {
   const setTrayPlayerEnabled = useSettingsStore((s) => s.setTrayPlayerEnabled)
   const notchEnabled = useSettingsStore((s) => s.notchEnabled)
   const setNotchEnabled = useSettingsStore((s) => s.setNotchEnabled)
+  const notchAppearance = useSettingsStore((s) => s.notchAppearance)
+  const setNotchAppearance = useSettingsStore((s) => s.setNotchAppearance)
 
   const updateInfo = useUpdateStore((s) => s.info)
   const checking = useUpdateStore((s) => s.checking)
@@ -1533,6 +1542,29 @@ export function SettingsPage() {
                       checked={notchEnabled}
                       onChange={setNotchEnabled}
                     />
+                    {/* 刘海外观：开关关闭时禁用但保留位置，避免切换时布局跳动。 */}
+                    <div data-setting-row className={styles.row}>
+                      <span className={styles.rowLabel}>刘海歌词</span>
+                      <SettingsSegmented label="刘海歌词位置" value={notchAppearance.lyrics} options={NOTCH_LYRICS_POSITIONS}
+                        disabled={!notchEnabled} onChange={(lyrics) => setNotchAppearance({ lyrics })} />
+                    </div>
+                    <SliderRow
+                      label="刘海歌词宽度"
+                      min={NOTCH_PANEL.lyricWidthMin}
+                      max={NOTCH_PANEL.lyricWidthMax}
+                      step={4}
+                      value={notchAppearance.lyricWidth}
+                      defaultValue={DEFAULT_NOTCH_APPEARANCE.lyricWidth}
+                      format={(v) => `${Math.round(v)}px`}
+                      unit="px"
+                      disabled={!notchEnabled || notchAppearance.lyrics === 'off'}
+                      onChange={(v) => setNotchAppearance({ lyricWidth: v })}
+                    />
+                    <div data-setting-row className={styles.row}>
+                      <span className={styles.rowLabel}>刘海频谱</span>
+                      <Switch checked={notchAppearance.spectrum} disabled={!notchEnabled}
+                        onChange={(spectrum) => setNotchAppearance({ spectrum })} aria-label="刘海频谱" />
+                    </div>
                   </section>
                 </div>
                 <div className={styles.visualColumn}>

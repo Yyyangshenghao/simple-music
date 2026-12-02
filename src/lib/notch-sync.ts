@@ -45,7 +45,9 @@ export function initNotchSync(): () => void {
     desktop.pushNotchSpectrum(bars)
   }
   const update = () => {
-    const active = useSettingsStore.getState().notchEnabled
+    const settings = useSettingsStore.getState()
+    // 关掉频谱条时不再采样推送。
+    const active = settings.notchEnabled && settings.notchAppearance.spectrum
       && usePlayerStore.getState().status === 'playing'
     if (active && timer === undefined) {
       silent = false
@@ -60,7 +62,7 @@ export function initNotchSync(): () => void {
     if (state.status !== previous.status) update()
   })
   const stopSettings = useSettingsStore.subscribe((state, previous) => {
-    if (state.notchEnabled !== previous.notchEnabled) update()
+    if (state.notchEnabled !== previous.notchEnabled || state.notchAppearance !== previous.notchAppearance) update()
   })
   stopNotchSync = () => {
     stopPlayer()

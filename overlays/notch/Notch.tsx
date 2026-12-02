@@ -5,7 +5,7 @@ import { PlayButtonGlass } from '../../src/components/Player/PlayButtonGlass'
 import { PauseIcon, PlayIcon, PlayStar, replayPlayStar, replaySkip, SkipIcon } from '../../src/components/Player/TransportIcons'
 import { iconSwap, liquidLiftSpring, liquidPillSpring, springSnappy, tapScale } from '../../src/lib/motion-presets'
 import { formatDuration } from '../../src/lib/format-duration'
-import { NOTCH_PANEL, notchExpandedHeight, notchExpandedWidth, notchWindowSize } from '../../src/lib/notch-layout'
+import { clampNotchLyricWidth, DEFAULT_NOTCH_APPEARANCE, NOTCH_PANEL, notchExpandedHeight, notchExpandedWidth, notchWindowSize, notchWings } from '../../src/lib/notch-layout'
 import type { NotchLayout, NotchLyricsPayload, TrayPlaybackState } from '../../src/types/ipc'
 import { NotchLyricLine, type NotchClock } from './NotchLyricLine'
 import styles from './notch.module.css'
@@ -143,14 +143,22 @@ export function Notch() {
   // 当前曲目有歌词正文才显示；歌词与曲目状态各自推送，按标题变化时可能短暂不同步，以歌词 trackKey 为准。
   const lyricLine = state.hasTrack && lyrics?.line ? lyrics : null
   const hasLyric = !!lyricLine
-  // 刘海模式右翅膀在有歌词时加宽，左翅膀不变，形状不再对称；peek 沿用收起态的两翼。
-  const rightWing = isNotch && hasLyric ? NOTCH_PANEL.lyricWing : NOTCH_PANEL.wing
-  const leftWing = NOTCH_PANEL.wing
+  // 外观设置：歌词放左/右/不显示、歌词区宽度、频谱开关。
+  const appearance = {
+    lyrics: state.notchLyrics ?? DEFAULT_NOTCH_APPEARANCE.lyrics,
+    lyricWidth: clampNotchLyricWidth(state.notchLyricWidth ?? DEFAULT_NOTCH_APPEARANCE.lyricWidth),
+    spectrum: state.notchSpectrum ?? DEFAULT_NOTCH_APPEARANCE.spectrum,
+  }
+  const wingLyric = hasLyric && appearance.lyrics !== 'off' ? appearance.lyrics : null
+  // 刘海模式两翼按设置伸缩，形状不再对称；peek 沿用收起态的两翼。
+  const wings = notchWings(appearance, hasLyric)
+  const leftWing = wings.left
+  const rightWing = wings.right
 
   const size = useMemo(() => {
     const compactWidth = isNotch
       ? layout.notchWidth + leftWing + rightWing
-      : hasLyric ? NOTCH_PANEL.islandLyricWidth : NOTCH_PANEL.islandWidth
+      : wingLyric ? appearance.lyricWidth + NOTCH_PANEL.islandChrome - (appearance.spectrum ? 0 : NOTCH_PANEL.spectrumSlot) : NOTCH_PANEL.islandWidth
     const rowHeight = isNotch ? layout.notchHeight : NOTCH_PANEL.islandHeight
     switch (shape) {
       case 'expanded': return { width: notchExpandedWidth(layout), height: notchExpandedHeight(layout, hasLyric) }
@@ -161,7 +169,7 @@ export function Notch() {
       case 'idle': return { width: layout.notchWidth, height: layout.notchHeight }
       default: return { width: NOTCH_PANEL.islandHeight, height: NOTCH_PANEL.islandHeight }
     }
-  }, [shape, layout, isNotch, hasLyric, leftWing, rightWing])
+  }, [shape, layout, isNotch, hasLyric, wingLyric, leftWing, rightWing, appearance.lyricWidth, appearance.spectrum])
 
   const windowSize = notchWindowSize(layout)
   const top = isNotch ? 0 : NOTCH_PANEL.islandTop
@@ -223,11 +231,14 @@ export function Notch() {
         {/* 收起态：左翼封面；右翼频谱，有歌词时加宽放当前句。浮岛中间放歌词或歌名。 */}
         <div className={styles.row} data-visible={(shape === 'compact' || shape === 'peek') || undefined}
           style={isNotch ? { gridTemplateColumns: `${leftWing}px ${layout.notchWidth}px ${rightWing}px` } : undefined}>
-          <span className={styles.wingLeft}><Cover src={cover} size={wingCover} onClick={openMain} /></span>
+          <span className={styles.wingLeft}>
+            <Cover src={cover} size={wingCover} onClick={openMain} />
+            {isNotch && wingLyric === 'left' && <LyricSwap lyrics={lyricLine!} clockRef={clockRef} className={styles.wingLyric} />}
+          </span>
           {isNotch && <span aria-hidden="true" />}
           {!isNotch && (
-            shape !== 'peek' && lyricLine
-              ? <LyricSwap lyrics={lyricLine} clockRef={clockRef} className={styles.islandLyric} />
+            shape !== 'peek' && wingLyric
+              ? <LyricSwap lyrics={lyricLine!} clockRef={clockRef} className={styles.islandLyric} />
               : (
                 <span className={styles.islandTitle} data-peek={shape === 'peek' || undefined}>
                   {title}
@@ -236,8 +247,8 @@ export function Notch() {
               )
           )}
           <span className={styles.wingRight}>
-            {isNotch && lyricLine && <LyricSwap lyrics={lyricLine} clockRef={clockRef} className={styles.wingLyric} />}
-            <Bars bars={bars} simulated={simulated} playing={state.playing} />
+            {isNotch && wingLyric === 'right' && <LyricSwap lyrics={lyricLine!} clockRef={clockRef} className={styles.wingLyric} />}
+            {appearance.spectrum && <Bars bars={bars} simulated={simulated} playing={state.playing} />}
           </span>
         </div>
 

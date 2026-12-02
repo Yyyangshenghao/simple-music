@@ -121,6 +121,21 @@ export interface TrayPlaybackState {
   notch?: boolean
   /** 迷你播放条开关，供托盘菜单与小播放器显示勾选状态。 */
   miniPlayer?: boolean
+  /** 刘海外观，拍平成基础类型，托盘状态逐字段比对去重。 */
+  notchLyrics?: NotchLyricsPosition
+  notchLyricWidth?: number
+  notchSpectrum?: boolean
+}
+
+/** 收起态刘海里歌词放在哪一侧；off 只是收起态不显示，展开面板仍显示两句。 */
+export type NotchLyricsPosition = 'right' | 'left' | 'off'
+
+export interface NotchAppearance {
+  lyrics: NotchLyricsPosition
+  /** 收起态歌词区宽度（DIP）。 */
+  lyricWidth: number
+  /** 是否显示跳动的频谱条。 */
+  spectrum: boolean
 }
 
 /** 刘海歌词：只在当前曲目歌词已就绪时带正文，空串表示没有可显示的歌词。 */

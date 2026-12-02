@@ -5,6 +5,7 @@ import { getGameMode, setGameMode, onGameModeChange } from './game-mode'
 import { destroyTrayPlayer, hideTrayPlayer, setTrayPlayerState, toggleTrayPlayer } from './tray-player'
 import { destroyNotch, syncNotch } from './notch-window'
 import type { OkResult, TrayPlaybackState } from '../../src/types/ipc'
+import { clampNotchLyricWidth } from '../../src/lib/notch-layout'
 
 let tray: Tray | null = null
 let menu: Electron.Menu | null = null
@@ -135,6 +136,9 @@ export function updateTrayPlayback(value: TrayPlaybackState): OkResult {
     trayPlayer: !!value?.trayPlayer,
     notch: !!value?.notch,
     miniPlayer: !!value?.miniPlayer,
+    notchLyrics: value?.notchLyrics === 'left' || value?.notchLyrics === 'off' ? value.notchLyrics : 'right',
+    notchLyricWidth: clampNotchLyricWidth(value?.notchLyricWidth),
+    notchSpectrum: value?.notchSpectrum !== false,
     coverUrl: typeof value?.coverUrl === 'string' && /^(https?:|data:image\/)/.test(value.coverUrl) ? value.coverUrl.slice(0, 4096) : '',
     accent: typeof value?.accent === 'string' && /^#[0-9a-f]{3,8}$/i.test(value.accent) ? value.accent : '',
     position: Number.isFinite(value?.position) ? Math.max(0, Number(value.position)) : 0,
