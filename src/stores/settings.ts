@@ -206,6 +206,8 @@ interface PersistedSettings {
   miniPlayerWidth: number
   /** 迷你播放条外观参数。 */
   miniPlayerAppearance: MiniPlayerAppearance
+  /** 右键点击托盘弹出带封面的小播放器（左键打开主窗口）；关闭时沿用原生托盘菜单。 */
+  trayPlayerEnabled: boolean
 }
 
 /** 伴奏默认留一半和声、不留导唱：保住说唱叠轨与和声的厚度，主唱仍让给演唱者。 */
@@ -280,6 +282,7 @@ interface SettingsStore extends PersistedSettings {
   setMiniPlayerEnabled(v: boolean): void
   setMiniPlayerWidth(v: number): void
   setMiniPlayerAppearance(patch: Partial<MiniPlayerAppearance>): void
+  setTrayPlayerEnabled(v: boolean): void
   saveToLocal(): void
   loadFromLocal(): void
   exportArchive(name?: string): string
@@ -342,6 +345,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   miniPlayerEnabled: false,
   miniPlayerWidth: MINI_PLAYER_DEFAULT_WIDTH,
   miniPlayerAppearance: { ...DEFAULT_MINI_PLAYER_APPEARANCE },
+  trayPlayerEnabled: true,
 
   setHotkeys(hotkeys) {
     set({ hotkeys })
@@ -598,11 +602,15 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     set({ miniPlayerAppearance: { ...get().miniPlayerAppearance, ...patch } })
     get().saveToLocal()
   },
+  setTrayPlayerEnabled(v) {
+    set({ trayPlayerEnabled: v })
+    get().saveToLocal()
+  },
 
   saveToLocal() {
     if (typeof localStorage === 'undefined') return
-    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance } = get()
-    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance }
+    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled } = get()
+    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled }
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data))
   },
 
@@ -736,6 +744,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           )
         ),
         miniPlayerAppearance: { ...DEFAULT_MINI_PLAYER_APPEARANCE, ...(data.miniPlayerAppearance ?? {}) },
+        trayPlayerEnabled: typeof data.trayPlayerEnabled === 'boolean' ? data.trayPlayerEnabled : true,
       })
     } catch {
       /* ignore malformed */

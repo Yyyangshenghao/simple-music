@@ -1109,6 +1109,8 @@ export function SettingsPage() {
   const backgroundKind = useBackgroundStore((s) => s.kind)
   const miniPlayerAppearance = useSettingsStore((s) => s.miniPlayerAppearance)
   const setMiniPlayerAppearance = useSettingsStore((s) => s.setMiniPlayerAppearance)
+  const trayPlayerEnabled = useSettingsStore((s) => s.trayPlayerEnabled)
+  const setTrayPlayerEnabled = useSettingsStore((s) => s.setTrayPlayerEnabled)
 
   const updateInfo = useUpdateStore((s) => s.info)
   const checking = useUpdateStore((s) => s.checking)
@@ -1517,6 +1519,12 @@ export function SettingsPage() {
                         aria-label="加宽后显示歌词"
                       />
                     </div>
+                    <BackgroundSwitchRow
+                      label="托盘小播放器"
+                      hint="右键点击托盘图标弹出带封面的播放控件，左键直接打开主窗口。关闭后恢复原生托盘菜单。"
+                      checked={trayPlayerEnabled}
+                      onChange={setTrayPlayerEnabled}
+                    />
                   </section>
                 </div>
                 <div className={styles.visualColumn}>

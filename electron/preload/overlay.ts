@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { LyricsPayload, WallpaperPayload, MiniPlayerPayload, HotBounds } from '../../src/types/ipc'
+import type { LyricsPayload, WallpaperPayload, MiniPlayerPayload, HotBounds, TrayPlaybackState } from '../../src/types/ipc'
 import type { Track } from '../../src/types/domain'
 
 // preload 早于页面脚本执行：先接住首屏快照，避免 React effect 尚未订阅时丢状态。
@@ -22,6 +22,20 @@ const miniPlayerListeners = new Set<(payload: MiniPlayerPayload) => void>()
 ipcRenderer.on('overlay:miniplayer-state', (_event, payload: MiniPlayerPayload) => {
   miniPlayerState = { ...miniPlayerState, ...payload }
   for (const listener of miniPlayerListeners) listener(payload)
+})
+
+let trayPlayerState: TrayPlaybackState | null = null
+const trayPlayerListeners = new Set<(payload: TrayPlaybackState) => void>()
+ipcRenderer.on('overlay:tray-player-state', (_event, payload: TrayPlaybackState) => {
+  trayPlayerState = payload
+  for (const listener of trayPlayerListeners) listener(payload)
+})
+type TrayPlayerShown = { placement: 'below' | 'above' }
+let trayPlayerShown: TrayPlayerShown | null = null
+const trayPlayerShownListeners = new Set<(payload: TrayPlayerShown) => void>()
+ipcRenderer.on('overlay:tray-player-shown', (_event, payload: TrayPlayerShown) => {
+  trayPlayerShown = payload
+  for (const listener of trayPlayerShownListeners) listener(payload)
 })
 
 const api = {
@@ -56,7 +70,21 @@ const api = {
   miniPlayerControl: (action: string, value?: number) => ipcRenderer.invoke('overlay:miniplayer-control', { action, value }),
   closeMiniPlayer: () => ipcRenderer.invoke('overlay:miniplayer-close'),
   focusMainFromMiniPlayer: () => ipcRenderer.invoke('overlay:miniplayer-focus-main'),
-  addToPlaylistFromMiniPlayer: (track: Track) => ipcRenderer.invoke('overlay:miniplayer-add-to-playlist', track)
+  addToPlaylistFromMiniPlayer: (track: Track) => ipcRenderer.invoke('overlay:miniplayer-add-to-playlist', track),
+
+  onTrayPlayerState: (cb: (p: TrayPlaybackState) => void): (() => void) => {
+    trayPlayerListeners.add(cb)
+    if (trayPlayerState) cb(trayPlayerState)
+    return () => { trayPlayerListeners.delete(cb) }
+  },
+  onTrayPlayerShown: (cb: (p: TrayPlayerShown) => void): (() => void) => {
+    trayPlayerShownListeners.add(cb)
+    if (trayPlayerShown) cb(trayPlayerShown)
+    return () => { trayPlayerShownListeners.delete(cb) }
+  },
+  trayPlayerControl: (action: string, value?: number) => ipcRenderer.invoke('overlay:tray-player-control', { action, value }),
+  trayPlayerOpenMain: () => ipcRenderer.invoke('overlay:tray-player-open-main'),
+  trayPlayerHide: () => ipcRenderer.invoke('overlay:tray-player-hide')
 }
 
 contextBridge.exposeInMainWorld('desktopOverlay', api)

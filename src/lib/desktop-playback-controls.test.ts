@@ -4,8 +4,9 @@ const harness = vi.hoisted(() => ({
   onMiniPlayerControl: undefined as ((payload: { action: string; value?: number }) => void) | undefined,
   setMiniPlayerEnabled: vi.fn(),
   toggle: vi.fn(), volume: vi.fn(), next: vi.fn(), prev: vi.fn(),
-  shuangeActive: false, feedNext: vi.fn(), feedPrev: vi.fn()
+  shuangeActive: false, feedNext: vi.fn(), feedPrev: vi.fn(), shortcut: vi.fn()
 }))
+vi.mock('./shortcut-actions', () => ({ runShortcutAction: harness.shortcut }))
 
 vi.mock('../stores/player', () => ({
   usePlayerStore: {
@@ -43,6 +44,12 @@ describe('宿主持有的托盘和迷你播放器命令', () => {
         })
       }
     })
+  })
+
+  it('托盘红心沿用红心快捷键的同一动作', () => {
+    stopControls = initDesktopPlaybackControls()
+    harness.onMiniPlayerControl?.({ action: 'like' })
+    expect(harness.shortcut).toHaveBeenCalledWith('like')
   })
 
   it('收到 sync-off 时仅把持久化设置落回关闭', () => {

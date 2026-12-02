@@ -2,14 +2,18 @@ import { Tray, Menu, nativeImage, app } from 'electron'
 import { join } from 'node:path'
 import { returnFromMiniPlayer, triggerMiniPlayerControl } from './overlay-manager'
 import { getGameMode, setGameMode, onGameModeChange } from './game-mode'
+import { destroyTrayPlayer, hideTrayPlayer, setTrayPlayerState, toggleTrayPlayer } from './tray-player'
 import type { OkResult, TrayPlaybackState } from '../../src/types/ipc'
 
 let tray: Tray | null = null
+let menu: Electron.Menu | null = null
 let stopGameModeSync: (() => void) | undefined
 let playback: TrayPlaybackState = {
   title: '', artist: '', playing: false, hasTrack: false, canSkip: false, volume: 1, desktopLyrics: false
 }
 let previousVolume = 1
+/** 只有这些字段影响原生菜单；封面、进度等只转发给小播放器。 */
+const MENU_KEYS = ['title', 'artist', 'playing', 'hasTrack', 'canSkip', 'volume', 'desktopLyrics', 'trayPlayer'] as const
 
 function showPlayer(): void {
   const mode = getGameMode()
@@ -17,10 +21,55 @@ function showPlayer(): void {
   returnFromMiniPlayer()
 }
 
+function toggleGameMode(): void {
+  setGameMode({ ...getGameMode(), enabled: !getGameMode().enabled })
+}
+
+/** 小播放器拿到的状态附带游戏模式，供开关按钮显示。 */
+function pushTrayPlayerState(): void {
+  setTrayPlayerState({ ...playback, gameMode: getGameMode().enabled })
+}
+
+function onGameModeChanged(): void {
+  refreshMenu()
+  pushTrayPlayerState()
+}
+
+/** 托盘菜单与小播放器共用：没有曲目时不发播放命令（macOS 顶层菜单项无法禁用）。 */
+export function trayControl(action: string, value?: number): OkResult {
+  if (action === 'desktop-lyrics') return triggerMiniPlayerControl(action)
+  if (action === 'game-mode') {
+    toggleGameMode()
+    return { ok: true }
+  }
+  if (action === 'quit') {
+    hideTrayPlayer()
+    app.quit()
+    return { ok: true }
+  }
+  if (!['play-pause', 'prev', 'next', 'seek', 'volume', 'volume-up', 'volume-down', 'like'].includes(action)) return { ok: false, error: 'INVALID_ACTION' }
+  if (action === 'like' && !playback.likeable) return { ok: false, error: 'NOT_LIKEABLE' }
+  if (!playback.hasTrack || ((action === 'prev' || action === 'next') && !playback.canSkip)) return { ok: false, error: 'NO_TRACK' }
+  return triggerMiniPlayerControl(action, value)
+}
+
 function control(action: string, value?: number): void {
-  // macOS 不支持顶层菜单项禁用，点击时也检查是否可播放。
-  if (!playback.hasTrack || ((action === 'prev' || action === 'next') && !playback.canSkip)) return
-  triggerMiniPlayerControl(action, value)
+  trayControl(action, value)
+}
+
+/** 小播放器「打开主窗口」：与托盘菜单同一路径。 */
+export function showPlayerFromTray(): OkResult {
+  hideTrayPlayer()
+  showPlayer()
+  return { ok: true }
+}
+
+/**
+ * 开启小播放器时右键弹出小播放器、左键打开主窗口，不再挂原生菜单。
+ * Linux 的 AppIndicator 不发出右键事件，仍保留原生菜单。
+ */
+function rightClickOpensPlayer(): boolean {
+  return !!playback.trayPlayer && process.platform !== 'linux'
 }
 
 function refreshMenu(): void {
@@ -28,7 +77,7 @@ function refreshMenu(): void {
   const mode = getGameMode()
   const track = playback.hasTrack ? [playback.title, playback.artist].filter(Boolean).join(' · ') : '暂无播放歌曲'
   tray.setToolTip(`Simple Music${mode.enabled ? ' · 游戏模式' : ''}\n${track}`)
-  const menu = Menu.buildFromTemplate([
+  menu = Menu.buildFromTemplate([
     { label: track.replace(/&/g, '&&'), enabled: false },
     { type: 'separator' },
     { label: playback.playing ? '暂停' : '播放', enabled: playback.hasTrack, click: () => control('play-pause') },
@@ -42,14 +91,25 @@ function refreshMenu(): void {
     ] },
     { type: 'separator' },
     { label: '游戏模式', type: 'checkbox', checked: mode.enabled,
-      click: () => setGameMode({ ...getGameMode(), enabled: !getGameMode().enabled }) },
+      click: toggleGameMode },
     { label: '桌面歌词', type: 'checkbox', checked: playback.desktopLyrics,
       click: () => triggerMiniPlayerControl('desktop-lyrics') },
     { label: '显示主窗口', click: showPlayer },
     { type: 'separator' },
     { label: '退出', click: () => app.quit() }
   ])
-  tray.setContextMenu(menu)
+  tray.setContextMenu(rightClickOpensPlayer() ? null : menu)
+}
+
+function handleClick(): void {
+  if (!tray || tray.isDestroyed()) return
+  // 开启小播放器后左键直接回主窗口；未开启时 macOS 单击由原生菜单处理。
+  if (rightClickOpensPlayer() || process.platform !== 'darwin') showPlayerFromTray()
+}
+
+function handleRightClick(): void {
+  if (!tray || tray.isDestroyed()) return
+  if (rightClickOpensPlayer()) toggleTrayPlayer(tray.getBounds())
 }
 
 /** 只在曲目、播放状态或控制设置变化时更新，不订阅高频进度。 */
@@ -59,12 +119,24 @@ export function updateTrayPlayback(value: TrayPlaybackState): OkResult {
     artist: typeof value?.artist === 'string' ? value.artist.slice(0, 160) : '',
     playing: !!value?.playing, hasTrack: !!value?.hasTrack, canSkip: !!value?.canSkip,
     volume: Number.isFinite(value?.volume) ? Math.max(0, Math.min(1, value.volume)) : 1,
-    desktopLyrics: !!value?.desktopLyrics
+    desktopLyrics: !!value?.desktopLyrics,
+    trayPlayer: !!value?.trayPlayer,
+    coverUrl: typeof value?.coverUrl === 'string' && /^(https?:|data:image\/)/.test(value.coverUrl) ? value.coverUrl.slice(0, 4096) : '',
+    accent: typeof value?.accent === 'string' && /^#[0-9a-f]{3,8}$/i.test(value.accent) ? value.accent : '',
+    position: Number.isFinite(value?.position) ? Math.max(0, Number(value.position)) : 0,
+    positionAt: Number.isFinite(value?.positionAt) ? Number(value.positionAt) : 0,
+    duration: Number.isFinite(value?.duration) ? Math.max(0, Number(value.duration)) : 0,
+    likeable: !!value?.likeable,
+    liked: !!value?.liked
   }
-  if (Object.keys(next).every(key => next[key as keyof TrayPlaybackState] === playback[key as keyof TrayPlaybackState])) return { ok: true }
+  const keys = Object.keys(next) as (keyof TrayPlaybackState)[]
+  if (keys.every(key => next[key] === playback[key])) return { ok: true }
+  const menuChanged = MENU_KEYS.some(key => next[key] !== playback[key])
   playback = next
   if (next.volume > 0) previousVolume = next.volume
-  refreshMenu()
+  if (!next.trayPlayer) hideTrayPlayer()
+  pushTrayPlayerState()
+  if (menuChanged) refreshMenu()
   return { ok: true }
 }
 
@@ -83,13 +155,15 @@ export function createTray(): void {
   if (tray && !tray.isDestroyed()) return
   tray = new Tray(trayImage())
   refreshMenu()
-  stopGameModeSync = onGameModeChange(refreshMenu)
-  // macOS 单击用于打开菜单，避免操作播放菜单时唤醒主窗口。
-  if (process.platform !== 'darwin') tray.on('click', showPlayer)
-  tray.on('double-click', showPlayer)
+  stopGameModeSync = onGameModeChange(onGameModeChanged)
+  tray.on('click', handleClick)
+  tray.on('right-click', handleRightClick)
+  tray.on('double-click', showPlayerFromTray)
 }
 
 export function destroyTray(): void {
+  destroyTrayPlayer()
+  menu = null
   stopGameModeSync?.()
   stopGameModeSync = undefined
   if (tray && !tray.isDestroyed()) tray.destroy()

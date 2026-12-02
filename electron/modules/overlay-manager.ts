@@ -55,7 +55,7 @@ let miniPlayerWidth = MINI_PLAYER_DEFAULT_WIDTH
 let miniPlayerPopoverOpen = false
 
 /** 悬浮窗同样挂着 preload 桥,导航离开入口页就等于把桥交给外部页面:与主窗口用同一套防护。 */
-function hardenOverlayWindow(win: BrowserWindow): void {
+export function hardenOverlayWindow(win: BrowserWindow): void {
   win.webContents.setWindowOpenHandler(({ url }) => {
     openExternalSafely(url)
     return { action: 'deny' }

@@ -98,6 +98,23 @@ export interface TrayPlaybackState {
   canSkip: boolean
   volume: number
   desktopLyrics: boolean
+  /** 右键点击托盘弹出小播放器、左键打开主窗口；关闭时沿用原生菜单。 */
+  trayPlayer?: boolean
+  /** 以下字段只供托盘小播放器展示，变化时不重建原生菜单。 */
+  coverUrl?: string
+  /** 封面主色 hex。 */
+  accent?: string
+  /** 进度快照（秒），播放中由弹窗按 positionAt 自行推算。 */
+  position?: number
+  /** 快照时刻（Date.now()）。 */
+  positionAt?: number
+  /** 总时长（秒）。 */
+  duration?: number
+  /** 当前曲目可红心（音源支持且已登录）。 */
+  likeable?: boolean
+  liked?: boolean
+  /** 游戏模式状态，由主进程补充给小播放器，渲染层无需上报。 */
+  gameMode?: boolean
 }
 
 /** 登录窗口返回的 cookie 头（由渲染层转发给 server 的 /api/login/cookie）。 */
@@ -359,10 +376,16 @@ export interface OverlayChannels {
   'overlay:miniplayer-close': { req: void; res: OkResult }
   'overlay:miniplayer-focus-main': { req: void; res: OkResult }
   'overlay:miniplayer-add-to-playlist': { req: Track; res: OkResult }
+  'overlay:tray-player-control': { req: { action: string; value?: number }; res: OkResult }
+  'overlay:tray-player-open-main': { req: void; res: OkResult }
+  'overlay:tray-player-hide': { req: void; res: OkResult }
 }
 
 export interface OverlayEvents {
   'overlay:lyrics-state': LyricsPayload
   'overlay:wallpaper-state': WallpaperPayload
   'overlay:miniplayer-state': MiniPlayerPayload
+  'overlay:tray-player-state': TrayPlaybackState
+  /** 每次弹出时发送，用于重放入场动效。 */
+  'overlay:tray-player-shown': { placement: 'below' | 'above' }
 }

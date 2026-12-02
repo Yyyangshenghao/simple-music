@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
   events: new Map<string, () => void>(),
-  restore: vi.fn(), destroy: vi.fn(), quit: vi.fn(), buildMenu: vi.fn(),
+  restore: vi.fn(), destroy: vi.fn(), quit: vi.fn(), buildMenu: vi.fn((items: unknown[]) => ({ items })),
+  setContextMenu: vi.fn(), popUp: vi.fn(), toggle: vi.fn(), hide: vi.fn(), sendState: vi.fn(),
   control: vi.fn(), mode: { enabled: false },
   modeListener: undefined as (() => void) | undefined,
 }))
@@ -10,7 +11,8 @@ vi.mock('electron', () => ({
   Tray: vi.fn(function () {
     return {
       isDestroyed: () => false, destroy: h.destroy,
-      setToolTip: vi.fn(), setContextMenu: vi.fn(),
+      setToolTip: vi.fn(), setContextMenu: h.setContextMenu, popUpContextMenu: h.popUp,
+      getBounds: () => ({ x: 100, y: 0, width: 22, height: 24 }),
       on: (event: string, callback: () => void) => h.events.set(event, callback),
     }
   }),
@@ -19,6 +21,9 @@ vi.mock('electron', () => ({
   app: { quit: h.quit },
 }))
 vi.mock('./overlay-manager', () => ({ returnFromMiniPlayer: h.restore, triggerMiniPlayerControl: h.control }))
+vi.mock('./tray-player', () => ({
+  toggleTrayPlayer: h.toggle, hideTrayPlayer: h.hide, setTrayPlayerState: h.sendState, destroyTrayPlayer: vi.fn()
+}))
 vi.mock('./game-mode', () => ({
   getGameMode: () => ({ ...h.mode }),
   setGameMode: vi.fn((state: typeof h.mode) => { h.mode = state; h.modeListener?.(); return state }),
@@ -43,12 +48,69 @@ describe('托盘恢复迷你模式', () => {
     expect(h.restore).toHaveBeenCalledOnce()
   })
 
-  it('macOS 单击保留托盘菜单，其他平台单击返回主窗口', () => {
-    if (process.platform === 'darwin') expect(h.events.has('click')).toBe(false)
-    else {
-      h.events.get('click')!()
-      expect(h.restore).toHaveBeenCalledOnce()
-    }
+  it('小播放器关闭时：macOS 单击保留托盘菜单，其他平台单击返回主窗口', () => {
+    h.events.get('click')!()
+    expect(h.toggle).not.toHaveBeenCalled()
+    if (process.platform === 'darwin') expect(h.restore).not.toHaveBeenCalled()
+    else expect(h.restore).toHaveBeenCalledOnce()
+    expect(h.setContextMenu).toHaveBeenLastCalledWith(expect.objectContaining({ items: expect.any(Array) }))
+  })
+
+  it('小播放器开启时：右键在图标旁弹出，左键直接打开主窗口，不挂原生菜单', () => {
+    updateTrayPlayback({ title: '歌曲', artist: '', playing: true, hasTrack: true, canSkip: true, volume: 1, desktopLyrics: false, trayPlayer: true })
+    h.events.get('right-click')!()
+    expect(h.toggle).toHaveBeenCalledWith({ x: 100, y: 0, width: 22, height: 24 })
+    expect(h.restore).not.toHaveBeenCalled()
+    h.events.get('click')!()
+    expect(h.hide).toHaveBeenCalled()
+    expect(h.restore).toHaveBeenCalledOnce()
+    expect(h.toggle).toHaveBeenCalledOnce()
+    expect(h.setContextMenu).toHaveBeenLastCalledWith(null)
+    expect(h.popUp).not.toHaveBeenCalled()
+  })
+
+  it('关闭小播放器后恢复原生菜单，右键不再弹出小播放器', () => {
+    updateTrayPlayback({ title: '歌曲', artist: '', playing: true, hasTrack: true, canSkip: true, volume: 1, desktopLyrics: false, trayPlayer: true })
+    updateTrayPlayback({ title: '歌曲', artist: '', playing: true, hasTrack: true, canSkip: true, volume: 1, desktopLyrics: false, trayPlayer: false })
+    expect(h.setContextMenu).toHaveBeenLastCalledWith(expect.objectContaining({ items: expect.any(Array) }))
+    h.events.get('right-click')!()
+    expect(h.toggle).not.toHaveBeenCalled()
+  })
+
+  it('小播放器的游戏模式与退出：切换后状态带上 gameMode，退出真正退出应用', async () => {
+    const { trayControl } = await import('./tray-manager')
+    trayControl('game-mode')
+    expect(getGameMode().enabled).toBe(true)
+    expect(h.sendState).toHaveBeenLastCalledWith(expect.objectContaining({ gameMode: true }))
+    trayControl('game-mode')
+    expect(h.sendState).toHaveBeenLastCalledWith(expect.objectContaining({ gameMode: false }))
+    trayControl('quit')
+    expect(h.hide).toHaveBeenCalled()
+    expect(h.quit).toHaveBeenCalledOnce()
+    expect(trayControl('rm -rf').ok).toBe(false)
+  })
+
+  it('红心只在当前曲目可红心时转发给播放宿主', async () => {
+    const { trayControl } = await import('./tray-manager')
+    const state = { title: '歌曲', artist: '', playing: true, hasTrack: true, canSkip: true, volume: 1, desktopLyrics: false, trayPlayer: true }
+    updateTrayPlayback({ ...state, likeable: false })
+    expect(trayControl('like').ok).toBe(false)
+    expect(h.control).not.toHaveBeenCalled()
+    updateTrayPlayback({ ...state, likeable: true, liked: true })
+    trayControl('like')
+    expect(h.control).toHaveBeenLastCalledWith('like', undefined)
+    expect(h.sendState).toHaveBeenLastCalledWith(expect.objectContaining({ likeable: true, liked: true }))
+  })
+
+  it('封面与进度只转发小播放器，不重建原生菜单', () => {
+    const state = { title: '歌曲', artist: '', playing: true, hasTrack: true, canSkip: true, volume: 1, desktopLyrics: false, trayPlayer: true }
+    updateTrayPlayback(state)
+    const builds = h.buildMenu.mock.calls.length
+    updateTrayPlayback({ ...state, coverUrl: 'https://p1.example.com/a.jpg', position: 30, positionAt: 1, duration: 200 })
+    expect(h.buildMenu).toHaveBeenCalledTimes(builds)
+    expect(h.sendState).toHaveBeenLastCalledWith(expect.objectContaining({ coverUrl: 'https://p1.example.com/a.jpg', position: 30 }))
+    updateTrayPlayback({ ...state, coverUrl: 'javascript:alert(1)' })
+    expect(h.sendState).toHaveBeenLastCalledWith(expect.objectContaining({ coverUrl: '' }))
   })
 
   it('显示主窗口菜单走同一恢复路径，退出菜单真正退出应用', () => {
