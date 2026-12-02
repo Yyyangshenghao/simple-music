@@ -743,6 +743,20 @@ export function SettingsPage() {
   const settingsCacheRequest = useNavigationStore((s) => s.settingsCacheRequest)
   const settingsKaraokeRequest = useNavigationStore((s) => s.settingsKaraokeRequest)
   const settingsLyricsRequest = useNavigationStore((s) => s.settingsLyricsRequest)
+  // 从顶部进入时首帧只挂首屏的「音乐」分区，其余下一帧再挂，切到设置不在一帧里排版整页；
+  // 要恢复滚动位置或带跳转请求进入时整页一起挂，免得落点跳动。
+  const [restMounted, setRestMounted] = useState(() => {
+    // 没有帧循环（服务端渲染）时无从补挂，整页直出。
+    if (typeof requestAnimationFrame === 'undefined') return true
+    const nav = useNavigationStore.getState()
+    return savedSettingsScrollTop > 0 || !!(nav.settingsLyricsRequest || nav.settingsCacheRequest)
+      || (nav.lastAction === 'pop' && nav.future[0] === 'release-history')
+  })
+  useEffect(() => {
+    if (restMounted) return
+    const frame = requestAnimationFrame(() => setRestMounted(true))
+    return () => cancelAnimationFrame(frame)
+  }, [restMounted])
   /** 刚挂载的这一轮为 true：带着跳转请求进入时直接落位，不从顶部或旧位置滚过去。 */
   const enteringRef = useRef(true)
   const stopFollowRef = useRef<(() => void) | null>(null)
@@ -1385,6 +1399,7 @@ export function SettingsPage() {
                 <KaraokeModelSettings />
               </div>
             </section>
+            {restMounted && <>
             <section id="settings-section-visual" className={styles.settingsSection} aria-labelledby="settings-heading-visual">
               <SectionHeading section={SETTINGS_TABS[1]} />
               <div className={`${styles.settingsGrid} ${styles.visualGrid}`}>
@@ -1694,6 +1709,7 @@ export function SettingsPage() {
                 </section>
               </div>
             </section>
+            </>}
           </div>
         </div>
       </div>
