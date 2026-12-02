@@ -367,9 +367,11 @@ button:disabled {
   color: var(--tp-fg);
 }
 
+/* 选中态与顶栏、分段切换等风格化控件同源，随界面风格（简单/毛玻璃/流体玻璃）切换；未选中保持透明。 */
 .chip[data-active] {
-  background: rgba(255, 255, 255, 0.18);
-  color: var(--tp-fg);
+  background: var(--ctl-active-bg);
+  color: var(--ctl-active-text);
+  box-shadow: var(--ctl-active-ring);
 }
 
 /* ── 音量 ── */
