@@ -96,7 +96,7 @@ describe('Apple Music 同曲歌词', () => {
 
   it.each([{ name: '晴天 (Live)' }, { artist: '其他歌手' }, { duration: 195_000 }])('旧缓存中的不可靠版本也必须重新校验 %j', async extra => {
     vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ schema: TRACK_MATCH_SCHEMA, entries: {
-      'apple:a1->qq': { targetId: 12, targetTrack: song('qq', extra), score: 100, verifiedAt: Date.now(), expiresAt: Date.now() + 10000 },
+      'apple:a1->qq#loose': { targetId: 12, targetTrack: song('qq', extra), score: 100, verifiedAt: Date.now(), expiresAt: Date.now() + 10000 },
     } }) })
     expect((await fetchLyrics(apple, ['qq'])).main).toEqual([])
     expect(h.qq).not.toHaveBeenCalled()

@@ -175,13 +175,13 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
       <div className={styles.searchPanel}>
         <button type="button" className={styles.settingsLink} aria-expanded={showSearch} aria-controls="lyrics-manual-search"
           disabled={busy} onClick={() => setShowSearch(!showSearch)}>手动搜索</button>
-        {activeSearch && !showSearch && <span className={styles.hint}>{activeSearch.name} · {activeSearch.artist}</span>}
+        {activeSearch && !showSearch && <span className={styles.hint}>{[activeSearch.name, activeSearch.artist].filter(Boolean).join(' · ')}</span>}
         {showSearch && <form id="lyrics-manual-search" className={styles.searchForm} aria-label="手动搜索歌词" onSubmit={event => {
           event.preventDefault()
           if (!busy && searchInput) search(searchInput)
         }}>
           <label>歌名<input value={searchName} maxLength={LYRIC_SEARCH_MAX_LENGTH} required disabled={busy} onChange={event => setSearchName(event.target.value)} /></label>
-          <label>歌手<input value={searchArtist} maxLength={LYRIC_SEARCH_MAX_LENGTH} required disabled={busy} onChange={event => setSearchArtist(event.target.value)} /></label>
+          <label>歌手<input value={searchArtist} maxLength={LYRIC_SEARCH_MAX_LENGTH} placeholder="可留空" disabled={busy} onChange={event => setSearchArtist(event.target.value)} /></label>
           <Button type="submit" label={querying && !searchChanged ? '搜索中…' : '搜索歌词'} variant="secondary" size="md" isDisabled={busy || !searchInput || (querying && !searchChanged)} />
           {activeSearch && <button type="button" className={styles.settingsLink} disabled={busy} onClick={() => search(null)}>按原曲查找</button>}
         </form>}
@@ -239,7 +239,7 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
           <h3>预览</h3>
           {selectedCandidate?.status === 'ready' ? <>
             <p className={styles.capabilities}>{candidateDescription(selectedCandidate)}</p>
-            {activeSearch && <p className={styles.matchLabel}>{selectedCandidate.matchedName ?? activeSearch.name} · {selectedCandidate.matchedArtist ?? activeSearch.artist}</p>}
+            {activeSearch && <p className={styles.matchLabel}>{[selectedCandidate.matchedName ?? activeSearch.name, selectedCandidate.matchedArtist ?? activeSearch.artist].filter(Boolean).join(' · ')}</p>}
             <PreviewLines key={selectedCandidate.origin} lines={selectedCandidate.preview} />
             <details className={styles.details}><summary>歌曲与来源详情</summary>
               <p>{selectedCandidate.matchedName || name} · {selectedCandidate.matchedArtist || artist}</p>

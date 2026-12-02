@@ -66,8 +66,9 @@ export function candidateAvailability(track: Track, origin: LyricOrigin, sources
     const availability = providerAvailability(origin, sources, probe, track.source === 'bilibili')
     if (availability.status !== 'idle') return availability
   }
-  const needsMatch = !!search || origin === 'kugou' || (origin === 'amll'
-    ? !appleCatalogId(track) && !matchingSources(sources, probe, track.source === 'bilibili').includes(track.source as 'netease' | 'qq') : origin !== track.source)
+  // 手动搜索由用户预览确认，不要求本曲时长。
+  const needsMatch = !search && (origin === 'kugou' || (origin === 'amll'
+    ? !appleCatalogId(track) && !matchingSources(sources, probe, track.source === 'bilibili').includes(track.source as 'netease' | 'qq') : origin !== track.source))
   if (needsMatch && (!Number.isFinite(track.duration) || !(track.duration! > 0))) {
     return { status: 'unavailable', message: '缺少歌曲时长，无法校验匹配版本' }
   }
@@ -128,7 +129,7 @@ async function queryLyricsSourceImpl(
   if (search) {
     track = {
       ...playing, lyricSearchVersionTitle: playing.name,
-      name: search.name, artist: search.artist, artists: [{ id: null, name: search.artist }],
+      name: search.name, artist: search.artist, artists: search.artist ? [{ id: null, name: search.artist }] : [],
       ...(playing.source === 'bilibili' ? { bilibiliLyricVersionTitle: String(playing.videoTitle ?? playing.name) } : {}),
       ...(playing.source === 'local' ? { localTagged: true } : {}),
     }

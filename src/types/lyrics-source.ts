@@ -42,7 +42,8 @@ export function normalizeLyricSearch(value: unknown): LyricSearchInput | undefin
   if (typeof name !== 'string' || typeof artist !== 'string') return undefined
   const title = name.trim()
   const singer = artist.trim()
-  if (!title || !singer || title.length > LYRIC_SEARCH_MAX_LENGTH || singer.length > LYRIC_SEARCH_MAX_LENGTH) return undefined
+  // 歌手可留空：只按歌名搜索，结果按时长排序。
+  if (!title || title.length > LYRIC_SEARCH_MAX_LENGTH || singer.length > LYRIC_SEARCH_MAX_LENGTH) return undefined
   return { name: title, artist: singer }
 }
 

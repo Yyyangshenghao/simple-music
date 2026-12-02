@@ -73,20 +73,25 @@ describe('来源锁定', () => {
     expect(track).toMatchObject({ id: 'old-id', name: '错误歌名', artist: '错误歌手' })
   })
 
-  it('手动查询 B 站时使用输入身份，并继续校验时长', async () => {
+  it('手动查询 B 站时使用输入身份，时长差 20 秒也交给用户预览确认', async () => {
     const track = song('bilibili', { name: '难以识别的视频', videoTitle: '难以识别的视频', duration: 200_000 })
     const options = { search: { name: '晴天', artist: '周杰伦' } }
-    expect(await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, options)).toMatchObject({ status: 'mismatch' })
+    expect(await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, options)).toMatchObject({ status: 'ready', match: { name: '晴天' } })
     expect(h.netease).toHaveBeenCalledWith('晴天 周杰伦')
-    expect(vi.mocked(api.get).mock.calls.some(([path]) => path === '/api/lyric')).toBe(false)
   })
 
-  it('用户输入无版本标注的歌名时仍保留原录音的现场标记', async () => {
+  it('手动搜索以用户输入的歌名为准，不再套用正在播放曲目的现场标记', async () => {
     const track = song('qq', { name: '晴天（现场）' })
     const search = { name: '晴天', artist: '周杰伦' }
-    expect(await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, { search })).toMatchObject({ status: 'mismatch' })
+    expect(await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, { search })).toMatchObject({ status: 'ready' })
     expect(h.netease).toHaveBeenCalledWith('晴天 周杰伦')
-    expect(api.get).not.toHaveBeenCalled()
+  })
+
+  it('手动搜索可以不填歌手，只按歌名搜', async () => {
+    const track = song('qq', { name: '未知曲目', artist: '未知' })
+    const search = { name: '晴天', artist: '' }
+    expect(await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, { search })).toMatchObject({ status: 'ready', match: { name: '晴天' } })
+    expect(h.netease).toHaveBeenCalledWith('晴天')
   })
 
   it('手动查询酷狗自己的歌曲也按输入关键词搜索', async () => {
