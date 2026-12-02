@@ -1,6 +1,6 @@
 # 悬浮窗(`overlays/`)
 
-三个独立 BrowserWindow 渲染入口,由 electron.vite.config.ts 的 renderer.input 注册多页构建,复用 `src/` 的组件与 store,通过 `electron/preload/overlay.ts` 暴露的 `window.desktopOverlay` 与主进程通信。窗口生命周期与定位由 `electron/modules/overlay-manager.ts` 管理(含显示器变化时重定位)。
+四个独立 BrowserWindow 渲染入口(另有托盘小播放器),由 electron.vite.config.ts 的 renderer.input 注册多页构建,复用 `src/` 的组件与 store,通过 `electron/preload/overlay.ts` 暴露的 `window.desktopOverlay` 与主进程通信。窗口生命周期与定位由 `electron/modules/overlay-manager.ts` 管理(含显示器变化时重定位)。
 
 ## desktop-lyrics(桌面歌词)
 
@@ -42,6 +42,15 @@
 - 共享常量在 `src/lib/mini-player-config.ts`,单独成文件是为了让 overlay 入口不把 zustand store 链打进包里。
 - 性能:主窗口隐藏时卸载可视层,迷你窗口保留 Chromium 后台节流；首次加载发送完整快照,后续仅转发值有变化的字段。进度展示时最高 1Hz、无补间动画,关闭时停止周期推送；紧凑宽度或歌词关闭时不因换行触发重渲染和 IPC 更新,退出后销毁独立窗口；系统关闭迷你条也会退出迷你模式并恢复主窗口，应用退出和退托盘保持各自行为。音量弹层展开后关闭重开仍保持底边；页面重载每次重放完整快照，包括曲目、外观和返回快捷键。
 - 内存:迷你条新增独立渲染进程,主窗口仍承担音频播放,不是以小进程替换大进程。进程 RSS 含共享映射,不能把 RSS 求和当作应用独占物理内存；macOS 验收同时关注私有内存、回收后的 JS/Blink 堆和长期增量。
+
+## notch(刘海播放器)
+
+`overlays/notch/` + `notch.html`,主进程 `electron/modules/notch-window.ts`,刘海尺寸读取 `macos-notch.ts`。
+
+- 开关是 `notchEnabled`(播放栏右侧按钮 + 设置页),随托盘状态 `TrayPlaybackState.notch` 推到主进程；曲目、进度、封面、红心与托盘小播放器共用 `tray-sync.ts` 的同一份状态，控制复用 `trayControl`。游戏模式下销毁窗口。
+- 布局：主屏有刘海(arm64 经 koffi 读 `NSScreen.safeAreaInsets`/`auxiliaryTopLeftArea`)时贴屏幕物理顶边、盖住菜单栏；否则在工作区顶部正中显示浮岛(Windows 同)。窗口按展开态一次定尺寸(`src/lib/notch-layout.ts`),收起/切歌提示/展开只在页面内做弹簧变形，不改窗口尺寸。
+- 鼠标：窗口平时整窗穿透；渲染层按目标形状上报热区，主进程 50ms 轮询光标，进入热区才关闭穿透并发 `overlay:notch-hover`。
+- 频谱：播放运行时 `notch-sync.ts` 仅在开启、播放中且非游戏模式时以 20fps 推 5 段能量(`notch:spectrum` 单向 send);Apple Music 等拿不到分析器数据时推一次空数组，刘海改用 CSS 模拟律动。
 
 ## 修改注意
 

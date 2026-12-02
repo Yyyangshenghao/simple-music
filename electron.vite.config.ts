@@ -63,7 +63,8 @@ export default defineConfig({
           'desktop-lyrics': resolve('overlays/desktop-lyrics/desktop-lyrics.html'),
           wallpaper: resolve('overlays/wallpaper/wallpaper.html'),
           'mini-player': resolve('overlays/mini-player/mini-player.html'),
-          'tray-player': resolve('overlays/tray-player/tray-player.html')
+          'tray-player': resolve('overlays/tray-player/tray-player.html'),
+          notch: resolve('overlays/notch/notch.html')
         }
       }
     }

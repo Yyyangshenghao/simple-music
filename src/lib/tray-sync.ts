@@ -36,7 +36,7 @@ export function initTraySync(): () => void {
       playing,
       canSkip: usePlaylistStore.getState().queue.length > 0,
       volume: player.volume, desktopLyrics: useVisualStore.getState().fx.desktopLyrics,
-      trayPlayer: settings.trayPlayerEnabled, surfaceStyle: settings.surfaceStyle,
+      trayPlayer: settings.trayPlayerEnabled, notch: settings.notchEnabled, surfaceStyle: settings.surfaceStyle,
       likeable, liked: !!track && !!likes.likedByKey[likeKeyOf(track)],
       coverUrl: cover ? sizedImage(cover, 240) : '',
       accent: useAmbientStore.getState().palette[0] ?? '',
@@ -63,7 +63,7 @@ export function initTraySync(): () => void {
     if (state.fx.desktopLyrics !== previous.fx.desktopLyrics) push()
   })
   const stopSettings = useSettingsStore.subscribe((state, previous) => {
-    if (state.trayPlayerEnabled !== previous.trayPlayerEnabled || state.neteaseLoggedIn !== previous.neteaseLoggedIn
+    if (state.trayPlayerEnabled !== previous.trayPlayerEnabled || state.notchEnabled !== previous.notchEnabled || state.neteaseLoggedIn !== previous.neteaseLoggedIn
       || state.surfaceStyle !== previous.surfaceStyle) push()
   })
   const stopLikes = useLikesStore.subscribe((state, previous) => {

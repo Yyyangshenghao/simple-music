@@ -229,6 +229,28 @@ function MiniPlayerButton() {
   )
 }
 
+/** 刘海播放器开关：带刘海的 Mac 贴合刘海，其余屏幕显示顶部浮岛。 */
+function NotchButton() {
+  const enabled = useSettingsStore((s) => s.notchEnabled)
+  return (
+    <motion.button
+      type="button"
+      className={`${styles.btn} ${styles.miniPlayerBtn} no-drag`}
+      data-active={enabled}
+      onClick={() => useSettingsStore.getState().setNotchEnabled(!enabled)}
+      aria-label={enabled ? '关闭刘海播放器' : '开启刘海播放器'}
+      aria-pressed={enabled}
+      whileTap={tapScale}
+      transition={springSnappy}
+    >
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2.5" />
+        <path d="M8.5 5v1.2a1.8 1.8 0 0 0 1.8 1.8h3.4a1.8 1.8 0 0 0 1.8-1.8V5" fill="currentColor" />
+      </svg>
+    </motion.button>
+  )
+}
+
 const MODE_CYCLE: Record<PlayMode, PlayMode> = { order: 'shuffle', shuffle: 'one', one: 'order' }
 const MODE_LABEL: Record<PlayMode, string> = { order: '列表循环', shuffle: '随机播放', one: '单曲循环' }
 
@@ -551,6 +573,7 @@ export function PlayerBar({ onOpenLyrics, onArtistNavigate, hidden, lyricsOpen, 
         <div className={styles.tools}>
           <DesktopLyricsButton />
           <MiniPlayerButton />
+          <NotchButton />
           <QueuePanel align={embedded ? 'start' : 'end'} />
           <MoreMenu />
         </div>

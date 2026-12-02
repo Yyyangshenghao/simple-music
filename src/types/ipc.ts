@@ -117,6 +117,16 @@ export interface TrayPlaybackState {
   surfaceStyle?: 'plain' | 'frosted' | 'liquid'
   /** 游戏模式状态，由主进程补充给小播放器，渲染层无需上报。 */
   gameMode?: boolean
+  /** 刘海播放器开关；开启且不在游戏模式时主进程显示刘海窗口。 */
+  notch?: boolean
+}
+
+/** 刘海窗口布局：notch 贴合实体刘海，island 为无刘海屏幕顶部的浮岛。 */
+export interface NotchLayout {
+  mode: 'notch' | 'island'
+  /** 刘海模式为实体刘海尺寸；浮岛模式为收起态胶囊尺寸（DIP）。 */
+  notchWidth: number
+  notchHeight: number
 }
 
 /** 登录窗口返回的 cookie 头（由渲染层转发给 server 的 /api/login/cookie）。 */
@@ -291,6 +301,8 @@ export interface IpcChannels {
   'game-mode:get-state': { req: void; res: GameModeState }
   'game-mode:set-state': { req: GameModeState; res: GameModeState }
   'tray:update-playback': { req: TrayPlaybackState; res: OkResult }
+  /** 单向 send：播放运行时向刘海窗口推送频谱。 */
+  'notch:spectrum': { req: number[]; res: void }
   'window:show': { req: void; res: void }
   'window:minimize': { req: void; res: void }
   'window:toggle-fullscreen': { req: void; res: void }
@@ -381,6 +393,9 @@ export interface OverlayChannels {
   'overlay:tray-player-control': { req: { action: string; value?: number }; res: OkResult }
   'overlay:tray-player-open-main': { req: void; res: OkResult }
   'overlay:tray-player-hide': { req: void; res: OkResult }
+  'overlay:notch-control': { req: { action: string; value?: number }; res: OkResult }
+  'overlay:notch-open-main': { req: void; res: OkResult }
+  'overlay:notch-set-hit-bounds': { req: HotBounds | null; res: OkResult }
 }
 
 export interface OverlayEvents {
@@ -390,4 +405,10 @@ export interface OverlayEvents {
   'overlay:tray-player-state': TrayPlaybackState
   /** 每次弹出时发送，用于重放入场动效。 */
   'overlay:tray-player-shown': { placement: 'below' | 'above' }
+  'overlay:notch-state': TrayPlaybackState
+  'overlay:notch-layout': NotchLayout
+  /** 光标进出刘海热区，由主进程轮询判定。 */
+  'overlay:notch-hover': boolean
+  /** 0–1 的若干段频谱，约 20fps。 */
+  'overlay:notch-spectrum': number[]
 }

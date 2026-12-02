@@ -2,7 +2,8 @@ import { ipcMain } from 'electron'
 import { getGameMode, setGameMode } from '../modules/game-mode'
 import { showPlayerFromTray, trayControl, updateTrayPlayback } from '../modules/tray-manager'
 import { hideTrayPlayer, isTrayPlayerSender } from '../modules/tray-player'
-import type { GameModeState, TrayPlaybackState } from '../../src/types/ipc'
+import { isNotchSender, pushNotchSpectrum, setNotchHitBounds } from '../modules/notch-window'
+import type { GameModeState, HotBounds, TrayPlaybackState } from '../../src/types/ipc'
 
 export function registerGameModeIpc(): void {
   ipcMain.handle('game-mode:get-state', () => getGameMode())
@@ -22,6 +23,21 @@ export function registerGameModeIpc(): void {
   ipcMain.handle('overlay:tray-player-hide', (event) => {
     if (!isTrayPlayerSender(event)) return denied
     hideTrayPlayer()
+    return { ok: true }
+  })
+
+  // 刘海：频谱由播放运行时单向推送；其余通道只认刘海窗口自身。
+  ipcMain.on('notch:spectrum', (_event, bars: unknown) => pushNotchSpectrum(bars))
+  const notchDenied = { ok: false, error: 'INVALID_NOTCH_SENDER' }
+  ipcMain.handle('overlay:notch-control', (event, arg: { action: string; value?: number }) =>
+    isNotchSender(event)
+      ? trayControl(String(arg?.action ?? ''), typeof arg?.value === 'number' && Number.isFinite(arg.value) ? arg.value : undefined)
+      : notchDenied
+  )
+  ipcMain.handle('overlay:notch-open-main', (event) => isNotchSender(event) ? showPlayerFromTray() : notchDenied)
+  ipcMain.handle('overlay:notch-set-hit-bounds', (event, bounds: HotBounds | null) => {
+    if (!isNotchSender(event)) return notchDenied
+    setNotchHitBounds(bounds)
     return { ok: true }
   })
 }

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { returnFromMiniPlayer, triggerMiniPlayerControl } from './overlay-manager'
 import { getGameMode, setGameMode, onGameModeChange } from './game-mode'
 import { destroyTrayPlayer, hideTrayPlayer, setTrayPlayerState, toggleTrayPlayer } from './tray-player'
+import { destroyNotch, syncNotch } from './notch-window'
 import type { OkResult, TrayPlaybackState } from '../../src/types/ipc'
 
 let tray: Tray | null = null
@@ -30,7 +31,10 @@ function toggleGameMode(): void {
 
 /** 小播放器拿到的状态附带游戏模式，供开关按钮显示。 */
 function pushTrayPlayerState(): void {
-  setTrayPlayerState({ ...playback, gameMode: getGameMode().enabled })
+  const next = { ...playback, gameMode: getGameMode().enabled }
+  setTrayPlayerState(next)
+  // 刘海复用同一份曲目状态。
+  syncNotch(next)
 }
 
 function onGameModeChanged(): void {
@@ -124,6 +128,7 @@ export function updateTrayPlayback(value: TrayPlaybackState): OkResult {
     volume: Number.isFinite(value?.volume) ? Math.max(0, Math.min(1, value.volume)) : 1,
     desktopLyrics: !!value?.desktopLyrics,
     trayPlayer: !!value?.trayPlayer,
+    notch: !!value?.notch,
     coverUrl: typeof value?.coverUrl === 'string' && /^(https?:|data:image\/)/.test(value.coverUrl) ? value.coverUrl.slice(0, 4096) : '',
     accent: typeof value?.accent === 'string' && /^#[0-9a-f]{3,8}$/i.test(value.accent) ? value.accent : '',
     position: Number.isFinite(value?.position) ? Math.max(0, Number(value.position)) : 0,
@@ -167,6 +172,7 @@ export function createTray(): void {
 
 export function destroyTray(): void {
   destroyTrayPlayer()
+  destroyNotch()
   menu = null
   stopGameModeSync?.()
   stopGameModeSync = undefined

@@ -1111,6 +1111,8 @@ export function SettingsPage() {
   const setMiniPlayerAppearance = useSettingsStore((s) => s.setMiniPlayerAppearance)
   const trayPlayerEnabled = useSettingsStore((s) => s.trayPlayerEnabled)
   const setTrayPlayerEnabled = useSettingsStore((s) => s.setTrayPlayerEnabled)
+  const notchEnabled = useSettingsStore((s) => s.notchEnabled)
+  const setNotchEnabled = useSettingsStore((s) => s.setNotchEnabled)
 
   const updateInfo = useUpdateStore((s) => s.info)
   const checking = useUpdateStore((s) => s.checking)
@@ -1524,6 +1526,12 @@ export function SettingsPage() {
                       hint="右键点击托盘图标弹出带封面的播放控件，左键直接打开主窗口。关闭后恢复原生托盘菜单。"
                       checked={trayPlayerEnabled}
                       onChange={setTrayPlayerEnabled}
+                    />
+                    <BackgroundSwitchRow
+                      label="刘海播放器"
+                      hint="刘海两侧显示封面与频谱，悬停展开播放控制。没有刘海的屏幕在顶部显示浮岛。"
+                      checked={notchEnabled}
+                      onChange={setNotchEnabled}
                     />
                   </section>
                 </div>
