@@ -263,7 +263,7 @@ export function TrayPlayer() {
             </div>
             <div className={styles.chipGroup}>
             <button type="button" className={styles.chip} data-active={state.notch || undefined}
-              title={state.notch ? '关闭刘海播放器' : '打开刘海播放器'} aria-label="刘海播放器" aria-pressed={!!state.notch}
+              title={state.notch ? '关闭灵动岛' : '打开灵动岛'} aria-label="灵动岛" aria-pressed={!!state.notch}
               onClick={() => control('notch')}><NotchIcon /></button>
             <button type="button" className={styles.chip} data-active={state.gameMode || undefined}
               title={state.gameMode ? '退出游戏模式' : '进入游戏模式：收起主窗口与悬浮窗，音乐继续播放'}

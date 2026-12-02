@@ -229,7 +229,7 @@ function MiniPlayerButton() {
   )
 }
 
-/** 刘海播放器开关：带刘海的 Mac 贴合刘海，其余屏幕显示顶部浮岛。 */
+/** 灵动岛开关：带刘海的 Mac 贴合刘海，其余屏幕在顶部居中显示。 */
 function NotchButton() {
   const enabled = useSettingsStore((s) => s.notchEnabled)
   return (
@@ -238,7 +238,7 @@ function NotchButton() {
       className={`${styles.btn} ${styles.miniPlayerBtn} no-drag`}
       data-active={enabled}
       onClick={() => useSettingsStore.getState().setNotchEnabled(!enabled)}
-      aria-label={enabled ? '关闭刘海播放器' : '开启刘海播放器'}
+      aria-label={enabled ? '关闭灵动岛' : '开启灵动岛'}
       aria-pressed={enabled}
       whileTap={tapScale}
       transition={springSnappy}

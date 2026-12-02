@@ -1537,19 +1537,19 @@ export function SettingsPage() {
                       onChange={setTrayPlayerEnabled}
                     />
                     <BackgroundSwitchRow
-                      label="刘海播放器"
-                      hint="刘海两侧显示封面与频谱，悬停展开播放控制。没有刘海的屏幕在顶部显示浮岛。"
+                      label="灵动岛"
+                      hint="在刘海两侧显示封面、歌词与频谱，悬停展开播放控制。没有刘海的屏幕在顶部居中显示。"
                       checked={notchEnabled}
                       onChange={setNotchEnabled}
                     />
-                    {/* 刘海外观：开关关闭时禁用但保留位置，避免切换时布局跳动。 */}
+                    {/* 灵动岛外观：开关关闭时禁用但保留位置，避免切换时布局跳动。 */}
                     <div data-setting-row className={styles.row}>
-                      <span className={styles.rowLabel}>刘海歌词</span>
-                      <SettingsSegmented label="刘海歌词位置" value={notchAppearance.lyrics} options={NOTCH_LYRICS_POSITIONS}
+                      <span className={styles.rowLabel}>灵动岛歌词</span>
+                      <SettingsSegmented label="灵动岛歌词位置" value={notchAppearance.lyrics} options={NOTCH_LYRICS_POSITIONS}
                         disabled={!notchEnabled} onChange={(lyrics) => setNotchAppearance({ lyrics })} />
                     </div>
                     <SliderRow
-                      label="刘海歌词宽度"
+                      label="灵动岛歌词宽度"
                       min={NOTCH_PANEL.lyricWidthMin}
                       max={NOTCH_PANEL.lyricWidthMax}
                       step={4}
@@ -1561,9 +1561,9 @@ export function SettingsPage() {
                       onChange={(v) => setNotchAppearance({ lyricWidth: v })}
                     />
                     <div data-setting-row className={styles.row}>
-                      <span className={styles.rowLabel}>刘海频谱</span>
+                      <span className={styles.rowLabel}>灵动岛频谱</span>
                       <Switch checked={notchAppearance.spectrum} disabled={!notchEnabled}
-                        onChange={(spectrum) => setNotchAppearance({ spectrum })} aria-label="刘海频谱" />
+                        onChange={(spectrum) => setNotchAppearance({ spectrum })} aria-label="灵动岛频谱" />
                     </div>
                   </section>
                 </div>

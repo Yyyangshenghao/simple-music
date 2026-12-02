@@ -117,7 +117,7 @@ export interface TrayPlaybackState {
   surfaceStyle?: 'plain' | 'frosted' | 'liquid'
   /** 游戏模式状态，由主进程补充给小播放器，渲染层无需上报。 */
   gameMode?: boolean
-  /** 刘海播放器开关；开启时主进程显示刘海窗口（游戏模式同样显示）。 */
+  /** 灵动岛开关；开启时主进程显示刘海窗口（游戏模式同样显示）。 */
   notch?: boolean
   /** 迷你播放条开关，供托盘菜单与小播放器显示勾选状态。 */
   miniPlayer?: boolean
@@ -138,7 +138,7 @@ export interface NotchAppearance {
   spectrum: boolean
 }
 
-/** 刘海歌词：只在当前曲目歌词已就绪时带正文，空串表示没有可显示的歌词。 */
+/** 灵动岛歌词：只在当前曲目歌词已就绪时带正文，空串表示没有可显示的歌词。 */
 export interface NotchLyricsPayload {
   trackKey: string | null
   lineIndex: number

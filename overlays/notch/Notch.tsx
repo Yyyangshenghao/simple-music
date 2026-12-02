@@ -57,7 +57,7 @@ function Cover({ src, size, onClick }: { src: string; size: number; onClick?: ()
   )
 }
 
-/** 刘海播放器：收起时刘海两侧显示封面与频谱，切歌时下方露出歌名，悬停展开成播放面板。 */
+/** 灵动岛：收起时刘海两侧显示封面与频谱，切歌时下方露出歌名，悬停展开成播放面板。 */
 export function Notch() {
   const overlay = window.desktopOverlay
   const [state, setState] = useState<TrayPlaybackState>(EMPTY)

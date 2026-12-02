@@ -19,7 +19,7 @@ interface LyricsSnapshot {
   offsetSec: number
 }
 
-/** 由当前曲目与歌词状态生成刘海歌词；歌词未落到当前曲目时正文为空。 */
+/** 由当前曲目与歌词状态生成灵动岛歌词；歌词未落到当前曲目时正文为空。 */
 export function notchLyricsPayload(
   currentKey: string | null,
   lyrics: LyricsSnapshot,

@@ -209,7 +209,7 @@ interface PersistedSettings {
   miniPlayerAppearance: MiniPlayerAppearance
   /** 右键点击托盘弹出带封面的小播放器（左键打开主窗口）；关闭时沿用原生托盘菜单。 */
   trayPlayerEnabled: boolean
-  /** 刘海播放器：带刘海的 Mac 贴合刘海，其余屏幕在顶部显示浮岛。 */
+  /** 灵动岛：带刘海的 Mac 贴合刘海，其余屏幕在顶部显示浮岛。 */
   notchEnabled: boolean
   /** 刘海外观：歌词位置/宽度、频谱。 */
   notchAppearance: NotchAppearance

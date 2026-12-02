@@ -7,7 +7,7 @@ import styles from './notch.module.css'
 const STALE_MS = 400
 
 /**
- * 刘海频谱：自己订阅频谱推送并逐帧驱动，不经 React 状态，避免每帧重渲染整个刘海。
+ * 灵动岛频谱：自己订阅频谱推送并逐帧驱动，不经 React 状态，避免每帧重渲染整个刘海。
  * 条从中线向上下对称伸缩，越响越亮；播放中才跑 rAF，暂停后回落到静止再停。
  */
 export function NotchSpectrum({ playing }: { playing: boolean }) {

@@ -105,7 +105,7 @@ function refreshMenu(): void {
       click: () => triggerMiniPlayerControl('desktop-lyrics') },
     { label: '迷你播放条', type: 'checkbox', checked: !!playback.miniPlayer,
       click: () => triggerMiniPlayerControl('mini-player') },
-    { label: '刘海播放器', type: 'checkbox', checked: !!playback.notch,
+    { label: '灵动岛', type: 'checkbox', checked: !!playback.notch,
       click: () => triggerMiniPlayerControl('notch') },
     { label: '显示主窗口', click: showPlayer },
     { type: 'separator' },

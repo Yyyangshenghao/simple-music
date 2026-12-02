@@ -43,13 +43,13 @@
 - 性能:主窗口隐藏时卸载可视层,迷你窗口保留 Chromium 后台节流；首次加载发送完整快照,后续仅转发值有变化的字段。进度展示时最高 1Hz、无补间动画,关闭时停止周期推送；紧凑宽度或歌词关闭时不因换行触发重渲染和 IPC 更新,退出后销毁独立窗口；系统关闭迷你条也会退出迷你模式并恢复主窗口，应用退出和退托盘保持各自行为。音量弹层展开后关闭重开仍保持底边；页面重载每次重放完整快照，包括曲目、外观和返回快捷键。
 - 内存:迷你条新增独立渲染进程,主窗口仍承担音频播放,不是以小进程替换大进程。进程 RSS 含共享映射,不能把 RSS 求和当作应用独占物理内存；macOS 验收同时关注私有内存、回收后的 JS/Blink 堆和长期增量。
 
-## notch(刘海播放器)
+## notch(灵动岛)
 
 `overlays/notch/` + `notch.html`,主进程 `electron/modules/notch-window.ts`,刘海尺寸读取 `macos-notch.ts`。
 
 - 开关是 `notchEnabled`(播放栏右侧按钮 + 设置页),随托盘状态 `TrayPlaybackState.notch` 推到主进程；曲目、进度、封面、红心与托盘小播放器共用 `tray-sync.ts` 的同一份状态，控制复用 `trayControl`。游戏模式下照常显示；托盘菜单与托盘小播放器都有桌面歌词、迷你条、刘海三个开关。
 - 布局：主屏有刘海(arm64 经 koffi 读 `NSScreen.safeAreaInsets`/`auxiliaryTopLeftArea`)时贴屏幕物理顶边、盖住菜单栏；否则在工作区顶部正中显示浮岛(Windows 同)。窗口按展开态一次定尺寸(`src/lib/notch-layout.ts`),收起/切歌提示/展开只在页面内做弹簧变形，不改窗口尺寸。
-- 外观设置 `notchAppearance`(设置页刘海播放器下方):收起态歌词位置 右侧/左侧/不显示(不显示只影响收起态，展开面板仍显示两句)、歌词区宽度 80–280px、频谱条开关(关闭后运行时不再采样推送)。macOS 新版菜单栏状态图标不是独立窗口，`CGWindowListCopyWindowInfo` 读不到各图标坐标，无法自动避让，所以交给用户选位置和宽度。设置随托盘状态拍平成 `notchLyrics/notchLyricWidth/notchSpectrum` 推给刘海，`setNotchAppearance` 已列入宿主动作白名单。
+- 外观设置 `notchAppearance`(设置页灵动岛下方):收起态歌词位置 右侧/左侧/不显示(不显示只影响收起态，展开面板仍显示两句)、歌词区宽度 80–280px、频谱条开关(关闭后运行时不再采样推送)。macOS 新版菜单栏状态图标不是独立窗口，`CGWindowListCopyWindowInfo` 读不到各图标坐标，无法自动避让，所以交给用户选位置和宽度。设置随托盘状态拍平成 `notchLyrics/notchLyricWidth/notchSpectrum` 推给刘海，`setNotchAppearance` 已列入宿主动作白名单。
 - 窗口须设 `enableLargerThanScreen`,否则 macOS 会把它挤到菜单栏下方。
 - 鼠标：窗口平时整窗穿透；渲染层按目标形状上报热区，主进程 50ms 轮询光标，进入热区才关闭穿透并发 `overlay:notch-hover`。
 - 频谱：播放运行时 `notch-sync.ts` 仅在开启且播放中时以约 30fps 推 6 段能量(`notch:spectrum` 单向 send);刘海侧 `NotchSpectrum` 自己订阅并用 rAF 逐帧驱动(不经 React 状态),运动由 `notch-spectrum-motion.ts` 计算：每段按近期谷底→峰值区间归一化并用扩张曲线拉开对比，快起慢落，条从中线对称伸缩、越响越亮。Apple Music 等拿不到分析器数据时推一次空数组，刘海改用程序化节拍脉冲模拟。
