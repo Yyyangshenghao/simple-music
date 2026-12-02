@@ -97,6 +97,8 @@ function createWindow(): BrowserWindow {
     fullscreenable: false,
     focusable: false,
     skipTaskbar: true,
+    // macOS 默认会把窗口挤到菜单栏下方；无框窗口开启后按给定位置摆放，才能贴住屏幕顶边的刘海。
+    enableLargerThanScreen: true,
     title: 'Simple Music Notch',
     // 不激活应用的面板，点击刘海控件不会把主窗口带到前台。
     ...(process.platform === 'darwin' ? { type: 'panel' as const, acceptFirstMouse: true } : {}),
