@@ -14,7 +14,7 @@ let playback: TrayPlaybackState = {
 }
 let previousVolume = 1
 /** 只有这些字段影响原生菜单；封面、进度等只转发给小播放器。 */
-const MENU_KEYS = ['title', 'artist', 'playing', 'hasTrack', 'canSkip', 'volume', 'desktopLyrics', 'trayPlayer'] as const
+const MENU_KEYS = ['title', 'artist', 'playing', 'hasTrack', 'canSkip', 'volume', 'desktopLyrics', 'trayPlayer', 'miniPlayer', 'notch'] as const
 
 function showPlayer(): void {
   const mode = getGameMode()
@@ -44,7 +44,8 @@ function onGameModeChanged(): void {
 
 /** 托盘菜单与小播放器共用：没有曲目时不发播放命令（macOS 顶层菜单项无法禁用）。 */
 export function trayControl(action: string, value?: number): OkResult {
-  if (action === 'desktop-lyrics') return triggerMiniPlayerControl(action)
+  // 悬浮窗开关交给播放运行时落设置；游戏模式下同样可用，主窗口已释放时托盘是唯一入口。
+  if (action === 'desktop-lyrics' || action === 'mini-player' || action === 'notch') return triggerMiniPlayerControl(action)
   if (action === 'game-mode') {
     toggleGameMode()
     return { ok: true }
@@ -101,6 +102,10 @@ function refreshMenu(): void {
       click: toggleGameMode },
     { label: '桌面歌词', type: 'checkbox', checked: playback.desktopLyrics,
       click: () => triggerMiniPlayerControl('desktop-lyrics') },
+    { label: '迷你播放条', type: 'checkbox', checked: !!playback.miniPlayer,
+      click: () => triggerMiniPlayerControl('mini-player') },
+    { label: '刘海播放器', type: 'checkbox', checked: !!playback.notch,
+      click: () => triggerMiniPlayerControl('notch') },
     { label: '显示主窗口', click: showPlayer },
     { type: 'separator' },
     { label: '退出', click: () => app.quit() }
@@ -129,6 +134,7 @@ export function updateTrayPlayback(value: TrayPlaybackState): OkResult {
     desktopLyrics: !!value?.desktopLyrics,
     trayPlayer: !!value?.trayPlayer,
     notch: !!value?.notch,
+    miniPlayer: !!value?.miniPlayer,
     coverUrl: typeof value?.coverUrl === 'string' && /^(https?:|data:image\/)/.test(value.coverUrl) ? value.coverUrl.slice(0, 4096) : '',
     accent: typeof value?.accent === 'string' && /^#[0-9a-f]{3,8}$/i.test(value.accent) ? value.accent : '',
     position: Number.isFinite(value?.position) ? Math.max(0, Number(value.position)) : 0,

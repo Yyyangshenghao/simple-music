@@ -8,6 +8,7 @@ import { lyricServiceSources } from './lyric-service'
 import { useSettingsStore } from '../stores/settings'
 import { useGameModeStore } from '../stores/game-mode'
 import { useVisualStore } from '../stores/visual'
+import { overlaysNeedLyrics } from './game-mode-overlays'
 import { PROVIDER_IDS, isProviderId, type ProviderId } from '../providers/types'
 import { providerAccountSession } from './provider-account-session'
 import { fetchLyrics, emptyLyrics, isInstrumentalTrack, upgradeLyrics, type LyricsResult } from './lyrics-fetch'
@@ -112,7 +113,7 @@ export function initLyricsLoader(): () => void {
   // 只缓存本曲的来源结果，最多原平台、Apple、网易、QQ、AMLL、酷狗六份；切歌或账号/参与状态变化即清空。
   const results = new Map<LyricOrigin, LyricsSourceQueryResult>()
 
-  const lyricsEnabled = () => !useGameModeStore.getState().enabled || useVisualStore.getState().fx.desktopLyrics
+  const lyricsEnabled = () => !useGameModeStore.getState().enabled || overlaysNeedLyrics()
   const currentTrack = () => usePlayerStore.getState().currentTrack
   const sameAccounts = (accounts: typeof activeAccounts) => accounts.every(({ source, version }) => version === providerAccountSession(source))
   const captureAccounts = (origin?: LyricOrigin | 'auto') => PROVIDER_IDS.filter(source => currentTrack()?.source !== 'bilibili' || (origin === 'apple' && source === 'apple')).map(source => ({ source, version: providerAccountSession(source) }))
@@ -525,6 +526,7 @@ export function initLyricsLoader(): () => void {
   const syncEnabled = () => { const enabled = lyricsEnabled(); if (enabled !== wasEnabled) { wasEnabled = enabled; sync() } }
   const stopGame = useGameModeStore.subscribe(syncEnabled)
   const stopVisual = useVisualStore.subscribe((state, previous) => { if (state.fx.desktopLyrics !== previous.fx.desktopLyrics) syncEnabled() })
+  const stopOverlaySettings = useSettingsStore.subscribe((state, previous) => { if (state.miniPlayerEnabled !== previous.miniPlayerEnabled) syncEnabled() })
   sync()
   stopLyricsLoader = () => {
     if (disposed) return
@@ -542,6 +544,7 @@ export function initLyricsLoader(): () => void {
     stopSettings()
     stopGame()
     stopVisual()
+    stopOverlaySettings()
     stopLyricsLoader = undefined
   }
   return stopLyricsLoader

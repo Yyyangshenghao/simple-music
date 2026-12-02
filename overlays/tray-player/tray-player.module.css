@@ -285,7 +285,7 @@ button:disabled {
 /* ── 走带控制 ── */
 .transport {
   display: grid;
-  grid-template-columns: 30px 1fr 30px;
+  grid-template-columns: 62px 1fr 62px;
   align-items: center;
   margin-top: 4px;
 }
@@ -294,7 +294,12 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 12px;
+}
+
+.chipGroup {
+  display: flex;
+  gap: 2px;
 }
 
 /* 切歌键沿用播放栏 PlayerControl：透明底，弱色，悬停提亮并放大图标。 */

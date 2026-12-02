@@ -3,8 +3,10 @@ import { usePlayerStore } from '../stores/player'
 import { useLyricsStore } from '../stores/lyrics'
 import { useGameModeStore } from '../stores/game-mode'
 import { useVisualStore } from '../stores/visual'
+import { useSettingsStore } from '../stores/settings'
+import { overlaysNeedLyrics } from './game-mode-overlays'
 
-function startClock(lowPower: boolean): () => void {
+function startClock(): () => void {
   let disposed = false
   let timer: ReturnType<typeof setInterval> | undefined
   const tick = () => {
@@ -17,7 +19,7 @@ function startClock(lowPower: boolean): () => void {
   const syncTimer = () => {
     const state = usePlayerStore.getState()
     const continuous = state.playbackTransport === 'musickit' && state.status === 'playing'
-    if (continuous && timer === undefined) timer = setInterval(tick, lowPower ? 250 : 50)
+    if (continuous && timer === undefined) timer = setInterval(tick, 50)
     else if (!continuous && timer !== undefined) {
       clearInterval(timer)
       timer = undefined
@@ -43,24 +45,27 @@ function startClock(lowPower: boolean): () => void {
 
 let stopLyricsClock: (() => void) | undefined
 
-/** 歌词时钟随宿主存活；游戏纯播放不订阅位置，桌面歌词仅保留低频时钟。 */
+/** 歌词时钟随宿主存活；游戏模式纯播放不订阅位置，开着桌面歌词或迷你条时照常走时。 */
 export function initLyricsClock(): () => void {
   if (stopLyricsClock) return stopLyricsClock
-  let mode: 'off' | 'normal' | 'low' | undefined
+  let mode: 'off' | 'normal' | undefined
   let stopClock: (() => void) | undefined
   const sync = () => {
     const game = useGameModeStore.getState().enabled
-    const next = game ? useVisualStore.getState().fx.desktopLyrics ? 'low' : 'off' : 'normal'
+    const next = game && !overlaysNeedLyrics() ? 'off' : 'normal'
     if (mode === next) return
     stopClock?.()
     mode = next
-    stopClock = next === 'off' ? undefined : startClock(next === 'low')
+    stopClock = next === 'off' ? undefined : startClock()
   }
   const stopGame = useGameModeStore.subscribe((state, previous) => {
     if (state.enabled !== previous.enabled) sync()
   })
   const stopVisual = useVisualStore.subscribe((state, previous) => {
     if (state.fx.desktopLyrics !== previous.fx.desktopLyrics) sync()
+  })
+  const stopSettings = useSettingsStore.subscribe((state, previous) => {
+    if (state.miniPlayerEnabled !== previous.miniPlayerEnabled) sync()
   })
   sync()
   let stopped = false
@@ -69,6 +74,7 @@ export function initLyricsClock(): () => void {
     stopped = true
     stopGame()
     stopVisual()
+    stopSettings()
     stopClock?.()
     stopLyricsClock = undefined
   }

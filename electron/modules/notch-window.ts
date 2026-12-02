@@ -155,11 +155,10 @@ export function destroyNotch(): void {
   if (target && !target.isDestroyed()) target.destroy()
 }
 
-/** 托盘状态推送时一并同步：开关开启且不在游戏模式时显示刘海。 */
+/** 托盘状态推送时一并同步：开关开启即显示刘海（游戏模式同样显示）。 */
 export function syncNotch(next: TrayPlaybackState): void {
   state = next
-  const wanted = !!next.notch && !next.gameMode
-  if (!wanted) {
+  if (!next.notch) {
     destroyNotch()
     return
   }

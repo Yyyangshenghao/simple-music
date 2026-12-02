@@ -11,7 +11,6 @@ import { initDesktopPlaybackControls } from './desktop-playback-controls'
 import { initGlobalShortcuts } from './global-shortcuts'
 import { initGameModeSync } from './game-mode-sync'
 import { initMiniPlayerSync } from './mini-player-sync'
-import { useGameModeStore } from '../stores/game-mode'
 import { initLyricsClock } from './lyrics-clock'
 import { initLyricsLoader } from './lyrics-loader'
 import { loadLyricsSourcePreferences } from '../stores/lyrics-source'
@@ -52,9 +51,9 @@ export function startPlaybackRuntime(): () => void {
   const stopShortcuts = initGlobalShortcuts()
   const stopMiniPlayer = initMiniPlayerSync()
   const stopGameMode = initGameModeSync(() => {
-    // 开窗 IPC 会退出游戏模式；只有初值先完成且期间没有模式广播时恢复一次。
+    // 初值先完成且期间没有模式广播时恢复一次；游戏模式下迷你条同样可开。
     const { miniPlayerEnabled, miniPlayerWidth } = useSettingsStore.getState()
-    if (miniPlayerEnabled && !useGameModeStore.getState().enabled) void window.desktop?.setMiniPlayerEnabled(true, miniPlayerWidth).catch(() => {})
+    if (miniPlayerEnabled) void window.desktop?.setMiniPlayerEnabled(true, miniPlayerWidth).catch(() => {})
   })
   const stopLoginStatus = initLoginStatusSync()
   const stopQishuiRadio = initQishuiRadio()

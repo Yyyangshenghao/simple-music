@@ -26,6 +26,7 @@ import { usePlayerStore } from '../stores/player'
 import { useLyricsStore } from '../stores/lyrics'
 import { initLyricsClock } from './lyrics-clock'
 import { useGameModeStore } from '../stores/game-mode'
+import { useSettingsStore } from '../stores/settings'
 import { useVisualStore } from '../stores/visual'
 
 let stopClock: (() => void) | undefined
@@ -47,7 +48,7 @@ describe('歌词时钟调度', () => {
     expect(vi.getTimerCount()).toBe(1)
     harness.tick.mockClear()
     vi.advanceTimersByTime(1000)
-    expect(harness.tick).toHaveBeenCalledTimes(4)
+    expect(harness.tick).toHaveBeenCalledTimes(20)
     useGameModeStore.setState({ enabled: false })
     expect(vi.getTimerCount()).toBe(1)
     harness.tick.mockClear()
@@ -69,7 +70,7 @@ describe('歌词时钟调度', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('游戏桌面歌词降低 MusicKit 时钟频率，并保留行同步', () => {
+  it('游戏模式开着桌面歌词或迷你条时按正常频率走时', () => {
     usePlayerStore.setState({ playbackTransport: 'musickit', status: 'playing' })
     useGameModeStore.setState({ enabled: true })
     useVisualStore.getState().updateFx({ desktopLyrics: true })
@@ -77,8 +78,13 @@ describe('歌词时钟调度', () => {
     harness.tick.mockClear()
     harness.lyricPosition = 5
     vi.advanceTimersByTime(1000)
-    expect(harness.tick).toHaveBeenCalledTimes(4)
+    expect(harness.tick).toHaveBeenCalledTimes(20)
     expect(harness.tick).toHaveBeenLastCalledWith(5)
+    useVisualStore.getState().updateFx({ desktopLyrics: false })
+    expect(vi.getTimerCount()).toBe(0)
+    useSettingsStore.setState({ miniPlayerEnabled: true })
+    expect(vi.getTimerCount()).toBe(1)
+    useSettingsStore.setState({ miniPlayerEnabled: false })
   })
   beforeEach(() => {
     vi.useFakeTimers()

@@ -53,6 +53,24 @@ function VolumeIcon({ level }: { level: number }) {
   )
 }
 
+function MiniPlayerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <rect x="12" y="12" width="7" height="5" rx="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+function NotchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M8.5 5v1.2a1.8 1.8 0 0 0 1.8 1.8h3.4a1.8 1.8 0 0 0 1.8-1.8V5" fill="currentColor" />
+    </svg>
+  )
+}
+
 /** 托盘小播放器：模糊封面打底，封面 + 曲目信息 + 进度 + 走带控制 + 音量。 */
 export function TrayPlayer() {
   const overlay = window.desktopOverlay
@@ -193,9 +211,14 @@ export function TrayPlayer() {
           </div>
 
           <div className={styles.transport}>
-            <button type="button" className={styles.chip} data-active={state.desktopLyrics || undefined}
-              title={state.desktopLyrics ? '关闭桌面歌词' : '打开桌面歌词'} aria-label="桌面歌词" aria-pressed={state.desktopLyrics}
-              onClick={() => control('desktop-lyrics')}>词</button>
+            <div className={styles.chipGroup}>
+              <button type="button" className={styles.chip} data-active={state.desktopLyrics || undefined}
+                title={state.desktopLyrics ? '关闭桌面歌词' : '打开桌面歌词'} aria-label="桌面歌词" aria-pressed={state.desktopLyrics}
+                onClick={() => control('desktop-lyrics')}>词</button>
+              <button type="button" className={styles.chip} data-active={state.miniPlayer || undefined}
+                title={state.miniPlayer ? '关闭迷你播放条' : '打开迷你播放条'} aria-label="迷你播放条" aria-pressed={!!state.miniPlayer}
+                onClick={() => control('mini-player')}><MiniPlayerIcon /></button>
+            </div>
             <div className={styles.transportCenter}>
               <motion.button type="button" className={styles.skip} aria-label="上一首" title="上一首"
                 disabled={!state.canSkip} onClick={(e) => { replaySkip(e.currentTarget); control('prev') }}
@@ -228,12 +251,17 @@ export function TrayPlayer() {
                 <SkipIcon dir="next" />
               </motion.button>
             </div>
+            <div className={styles.chipGroup}>
+            <button type="button" className={styles.chip} data-active={state.notch || undefined}
+              title={state.notch ? '关闭刘海播放器' : '打开刘海播放器'} aria-label="刘海播放器" aria-pressed={!!state.notch}
+              onClick={() => control('notch')}><NotchIcon /></button>
             <button type="button" className={styles.chip} data-active={state.gameMode || undefined}
               title={state.gameMode ? '退出游戏模式' : '进入游戏模式：收起主窗口与悬浮窗，音乐继续播放'}
               aria-label="游戏模式" aria-pressed={!!state.gameMode}
               onClick={() => control('game-mode')}>
               <Icon d={ICONS.gamepad} size={17} />
             </button>
+            </div>
           </div>
 
           <div className={styles.volume}>

@@ -46,6 +46,14 @@ export function initDesktopPlaybackControls(): () => void {
         visual.updateFx({ desktopLyrics: !visual.fx.desktopLyrics })
         break
       }
+      case 'mini-player':
+        runShortcutAction('mini-player')
+        break
+      case 'notch': {
+        const settings = useSettingsStore.getState()
+        settings.setNotchEnabled(!settings.notchEnabled)
+        break
+      }
       case 'sync-off':
         // 主进程已收起迷你条，只落回设置，不再次回调主进程。
         useSettingsStore.getState().setMiniPlayerEnabled(false)

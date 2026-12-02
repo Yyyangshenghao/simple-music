@@ -3,6 +3,8 @@ import { subscribeCurrentTrackCover, trackCoverOf } from '../stores/bilibili-cov
 import { useAmbientStore } from '../stores/ambient'
 import { useNavigationStore } from '../stores/navigation'
 import { useGameModeStore } from '../stores/game-mode'
+import { overlaysNeedAmbient } from './game-mode-overlays'
+import { useSettingsStore } from '../stores/settings'
 import { api } from './api'
 import { extractPalette, extractLuma, DEFAULT_PALETTE } from './extract-color'
 import { sizedImage, CANVAS_COVER_PX } from './image-size'
@@ -32,7 +34,8 @@ export function initAmbientPaletteSync(): () => void {
     if (stopped) return
     const cover = trackCoverOf(usePlayerStore.getState().currentTrack)
     // 刷歌卡片自身营造背景，沿用暂停取色的规则；普通切页不重新取图。
-    const suspended = useGameModeStore.getState().enabled || useNavigationStore.getState().currentView === 'shuange'
+    // 游戏模式只在迷你条/刘海需要封面色时继续取色。
+    const suspended = (useGameModeStore.getState().enabled && !overlaysNeedAmbient()) || useNavigationStore.getState().currentView === 'shuange'
     if (cover === previousCover && suspended === previousSuspended) return
     previousCover = cover
     previousSuspended = suspended
@@ -63,6 +66,9 @@ export function initAmbientPaletteSync(): () => void {
   const stopGame = useGameModeStore.subscribe((state, previous) => {
     if (state.enabled !== previous.enabled) sync()
   })
+  const stopOverlaySettings = useSettingsStore.subscribe((state, previous) => {
+    if (state.miniPlayerEnabled !== previous.miniPlayerEnabled || state.notchEnabled !== previous.notchEnabled) sync()
+  })
   sync()
   stopAmbientPaletteSync = () => {
     if (stopped) return
@@ -71,6 +77,7 @@ export function initAmbientPaletteSync(): () => void {
     stopPlayer()
     stopNavigation()
     stopGame()
+    stopOverlaySettings()
     stopAmbientPaletteSync = undefined
   }
   return stopAmbientPaletteSync

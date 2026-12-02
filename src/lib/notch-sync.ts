@@ -1,6 +1,5 @@
 import { usePlayerStore } from '../stores/player'
 import { useSettingsStore } from '../stores/settings'
-import { useGameModeStore } from '../stores/game-mode'
 import { logBandsFrom } from './audio-energy'
 
 /** 刘海频谱条数与推送间隔（约 20fps，刘海侧再做 CSS 补间）。 */
@@ -27,7 +26,7 @@ export function notchBarsFrom(data: Uint8Array | number[]): number[] | null {
 
 let stopNotchSync: (() => void) | undefined
 
-/** 只在刘海开启、正在播放且不在游戏模式时推送频谱。 */
+/** 只在刘海开启且正在播放时推送频谱（游戏模式同样推送）。 */
 export function initNotchSync(): () => void {
   if (stopNotchSync) return stopNotchSync
   const desktop = window.desktop
@@ -48,7 +47,6 @@ export function initNotchSync(): () => void {
   const update = () => {
     const active = useSettingsStore.getState().notchEnabled
       && usePlayerStore.getState().status === 'playing'
-      && !useGameModeStore.getState().enabled
     if (active && timer === undefined) {
       silent = false
       timer = setInterval(tick, PUSH_MS)
@@ -64,11 +62,9 @@ export function initNotchSync(): () => void {
   const stopSettings = useSettingsStore.subscribe((state, previous) => {
     if (state.notchEnabled !== previous.notchEnabled) update()
   })
-  const stopGame = useGameModeStore.subscribe(update)
   stopNotchSync = () => {
     stopPlayer()
     stopSettings()
-    stopGame()
     if (timer !== undefined) clearInterval(timer)
     timer = undefined
     stopNotchSync = undefined

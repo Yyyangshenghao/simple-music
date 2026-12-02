@@ -153,7 +153,7 @@ describe('桌面歌词窗口同步', () => {
     render()
     expect(window.desktop.setDesktopLyricsEnabled).toHaveBeenCalledWith(true, expect.objectContaining({ line: '歌词' }))
   })
-  it('游戏模式沿用原桌面歌词开关，自动降耗且不改外观偏好', () => {
+  it('游戏模式沿用原桌面歌词开关与完整外观，不改外观偏好', () => {
     vi.useFakeTimers()
     fx({ desktopLyrics: false, desktopLyricsLineMode: 'double', desktopLyricsWordByWord: true,
       desktopLyricsHighlight: true, desktopLyricsAutoWidth: true, desktopLyricsBackgroundStyle: 'frosted' })
@@ -166,14 +166,13 @@ describe('桌面歌词窗口同步', () => {
     useGameModeStore.getState().setState({ enabled: true })
     render()
     expect(window.desktop.setDesktopLyricsEnabled).toHaveBeenLastCalledWith(true, expect.objectContaining({
-      lineMode: 'single', nextLine: '', wordLine: undefined, wordClock: undefined,
-      highlight: false, autoWidth: false, backgroundStyle: 'dark'
+      lineMode: 'double', highlight: true, autoWidth: true, wordLine: h.lyrics.wordLines[0]
     }))
-    expect(vi.getTimerCount()).toBe(0)
+    expect(vi.getTimerCount()).toBe(1)
     useGameModeStore.getState().setState({ enabled: false })
     render()
     expect(window.desktop.updateDesktopLyrics).toHaveBeenLastCalledWith(expect.objectContaining({
-      lineMode: 'double', highlight: true, autoWidth: true, backgroundStyle: 'frosted', wordLine: h.lyrics.wordLines[0]
+      lineMode: 'double', highlight: true, autoWidth: true, wordLine: h.lyrics.wordLines[0]
     }))
     expect(vi.getTimerCount()).toBe(1)
     expect(h.updateFx).not.toHaveBeenCalled()
