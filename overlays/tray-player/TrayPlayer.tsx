@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { ScrubSlider } from '../../src/components/ui/ScrubSlider'
+import { PlayButtonGlass } from '../../src/components/Player/PlayButtonGlass'
+import { PauseIcon, PlayIcon, PlayStar, replayPlayStar, replaySkip, SkipIcon } from '../../src/components/Player/TransportIcons'
+import { iconSwap, liquidLiftSpring, springSnappy, tapScale } from '../../src/lib/motion-presets'
 import { formatDuration } from '../../src/lib/format-duration'
 import type { TrayPlaybackState } from '../../src/types/ipc'
 import styles from './tray-player.module.css'
@@ -23,10 +27,6 @@ function Icon({ d, size = 18 }: { d: string; size?: number }) {
 }
 
 const ICONS = {
-  play: 'M8 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L9.52 4.75A1 1 0 0 0 8 5.6z',
-  pause: 'M7 5h3.2a.8.8 0 0 1 .8.8v12.4a.8.8 0 0 1-.8.8H7a.8.8 0 0 1-.8-.8V5.8A.8.8 0 0 1 7 5zm6.8 0H17a.8.8 0 0 1 .8.8v12.4a.8.8 0 0 1-.8.8h-3.2a.8.8 0 0 1-.8-.8V5.8a.8.8 0 0 1 .8-.8z',
-  prev: 'M6 5.5a1 1 0 0 1 2 0v13a1 1 0 0 1-2 0zm13 .4v12.2a1 1 0 0 1-1.55.83l-8.6-6.1a1 1 0 0 1 0-1.66l8.6-6.1A1 1 0 0 1 19 5.9z',
-  next: 'M18 5.5a1 1 0 0 0-2 0v13a1 1 0 0 0 2 0zM5 5.9v12.2a1 1 0 0 0 1.55.83l8.6-6.1a1 1 0 0 0 0-1.66l-8.6-6.1A1 1 0 0 0 5 5.9z',
   open: 'M14 4h5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0V7.41l-6.3 6.3a1 1 0 0 1-1.4-1.42L16.58 6H14a1 1 0 1 1 0-2zM5 7a2 2 0 0 1 2-2h3a1 1 0 1 1 0 2H7v10h10v-3a1 1 0 1 1 2 0v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z',
   power: 'M11 3.5a1 1 0 0 1 2 0v7.5a1 1 0 1 1-2 0zM6.64 6.2a1 1 0 0 1 .02 1.41 6.5 6.5 0 1 0 10.68 0 1 1 0 1 1 1.43-1.4 8.5 8.5 0 1 1-12.54 0 1 1 0 0 1 1.41-.01z',
   gamepad: 'M7.5 6.5h9a5 5 0 0 1 4.86 3.83l1 4.17a3.1 3.1 0 0 1-5.28 2.85L15.4 15.5H8.6l-1.68 1.85a3.1 3.1 0 0 1-5.28-2.85l1-4.17A5 5 0 0 1 7.5 6.5zM8 9.2a.8.8 0 0 0-.8.8v1H6.2a.8.8 0 0 0 0 1.6h1v1a.8.8 0 0 0 1.6 0v-1h1a.8.8 0 0 0 0-1.6h-1v-1a.8.8 0 0 0-.8-.8zm7.6.6a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm1.8 2.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
@@ -66,6 +66,10 @@ export function TrayPlayer() {
   // 只在本次打开期间点亮红心时弹跳，重新打开或切歌不重复播放。
   const [heartPop, setHeartPop] = useState(0)
   const lastLiked = useRef<{ key: string; liked: boolean }>({ key: '', liked: false })
+
+  useEffect(() => {
+    document.documentElement.dataset.surfaceStyle = state.surfaceStyle ?? 'frosted'
+  }, [state.surfaceStyle])
 
   useEffect(() => {
     document.documentElement.dataset.theme = 'dark'
@@ -128,7 +132,9 @@ export function TrayPlayer() {
   const cover = state.hasTrack ? state.coverUrl ?? '' : ''
   const title = state.hasTrack ? state.title || '未知歌曲' : '未在播放'
   const artist = state.hasTrack ? state.artist || '未知歌手' : '在主窗口挑一首歌开始'
-  const style = { '--tp-accent': state.accent || '#6b6bd6' } as CSSProperties
+  const accent = state.accent || '#6b6bd6'
+  // 播放键流光取封面氛围色，与播放栏一致。
+  const style = { '--tp-accent': accent, '--ambient-1': accent } as CSSProperties
 
   return (
     <div className={styles.frame} data-placement={placement}>
@@ -191,18 +197,36 @@ export function TrayPlayer() {
               title={state.desktopLyrics ? '关闭桌面歌词' : '打开桌面歌词'} aria-label="桌面歌词" aria-pressed={state.desktopLyrics}
               onClick={() => control('desktop-lyrics')}>词</button>
             <div className={styles.transportCenter}>
-              <button type="button" className={styles.skip} aria-label="上一首" title="上一首"
-                disabled={!state.canSkip} onClick={() => control('prev')}>
-                <Icon d={ICONS.prev} size={20} />
-              </button>
-              <button type="button" className={styles.play} aria-label={state.playing ? '暂停' : '播放'}
-                disabled={!state.hasTrack} onClick={() => control('play-pause')}>
-                <Icon d={state.playing ? ICONS.pause : ICONS.play} size={22} />
-              </button>
-              <button type="button" className={styles.skip} aria-label="下一首" title="下一首"
-                disabled={!state.canSkip} onClick={() => control('next')}>
-                <Icon d={ICONS.next} size={20} />
-              </button>
+              <motion.button type="button" className={styles.skip} aria-label="上一首" title="上一首"
+                disabled={!state.canSkip} onClick={(e) => { replaySkip(e.currentTarget); control('prev') }}
+                whileTap={state.canSkip ? tapScale : undefined} transition={springSnappy}>
+                <SkipIcon dir="prev" />
+              </motion.button>
+              {/* 与播放栏同款：玻璃底随界面风格切换，悬停微浮、按下果冻形变、图标旋入替换、点击流光。 */}
+              <motion.button type="button" className={styles.play} aria-label={state.playing ? '暂停' : '播放'}
+                disabled={!state.hasTrack}
+                onClick={(e) => { replayPlayStar(e.currentTarget, state.playing ? 'down' : 'up'); control('play-pause') }}
+                animate={{ scaleX: 1, scaleY: 1 }}
+                whileHover={state.hasTrack ? { scaleX: 1.04, scaleY: 1.04 } : undefined}
+                whileTap={state.hasTrack ? { scaleX: 1.1, scaleY: 1.06 } : undefined}
+                transition={{ type: 'spring', ...liquidLiftSpring }}>
+                <PlayButtonGlass />
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span key={state.playing ? 'pause' : 'play'} className={styles.playIcon}
+                    initial={{ opacity: 0, scale: 0.6, rotate: -20 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.6, rotate: 20 }}
+                    transition={iconSwap}>
+                    {state.playing ? <PauseIcon /> : <PlayIcon />}
+                  </motion.span>
+                </AnimatePresence>
+                <PlayStar />
+              </motion.button>
+              <motion.button type="button" className={styles.skip} aria-label="下一首" title="下一首"
+                disabled={!state.canSkip} onClick={(e) => { replaySkip(e.currentTarget); control('next') }}
+                whileTap={state.canSkip ? tapScale : undefined} transition={springSnappy}>
+                <SkipIcon dir="next" />
+              </motion.button>
             </div>
             <button type="button" className={styles.chip} data-active={state.gameMode || undefined}
               title={state.gameMode ? '退出游戏模式' : '进入游戏模式：收起主窗口与悬浮窗，音乐继续播放'}

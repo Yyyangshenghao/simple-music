@@ -113,6 +113,8 @@ export interface TrayPlaybackState {
   /** 当前曲目可红心（音源支持且已登录）。 */
   likeable?: boolean
   liked?: boolean
+  /** 界面风格，小播放器的播放键随之换样式，与播放栏一致。 */
+  surfaceStyle?: 'plain' | 'frosted' | 'liquid'
   /** 游戏模式状态，由主进程补充给小播放器，渲染层无需上报。 */
   gameMode?: boolean
 }

@@ -41,35 +41,6 @@
   justify-content: center;
 }
 
-/* 切歌双三角：静止时前三角在 12、后三角在 2.5，新三角缩成 0 藏在后位。
-   点击后前三角向前缩小退场，后三角补位，新三角从后位长出；结束态与静止态一致，可随时重播。 */
-.skipIcon path {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.skipLead { transform: translateX(12px); }
-.skipTrail { transform: translateX(2.5px); }
-.skipNew { transform: translateX(2.5px) scale(0); opacity: 0; }
-
-.skipIcon[data-skip] .skipLead { animation: skipLead 420ms var(--sm-ease-out); }
-.skipIcon[data-skip] .skipTrail { animation: skipTrail 420ms var(--sm-ease-out); }
-.skipIcon[data-skip] .skipNew { animation: skipNew 420ms var(--sm-ease-out); }
-
-@keyframes skipLead {
-  from { transform: translateX(12px) scale(1); opacity: 1; }
-  to { transform: translateX(15px) scale(0); opacity: 0; }
-}
-@keyframes skipTrail {
-  from { transform: translateX(2.5px); }
-  to { transform: translateX(12px); }
-}
-@keyframes skipNew {
-  from { transform: translateX(2.5px) scale(0); opacity: 0; }
-  to { transform: translateX(2.5px) scale(1); opacity: 1; }
-}
-
-:global([data-icon-motion-off]) .skipIcon path { animation: none !important; }
-
 /* 播放模式按钮:默认(列表循环)弱化,随机/单曲循环时点亮 */
 .modeBtn {
   width: 32px;
@@ -123,51 +94,6 @@
   --play-surface-bg: var(--ctl-play-bg);
   --play-surface-ring: var(--ctl-play-ring);
   --play-surface-rim: var(--ctl-play-rim);
-}
-
-/* 点击流光（Star Border 式）：两颗光点沿玻璃细边左右对称绕行半圈后淡出。
-   --play-star 是光点离顶端的角度，用 @property 注册才能逐帧插值。 */
-@property --play-star { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-
-.playStar {
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  /* 光点取封面氛围色提亮：深色底上像白光带色，浅色底上也看得见 */
-  --play-star-color: color-mix(in srgb, var(--ambient-1) 35%, white);
-  padding: 2px;
-  pointer-events: none;
-  background: conic-gradient(
-    transparent calc(var(--play-star) - 34deg),
-    var(--play-star-color) var(--play-star),
-    transparent calc(var(--play-star) + 34deg),
-    transparent calc(360deg - var(--play-star) - 34deg),
-    var(--play-star-color) calc(360deg - var(--play-star)),
-    transparent calc(360deg - var(--play-star) + 34deg));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  filter: drop-shadow(0 0 3px var(--ambient-1)) drop-shadow(0 0 1px var(--play-star-color));
-  opacity: 0;
-}
-
-.playStar[data-dir] { animation: playStar 820ms var(--sm-ease-in-out) forwards; }
-
-@keyframes playStar {
-  0% { --play-star: 0deg; opacity: 0; }
-  15% { opacity: 1; }
-  70% { opacity: 0.9; }
-  100% { --play-star: 180deg; opacity: 0; }
-}
-
-/* 开始播放时从底端升到顶端，暂停时从顶端落到底端。 */
-.playStar[data-dir='up'] { animation-name: playStarUp; }
-
-@keyframes playStarUp {
-  0% { --play-star: 180deg; opacity: 0; }
-  15% { opacity: 1; }
-  70% { opacity: 0.9; }
-  100% { --play-star: 0deg; opacity: 0; }
 }
 
 .modeBalance {
