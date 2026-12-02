@@ -1,4 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { BROWSE_CACHE_MAX_AGE_MS, getCachedProviderData, requestProviderData } from '../../lib/provider-request-cache'
+import { providerFor } from '../../providers/registry'
+import type { Playlist } from '../../types/domain'
 import { neteaseListeningMode, startNeteaseListeningMode, type NeteaseListeningMode } from '../../lib/netease-listening-modes'
 import { providerAccountSession } from '../../lib/provider-account-session'
 import { usePlayerStore } from '../../stores/player'
@@ -12,6 +15,33 @@ const MODES = [
   { id: 'heartbeat', label: '心动模式', hint: '从红心歌曲出发连续播放', glyph: 'M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z' },
   { id: 'roam', label: '私人漫游', hint: '按你的口味一直放下去', glyph: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.8 5.2-2.3 5.3-5.3 2.3 2.3-5.3 5.3-2.3Z' },
 ] as const
+
+// 与「我的歌单」共用同一份账号歌单缓存，心动模式取「我喜欢的音乐」的封面。
+const USER_PLAYLISTS_SCOPE = 'library:user-playlists'
+const likedCoverOf = (playlists?: Playlist[]) => playlists?.find(playlist => playlist.specialType === 5)?.cover || undefined
+
+function useLikedCover(enabled: boolean, account: number): string | undefined {
+  const [cover, setCover] = useState(() => likedCoverOf(getCachedProviderData<Playlist[]>('netease', USER_PLAYLISTS_SCOPE)))
+  useEffect(() => {
+    const load = providerFor('netease').library?.getUserPlaylists
+    if (!enabled || !load) return
+    let cancelled = false
+    requestProviderData('netease', USER_PLAYLISTS_SCOPE, load, { maxAgeMs: BROWSE_CACHE_MAX_AGE_MS })
+      .then(playlists => { if (!cancelled) setCover(likedCoverOf(playlists)) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [enabled, account])
+  return cover
+}
+
+// 私人漫游没有固定封面，也不为取封面去预取 FM（会消耗待播曲目）：记住上次漫游时的歌曲封面。
+const ROAM_COVER_KEY = 'simplemusic-netease-roam-cover'
+function readRoamCover(): string | undefined {
+  try { return localStorage.getItem(ROAM_COVER_KEY) || undefined } catch { return undefined }
+}
+function writeRoamCover(cover: string) {
+  try { localStorage.setItem(ROAM_COVER_KEY, cover) } catch { /* 存不下就只在本次显示 */ }
+}
 
 type TileState = 'idle' | 'starting' | 'playing' | 'paused'
 
@@ -31,6 +61,14 @@ export function NeteaseListeningModes() {
   const account = useProviderStore(() => providerAccountSession('netease'))
   const active = usePlaylistStore(state => neteaseListeningMode(state.queueContextId, account))
   const isPlaying = usePlayerStore(state => state.status === 'playing' || state.status === 'loading')
+  const currentCover = usePlayerStore(state => state.currentTrack?.cover || undefined)
+  const likedCover = useLikedCover(enabled, account)
+  const [roamCover, setRoamCover] = useState(readRoamCover)
+  useEffect(() => {
+    if (active !== 'roam' || !currentCover) return
+    setRoamCover(currentCover)
+    writeRoamCover(currentCover)
+  }, [active, currentCover])
   const attempt = useRef(0)
   const [pending, setPending] = useState<{ account: number; mode: NeteaseListeningMode }>()
   const [feedback, setFeedback] = useState<{ account: number; mode: NeteaseListeningMode; message: string }>()
@@ -80,7 +118,9 @@ export function NeteaseListeningModes() {
   return <>
     {MODES.map(({ id, label, glyph }) => {
       const state = stateOf(id)
-      return <HeroCard key={id} title={label} subtitle={subtitleOf(id)}
+      // 正在播放的模式显示当前歌曲封面，与播放栏一致；其余用红心歌单或上次漫游的封面，都没有时才用渐变底。
+      const cover = id === active && currentCover ? currentCover : id === 'heartbeat' ? likedCover : roamCover
+      return <HeroCard key={id} title={label} subtitle={subtitleOf(id)} cover={cover}
         art={<span className={styles.art} data-mode={id} aria-hidden="true">
           <svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"
             strokeLinecap="round" strokeLinejoin="round"><path d={glyph} /></svg>
