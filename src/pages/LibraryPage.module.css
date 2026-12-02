@@ -148,6 +148,21 @@
 .subTab:hover { color: var(--sm-text-primary); }
 /* 选中项文字与图标跟随主题色。 */
 .subTab.subTabActive { background: var(--sm-bg-overlay); color: var(--sm-accent); }
+
+/* 简单与毛玻璃：不出透镜，轨道与选中胶囊随界面风格（--ctl-*）；流体玻璃保留上面的透镜样式。 */
+:global(:root:not([data-surface-style='liquid'])) .subTabs {
+  border-color: transparent;
+  background: var(--ctl-surface);
+  box-shadow: var(--ctl-ring);
+}
+:global(:root:not([data-surface-style='liquid'])) .tabPill {
+  border: none;
+  background: var(--ctl-active-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--ctl-active-ring);
+}
+:global(:root:not([data-surface-style='liquid'])) .subTab.subTabActive { color: var(--ctl-active-text); }
 /* 按住拖动时选中态交给透镜，原选中项退回普通色。 */
 .subTabs[data-holding='true'] > .subTabActive { color: var(--sm-text-secondary); }
 .subTabs[data-holding='true'] > .subTabActive .subTabIcon { opacity: 0.85; }

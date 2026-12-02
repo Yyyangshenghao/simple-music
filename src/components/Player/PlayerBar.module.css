@@ -114,18 +114,16 @@
 .playBtn:hover { color: var(--play-glass-ink); }
 .playBtn[data-loading='true'] { opacity: 0.7; }
 
-/* 播放栏的播放键随界面风格（--ctl-play-*）：简单为强调色实心，毛玻璃为玻璃片，流体为通透细边。 */
-.bar .playBtn {
-  width: 44px;
-  height: 44px;
+/* 播放键随界面风格（--ctl-play-*）：简单为实心，毛玻璃为玻璃片，流体为通透细边。
+   歌词页的 --ctl-* 由 LyricsPanel 按歌词墨色重新定义，深浅舞台都看得清。 */
+.bar .playBtn { width: 44px; height: 44px; }
+.bar .playBtn,
+.lyricsPlayer .playBtn {
   --play-glass-ink: var(--ctl-play-ink);
   --play-surface-bg: var(--ctl-play-bg);
   --play-surface-ring: var(--ctl-play-ring);
   --play-surface-rim: var(--ctl-play-rim);
 }
-
-/* 歌词页仍按歌词墨色走：深底白字、浅底深字都能看清。 */
-.lyricsPlayer .playBtn { --play-glass-ink: rgb(var(--lyrics-ink-rgb)); }
 
 /* 点击流光（Star Border 式）：两颗光点沿玻璃细边左右对称绕行半圈后淡出。
    --play-star 是光点离顶端的角度，用 @property 注册才能逐帧插值。 */

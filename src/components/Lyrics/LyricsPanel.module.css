@@ -82,6 +82,46 @@
   background: var(--lyrics-solid-bg);
 }
 
+/* 风格化控件（--ctl-*，见 tokens.css）换成歌词墨色版：播放键与模式切换随界面风格，深浅舞台都看得清。
+   引用 --ctl-active-* 的令牌须与之声明在同一元素上，才会按当前风格取值。 */
+.panel {
+  --ctl-surface: rgba(var(--lyrics-ink-rgb), 0.06);
+  --ctl-ring: inset 0 0 0 1px rgba(var(--lyrics-ink-rgb), 0.1);
+  --ctl-active-bg: linear-gradient(rgba(255, 255, 255, 0.07), transparent), rgba(var(--lyrics-ink-rgb), 0.14);
+  --ctl-active-text: rgb(var(--lyrics-ink-rgb));
+  --ctl-active-ring:
+    inset 0 0 0 1px rgba(var(--lyrics-ink-rgb), 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.14),
+    0 4px 12px -4px rgba(0, 0, 0, 0.22);
+  --ctl-play-bg: var(--ctl-active-bg);
+  --ctl-play-ring: var(--ctl-active-ring);
+  --ctl-play-ink: rgb(var(--lyrics-ink-rgb));
+  --ctl-play-rim: none;
+}
+:global([data-surface-style='plain']) .panel {
+  --ctl-active-bg: rgb(var(--lyrics-ink-rgb));
+  --ctl-active-text: rgb(var(--lyrics-surface-rgb));
+  --ctl-active-ring: 0 1px 4px rgba(0, 0, 0, 0.12);
+  --ctl-play-ink: rgb(var(--lyrics-surface-rgb));
+}
+:global([data-surface-style='liquid']) .panel {
+  --ctl-surface: transparent;
+  --ctl-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(var(--lyrics-ink-rgb), 0.14),
+    inset 0 0 0 1px rgba(var(--lyrics-ink-rgb), 0.06);
+  --ctl-active-bg: rgba(var(--lyrics-ink-rgb), 0.05);
+  --ctl-active-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(var(--lyrics-ink-rgb), 0.2),
+    inset 0 0 0 1px rgba(var(--lyrics-ink-rgb), 0.06),
+    0 4px 12px -6px rgba(0, 0, 0, 0.28);
+  --ctl-play-bg: transparent;
+  --ctl-play-ring: 0 4px 12px -6px rgba(0, 0, 0, 0.28);
+  --ctl-play-rim: block;
+}
+
 /* 歌词页跟随主题明暗；普通歌词用柔和封面色铺底。 */
 :global([data-theme="light"]) .panel {
   --lyrics-ink-rgb: 20, 28, 40;

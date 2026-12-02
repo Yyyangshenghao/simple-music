@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cancelFrame, frame, motion, type MotionStyle, useMotionValue, useSpring, useTransform, useVelocity } from 'motion/react'
 import { liquidLensGrip, liquidLiftSpring, liquidPillSpring } from '../lib/motion-presets'
 import { useMotion } from '../hooks/useMotion'
+import { useSettingsStore } from '../stores/settings'
 import { LiquidLensRenderer, lensOutline, lensRect, rasterizeTabStrip } from '../lib/liquid-lens'
 import styles from './LibraryPage.module.css'
 
@@ -57,6 +58,9 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   // 父组件每次渲染都会新建 items，按内容签名触发标签贴图重画。
   const itemsKey = items.map(item => `${item.value}:${item.label}`).join('|')
   const reducedMotion = !useMotion('indicatorMotion')
+  // 玻璃透镜只属于「流体玻璃」风格；简单与毛玻璃下选中项是随风格（--ctl-*）的普通胶囊。
+  const surfaceStyle = useSettingsStore(s => s.surfaceStyle)
+  const lensOn = !reducedMotion && surfaceStyle === 'liquid'
 
   const targetX = useMotionValue(0)
   const targetWidth = useMotionValue(0)
@@ -104,10 +108,10 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   }
   function setLifted(on: boolean, byPress = false) {
     setHolding(on && byPress)
-    flowXTarget.set(on && byPress && !reducedMotion ? liquidLensGrip.x : 0)
-    flowYTarget.set(on && byPress && !reducedMotion ? liquidLensGrip.y : 0)
-    liftTarget.set(on && !reducedMotion ? 1 : 0)
-    if (reducedMotion) lift.jump(0)
+    flowXTarget.set(on && byPress && lensOn ? liquidLensGrip.x : 0)
+    flowYTarget.set(on && byPress && lensOn ? liquidLensGrip.y : 0)
+    liftTarget.set(on && lensOn ? 1 : 0)
+    if (!lensOn) lift.jump(0)
   }
   function nearest(clientX: number) {
     let index = 0
@@ -162,7 +166,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   }, [items, value, reducedMotion])
 
   useEffect(() => {
-    if (!reducedMotion) return
+    if (lensOn) return
     rest.set(0)
     window.clearTimeout(holdTimer.current)
     window.clearTimeout(transitTimer.current)
@@ -172,13 +176,13 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
     flowYTarget.set(0)
     flowX.jump(0)
     flowY.jump(0)
-  }, [reducedMotion])
+  }, [lensOn])
 
   // 点击/键盘切换：横移途中短暂浮起成透镜，落位后再沉回。
   useEffect(() => {
     if (lastValue.current === value) return
     lastValue.current = value
-    if (gesture.current || reducedMotion) return
+    if (gesture.current || !lensOn) return
     setLifted(true)
     window.clearTimeout(transitTimer.current)
     transitTimer.current = window.setTimeout(() => { if (!gesture.current) setLifted(false) }, TRANSIT_LIFT_MS)
@@ -190,7 +194,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   useEffect(() => {
     if (lastLabel.current === activeLabel) return
     lastLabel.current = activeLabel
-    if (gesture.current || reducedMotion) return
+    if (gesture.current || !lensOn) return
     setLifted(true)
     window.clearTimeout(transitTimer.current)
     transitTimer.current = window.setTimeout(() => { if (!gesture.current) setLifted(false) }, TRANSIT_LIFT_MS)
@@ -230,7 +234,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   useEffect(() => {
     const root = rootRef.current
     const canvas = canvasRef.current
-    if (!ready || reducedMotion || glFailed || !root || !canvas) return
+    if (!ready || !lensOn || glFailed || !root || !canvas) return
     const setup = (): (() => void) | undefined => {
       if (rendererRef.current?.canvas !== canvas) {
         const created = LiquidLensRenderer.create(canvas)
@@ -317,10 +321,10 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
     let cleanup: (() => void) | undefined
     const timer = window.setTimeout(() => { cleanup = setup() }, LENS_INIT_DELAY_MS)
     return () => { window.clearTimeout(timer); cleanup?.() }
-  }, [ready, reducedMotion, glFailed, itemsKey])
+  }, [ready, lensOn, glFailed, itemsKey])
 
   // WebGL 不可用时 DOM 副本同步渲染，可直接作为静置玻璃。
-  useEffect(() => { if (glFailed && !reducedMotion) rest.set(1) }, [glFailed, reducedMotion])
+  useEffect(() => { if (glFailed && lensOn) rest.set(1) }, [glFailed, lensOn])
 
   const activeIndex = items.findIndex(item => item.value === value)
   const content = (item: TabItem<T>) => <>
@@ -356,7 +360,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
         window.clearTimeout(holdTimer.current)
         current.moved = true; setDragging(true); setLifted(true, true)
       }
-      if (!reducedMotion && liftTarget.get() > 0) {
+      if (lensOn && liftTarget.get() > 0) {
         const root = event.currentTarget
         const lag = event.clientX - root.getBoundingClientRect().left + root.scrollLeft - x.get() - width.get() / 2
         flowXTarget.set(Math.max(-1, Math.min(1, liquidLensGrip.x + lag / liquidLensGrip.travel)))
@@ -403,7 +407,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
         buttons()[next]?.focus()
       }}
     >{content(item)}</button>)}
-    {ready && !reducedMotion && <motion.span
+    {ready && lensOn && <motion.span
       ref={lensRef}
       className={styles.tabLens}
       aria-hidden="true"
