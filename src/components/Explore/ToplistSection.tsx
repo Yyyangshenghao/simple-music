@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigationStore } from '../../stores/navigation'
 import type { ProviderId } from '../../providers/types'
 import { getCachedToplistGroups, loadToplistGroups } from '../../lib/toplist-cache'
-import { GradientText } from '../ui/GradientText'
 import { ToplistCard } from './ToplistCard'
 import type { ToplistGroup } from '../../lib/music-service'
 import type { Playlist } from '../../types/domain'
@@ -37,14 +36,11 @@ export function ToplistSection({ source, embedded = false, onOpen }: ToplistSect
 
   return (
     <section className={`${styles.section}${embedded ? ` ${styles.embedded}` : ''}`}>
-      <button
-        className={`${styles.title} no-drag`}
-        onClick={() => useNavigationStore.getState().navigateTo({ type: 'toplist', source })}
-        aria-label="查看全部榜单"
-      >
-        <GradientText>榜单精选</GradientText>
-        <span className={styles.chevron} aria-hidden="true">›</span>
-      </button>
+      <header className={styles.header}>
+        <h3>榜单精选</h3>
+        <button type="button" className={`${styles.more} no-drag`}
+          onClick={() => useNavigationStore.getState().navigateTo({ type: 'toplist', source })}>查看全部</button>
+      </header>
 
       <div className={styles.grid}>
         {entries.map((entry) => (

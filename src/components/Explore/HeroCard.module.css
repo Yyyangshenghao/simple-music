@@ -39,15 +39,6 @@
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 
-.sourceBadge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 2;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
 .text {
   position: absolute;
   left: 12px;
@@ -58,3 +49,13 @@
 
 .title { margin: 0; font-size: 14px; font-weight: 700; color: #fff; }
 .subtitle { margin: 2px 0 0; font-size: 11px; color: rgba(255, 255, 255, 0.75); }
+
+/* 选中（如正在连续播放的听歌模式）：内描一圈白边。 */
+.card[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}

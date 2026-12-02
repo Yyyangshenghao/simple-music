@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { providerErrorOf, type ProviderResult } from '../../lib/content-hub'
 import { BROWSE_CACHE_MAX_AGE_MS, getCachedProviderData, requestProviderData } from '../../lib/provider-request-cache'
@@ -58,9 +58,11 @@ function playlistFromTracks(surface: RecommendationSurface, tracks: Track[]): Pl
 interface RecommendationStageProps {
   source: ProviderId
   onPreview(playlist: Playlist): void
+  /** 排在平台推荐卡后面的同款卡片（网易云听歌模式）。 */
+  extraCards?: ReactNode
 }
 
-export const RecommendationStage = memo(function RecommendationStage({ source, onPreview }: RecommendationStageProps) {
+export const RecommendationStage = memo(function RecommendationStage({ source, onPreview, extraCards }: RecommendationStageProps) {
   const pageTransition = usePageTransition()
   const provider = providerFor(source)
   const surfaces = source === 'apple' ? [] : provider.recommendations?.listSurfaces() ?? []
@@ -232,8 +234,8 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
 
 
       {showRecommendationStage && <div className={styles.content}>
-        {readyHeroes.length > 0 && (
-          <div className={styles.heroCards}>
+        {(readyHeroes.length > 0 || extraCards) && (
+          <div className={styles.heroCards} data-with-extra={extraCards ? '' : undefined}>
             {readyHeroes.map((result) => {
               const content = result.data!.content
               const cover = content.type === 'tracks'
@@ -254,7 +256,6 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
                   key={result.surface.id}
                   title={result.surface.title}
                   subtitle={`${count} 首 · ${result.surface.subtitle ?? '平台原生推荐'}`}
-                  source={source}
                   cover={cover}
                   badge={result.surface.kind === 'daily-tracks' ? <span>{new Date().getDate()}</span> : undefined}
                   layoutId={`explore-cover-${String(layoutEntityId)}`}
@@ -262,6 +263,7 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
                 />
               )
             })}
+            {extraCards}
           </div>
         )}
 

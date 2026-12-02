@@ -13,37 +13,11 @@
   -webkit-backdrop-filter: none;
 }
 
-.title {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 0 16px;
-  padding: 0;
-  border: none;
-  background: none;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--sm-text-primary);
-  cursor: pointer;
-}
-
-.chevron {
-  font-size: 20px;
-  line-height: 1;
-  color: var(--sm-text-secondary);
-  transition: transform 0.2s ease, color 0.2s ease;
-}
-
-.title:hover .chevron {
-  transform: translateX(3px);
-  color: var(--sm-text-primary);
-}
-
-.title:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-ring);
-  border-radius: 8px;
-}
+/* 标题与探索页其它栏目（歌曲精选、本周常听）同款：纯色标题 + 右侧文字入口。 */
+.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.header h3 { margin: 0; color: var(--sm-text-primary); font-size: 18px; font-weight: 700; }
+.more { border: 0; background: none; padding: 6px 0; color: var(--sm-text-secondary); font-size: 12px; cursor: pointer; }
+.more:hover { color: var(--sm-text-primary); }
 
 /* 窄窗单列、宽窗双列：卡片窄于 420px 时 Top3 的"曲名 – 歌手"会被截成一堆省略号 */
 .grid {

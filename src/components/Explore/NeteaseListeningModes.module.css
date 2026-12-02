@@ -1,0 +1,34 @@
+/* 听歌模式卡片没有封面：用一块不随主题变化的深色渐变，右下角压一枚大号线描图标。 */
+.art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.16);
+}
+
+.art[data-mode='heartbeat'] { background: linear-gradient(150deg, #d9677a 0%, #8f3550 58%, #4c1d31 100%); }
+.art[data-mode='roam'] { background: linear-gradient(150deg, #5a8fb0 0%, #2f5878 58%, #18304a 100%); }
+
+.art svg {
+  position: absolute;
+  right: -18px;
+  top: -10px;
+}
+
+.glyph { display: block; color: #fff; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35)); }
+
+.eq { display: grid; place-items: center; width: 22px; height: 22px; }
+.eq > span i { background: #fff; }
+
+.spinner {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 720ms linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }

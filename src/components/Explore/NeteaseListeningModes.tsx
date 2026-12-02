@@ -1,39 +1,28 @@
-import { LayoutGroup, motion } from 'motion/react'
 import { useRef, useState } from 'react'
-import { useMotion } from '../../hooks/useMotion'
-import { useSystemReducedMotion } from '../../hooks/useSystemReducedMotion'
-import { springSnappy } from '../../lib/motion-presets'
 import { neteaseListeningMode, startNeteaseListeningMode, type NeteaseListeningMode } from '../../lib/netease-listening-modes'
 import { providerAccountSession } from '../../lib/provider-account-session'
 import { usePlayerStore } from '../../stores/player'
 import { usePlaylistStore } from '../../stores/playlist'
 import { useProviderStore } from '../../stores/providers'
 import { EqIndicator } from '../ui/EqIndicator'
-import styles from './PersonalListeningSection.module.css'
-// 与汽水听歌模式共用同一套入口样式，同一模块跨音源外观一致。
-import modeStyles from './QishuiListeningModes.module.css'
+import { HeroCard } from './HeroCard'
+import styles from './NeteaseListeningModes.module.css'
 
 const MODES = [
-  { id: 'heartbeat', label: '心动模式', glyph: 'M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z' },
-  { id: 'roam', label: '私人漫游', glyph: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.8 5.2-2.3 5.3-5.3 2.3 2.3-5.3 5.3-2.3Z' },
+  { id: 'heartbeat', label: '心动模式', hint: '从红心歌曲出发连续播放', glyph: 'M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z' },
+  { id: 'roam', label: '私人漫游', hint: '按你的口味一直放下去', glyph: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.8 5.2-2.3 5.3-5.3 2.3 2.3-5.3 5.3-2.3Z' },
 ] as const
 
 type TileState = 'idle' | 'starting' | 'playing' | 'paused'
 
-function TileIcon({ glyph, state }: { glyph: string; state: TileState }) {
-  return <span className={modeStyles.icon} aria-hidden="true">
-    {state === 'starting' ? <span className={modeStyles.spinner} />
-      : state === 'playing' || state === 'paused' ? <EqIndicator paused={state === 'paused'} />
-      : <>
-        <span className={modeStyles.glyph}>
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
-            strokeLinecap="round" strokeLinejoin="round"><path d={glyph} /></svg>
-        </span>
-        <svg className={modeStyles.playGlyph} width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6a.5.5 0 0 0 .77.42l7.4-4.8a.5.5 0 0 0 0-.84l-7.4-4.8A.5.5 0 0 0 5 3.2Z" /></svg>
-      </>}
-  </span>
+function StateBadge({ glyph, state }: { glyph: string; state: TileState }) {
+  if (state === 'starting') return <span className={styles.spinner} aria-hidden="true" />
+  if (state === 'playing' || state === 'paused') return <span className={styles.eq}><EqIndicator paused={state === 'paused'} /></span>
+  return <svg className={styles.glyph} width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={glyph} /></svg>
 }
 
+/** 网易云听歌模式：与每日推荐、私人雷达同款卡片，排在推荐卡片行里。 */
 export function NeteaseListeningModes() {
   const enabled = useProviderStore(state => {
     const netease = state.byId.netease
@@ -42,13 +31,11 @@ export function NeteaseListeningModes() {
   const account = useProviderStore(() => providerAccountSession('netease'))
   const active = usePlaylistStore(state => neteaseListeningMode(state.queueContextId, account))
   const isPlaying = usePlayerStore(state => state.status === 'playing' || state.status === 'loading')
-  const indicatorMotion = useMotion('indicatorMotion')
-  const reducedMotion = useSystemReducedMotion()
   const attempt = useRef(0)
   const [pending, setPending] = useState<{ account: number; mode: NeteaseListeningMode }>()
-  const [feedback, setFeedback] = useState<{ account: number; message: string }>()
+  const [feedback, setFeedback] = useState<{ account: number; mode: NeteaseListeningMode; message: string }>()
   const starting = pending?.account === account ? pending.mode : undefined
-  const message = feedback?.account === account ? feedback.message : undefined
+  const failed = feedback?.account === account ? feedback : undefined
 
   async function choose(mode: NeteaseListeningMode) {
     const request = ++attempt.current
@@ -64,11 +51,11 @@ export function NeteaseListeningModes() {
         ? await window.desktop.playbackRequest({ type: 'action', store: 'controls', action: 'startNeteaseListeningMode', args: [mode] })
         : await startNeteaseListeningMode(mode)
       if (request !== attempt.current || account !== providerAccountSession('netease')) return
-      if (result === 'no-likes') setFeedback({ account, message: '先在网易云喜欢一首歌，再开启心动模式' })
-      else if (result === 'failed') setFeedback({ account, message: '选歌失败，再点一次重试' })
+      if (result === 'no-likes') setFeedback({ account, mode, message: '先在网易云喜欢一首歌' })
+      else if (result === 'failed') setFeedback({ account, mode, message: '选歌失败，再点一次重试' })
     } catch {
       if (request === attempt.current && account === providerAccountSession('netease')) {
-        setFeedback({ account, message: '选歌失败，再点一次重试' })
+        setFeedback({ account, mode, message: '选歌失败，再点一次重试' })
       }
     } finally {
       if (request === attempt.current) setPending(undefined)
@@ -77,36 +64,35 @@ export function NeteaseListeningModes() {
 
   if (!enabled) return null
   // 点下立即切换选中态，不等网络返回；失败时撤回高亮。
-  const selected = starting ?? (message ? null : active)
-  const selectedLabel = MODES.find(mode => mode.id === selected)?.label
+  const selected = starting ?? (failed ? null : active)
   const stateOf = (id: NeteaseListeningMode): TileState => id === starting ? 'starting'
     : id !== selected ? 'idle'
     : isPlaying ? 'playing' : 'paused'
-  // 状态固定占这一行，切换时页面不跳动。
-  const caption = message
-    ?? (starting ? `正在为你选歌：${selectedLabel}`
-      : selectedLabel ? `${isPlaying ? '正在连续播放' : '已暂停'}：${selectedLabel}`
-      : '点一下开始连续播放')
-  const indicatorTransition = indicatorMotion && !reducedMotion ? springSnappy : { duration: 0 }
+  const subtitleOf = (id: NeteaseListeningMode): string => {
+    if (failed?.mode === id) return failed.message
+    const state = stateOf(id)
+    return state === 'starting' ? '正在为你选歌…'
+      : state === 'playing' ? '正在连续播放'
+      : state === 'paused' ? '已暂停，点击继续'
+      : MODES.find(mode => mode.id === id)!.hint
+  }
 
-  return <section className={styles.section} aria-label="网易云听歌模式">
-    <header className={styles.header}>
-      <div><h3>听歌模式</h3><p className={`${styles.caption} ${message ? modeStyles.captionFailed : ''}`} role="status">{caption}</p></div>
-    </header>
-    <LayoutGroup id="netease-listening-modes">
-      <div className={modeStyles.row} role="group" aria-label="网易云听歌模式">
-        {MODES.map(({ id, label, glyph }) => {
-          const state = stateOf(id)
-          return <button key={id} type="button" className={`${modeStyles.tile} no-drag`}
-            aria-pressed={id === selected} aria-busy={state === 'starting'} data-state={state}
-            data-tip={id === active ? (isPlaying ? '暂停播放' : '继续播放') : undefined}
-            onClick={() => void choose(id)}>
-            {id === selected && <motion.span layoutId="netease-mode-indicator" className={modeStyles.indicator} transition={indicatorTransition} />}
-            <TileIcon glyph={glyph} state={state} />
-            <span className={modeStyles.label}>{label}</span>
-          </button>
-        })}
-      </div>
-    </LayoutGroup>
-  </section>
+  return <>
+    {MODES.map(({ id, label, glyph }) => {
+      const state = stateOf(id)
+      return <HeroCard key={id} title={label} subtitle={subtitleOf(id)}
+        art={<span className={styles.art} data-mode={id} aria-hidden="true">
+          <svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"
+            strokeLinecap="round" strokeLinejoin="round"><path d={glyph} /></svg>
+        </span>}
+        badge={<StateBadge glyph={glyph} state={state} />}
+        subtitleRole={failed?.mode === id ? 'status' : undefined}
+        buttonProps={{
+          'aria-pressed': id === selected,
+          'aria-busy': state === 'starting',
+          'data-tip': id === active ? (isPlaying ? '暂停播放' : '继续播放') : undefined,
+        }}
+        onClick={() => void choose(id)} />
+    })}
+  </>
 }

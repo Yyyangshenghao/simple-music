@@ -94,6 +94,7 @@
 .status button:hover { color: var(--sm-text-primary); border-color: var(--sm-accent); }
 
 .content {
+  container: recommendation / inline-size;
   position: relative;
   z-index: 1;
   min-height: 218px;
@@ -107,6 +108,11 @@
   flex-wrap: wrap;
   gap: 14px;
   flex: 0 0 auto;
+}
+
+/* 网易云一行四张卡（含听歌模式）；放不下牌堆时折成两行两张，把宽度让给右侧牌堆。 */
+@container recommendation (max-width: 1220px) {
+  .heroCards[data-with-extra] { max-width: 314px; }
 }
 
 /* 堆叠靠近左侧推荐卡，与下方栏目共用左侧阅读起点；余量留在右侧，不在两组之间空出大缝。 */
@@ -155,3 +161,4 @@
   .stage { width: 100%; justify-content: center; padding-left: 0; }
   .topInfo { width: 180px; }
 }
+.header:empty { display: none; }
