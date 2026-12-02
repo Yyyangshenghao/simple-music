@@ -48,7 +48,6 @@
 /* 来源筛选：果冻单选，放不下时横向滚动 */
 .filters { flex-shrink: 0; padding: 8px 12px 10px; overflow-x: auto; scrollbar-width: none; }
 .filters::-webkit-scrollbar { display: none; }
-.jelly { --jr-chip: transparent; --jr-edge: var(--sm-border); }
 .count { margin-left: 6px; font-size: 11px; font-variant-numeric: tabular-nums; opacity: 0.6; }
 
 .listHead { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 62px 8px 24px; border-top: 1px solid var(--sm-border); border-bottom: 1px solid var(--sm-border); color: var(--sm-text-muted); font-size: 11px; }

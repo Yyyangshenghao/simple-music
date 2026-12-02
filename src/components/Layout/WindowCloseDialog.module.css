@@ -19,15 +19,6 @@
 
 .title { margin: 0 0 20px; font-size: var(--sm-dialog-title-size); font-weight: 600; line-height: 1.4; }
 .options {
-  --jr-chip: var(--glass-bg-base);
-  --jr-edge: var(--glass-border-base);
-  --jr-active: linear-gradient(color-mix(in srgb, white 7%, transparent), transparent), var(--sm-fill-active);
-  --jr-active-text: var(--sm-text-primary);
-  --jr-active-edge: var(--glass-border-card);
-  --jr-active-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
-    0 1px 2px color-mix(in srgb, black 14%, transparent),
-    0 4px 12px -4px color-mix(in srgb, black 22%, transparent);
   --jr-h: 36px;
   --jr-font: 13px;
 }

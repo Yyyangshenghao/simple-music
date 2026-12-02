@@ -1,0 +1,8 @@
+/* 设置页分段切换随界面风格（tokens.css 的 --ctl-*）。
+   Astryx 的滑动选中块（容器 ::before）逐帧复制选中项的计算样式，所以只改选中项本身即可。 */
+.root { background: var(--ctl-surface); box-shadow: var(--ctl-ring); }
+.root [role='radio'][aria-checked='true'] {
+  background: var(--ctl-active-bg);
+  color: var(--ctl-active-text);
+  box-shadow: var(--ctl-active-ring);
+}

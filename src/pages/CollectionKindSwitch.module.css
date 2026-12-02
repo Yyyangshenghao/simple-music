@@ -1,11 +1,5 @@
-/* 果冻单选随界面风格（tokens.css 的 --ctl-*）：毛玻璃为浅玻璃 + 带高光的玻璃片，简单为实色，流体为通透细边。
-   左侧抵掉预留空间，选专辑时被挤开的「歌单」也不越出下方网格的左边。 */
+/* 左侧抵掉预留空间，选专辑时被挤开的「歌单」也不越出下方网格的左边。 */
 .radio {
-  --jr-chip: var(--ctl-surface);
-  --jr-ring: var(--ctl-ring);
-  --jr-active: var(--ctl-active-bg);
-  --jr-active-text: var(--ctl-active-text);
-  --jr-active-ring: var(--ctl-active-ring);
   align-self: flex-start;
   margin: calc(-1 * var(--jr-pad-y)) 0 calc(-1 * var(--jr-pad-y)) calc(12px - var(--jr-pad-x));
 }

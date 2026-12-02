@@ -1,4 +1,5 @@
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import styles from './SettingsSegmented.module.css'
 
 export interface SegmentedOption<T extends string | number> {
   value: T
@@ -21,7 +22,7 @@ export function SettingsSegmented<T extends string | number>({ label, value, opt
 }) {
   return (
     <SegmentedControl label={label} size="sm" layout={fill ? 'fill' : 'hug'} isDisabled={disabled}
-      className={`no-drag${className ? ` ${className}` : ''}`}
+      className={`no-drag ${styles.root}${className ? ` ${className}` : ''}`}
       value={value == null ? '' : String(value)}
       onChange={(next) => {
         const option = options.find((item) => String(item.value) === next)

@@ -20,9 +20,9 @@
 .button:active:not(:disabled), .button[aria-expanded='true'] { background: var(--sm-fill-active); color: var(--sm-text-primary); }
 .button:disabled { opacity: .4; cursor: default; }
 .button[data-icon-action] { width: 32px; height: 32px; padding: 0; }
-.button[data-primary] { background: var(--sm-accent); color: var(--sm-text-on-accent); border-radius: var(--sm-radius-pill); }
-.button[data-primary]:hover:not(:disabled) { background: var(--sm-accent-hover); color: var(--sm-text-on-accent); }
-.button[data-primary]:active:not(:disabled) { background: var(--sm-accent-pressed); }
+/* 主操作（都是「播放全部」类）随界面风格（--ctl-cta-*）。 */
+.button[data-primary] { background: var(--ctl-cta-bg); color: var(--ctl-cta-text); box-shadow: var(--ctl-cta-ring); border-radius: var(--sm-radius-pill); }
+.button[data-primary]:hover:not(:disabled), .button[data-primary]:active:not(:disabled) { background: var(--ctl-cta-hover-bg); color: var(--ctl-cta-text); }
 .button[data-danger]:hover:not(:disabled) { color: var(--sm-color-danger); background: color-mix(in srgb, var(--sm-color-danger) 8%, transparent); }
 .button[data-compact] { min-height: 28px; padding-inline: 8px; font-size: 11px; }
 .button[data-compact][data-icon-action] { width: 28px; height: 28px; padding: 0; }

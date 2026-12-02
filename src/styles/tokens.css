@@ -250,7 +250,7 @@
    只切换面板、菜单与弹窗读的 --glass-*；按钮保持各组件自己的样式。
    放在主题块之后：与 data-theme 单属性选择器同特异性时靠后者胜出。 */
 
-/* 风格化控件（--ctl-*）：顶栏导航、收藏页类型切换、播放栏播放键这类“门面”控件随风格换语言，
+/* 风格化控件（--ctl-*）：顶栏导航、分段切换/选项卡、果冻单选、播放键与「播放全部」这类“门面”控件随风格换语言，
    普通按钮不受影响。-ring 是完整的 box-shadow 列表（细边 + 投影）。
    毛玻璃（默认）：半透明玻璃片，选中项带顶部高光；面板直接用上方主题块里的 --glass-*。 */
 :root {
@@ -267,6 +267,11 @@
   --ctl-play-ring:   var(--ctl-active-ring);
   --ctl-play-ink:    var(--sm-text-primary);
   --ctl-play-rim:    none;
+  /* 主操作（播放全部等）：随风格从强调色实底变为玻璃片/通透细边。 */
+  --ctl-cta-bg:       var(--ctl-active-bg);
+  --ctl-cta-hover-bg: linear-gradient(color-mix(in srgb, white 10%, transparent), transparent), color-mix(in srgb, var(--sm-text-primary) 16%, transparent);
+  --ctl-cta-text:     var(--sm-text-primary);
+  --ctl-cta-ring:     var(--ctl-active-ring);
 }
 
 
@@ -305,6 +310,10 @@
   --ctl-active-text: var(--sm-text-on-accent);
   --ctl-active-ring: 0 1px 4px rgba(0, 0, 0, 0.12);
   --ctl-play-ink:    var(--sm-text-on-accent);
+  --ctl-cta-bg:       var(--sm-accent);
+  --ctl-cta-hover-bg: var(--sm-accent-hover);
+  --ctl-cta-text:     var(--sm-text-on-accent);
+  --ctl-cta-ring:     none;
 }
 /* 兜底：彻底关掉 backdrop-filter，消除 saturate()/blur() 的逐帧重取样成本 */
 [data-surface-style='plain'] *,
@@ -339,6 +348,7 @@
   --ctl-play-bg:     transparent;
   --ctl-play-ring:   0 4px 12px -6px rgba(0, 0, 0, 0.28);
   --ctl-play-rim:    block;
+  --ctl-cta-hover-bg: color-mix(in srgb, var(--sm-text-primary) 10%, transparent);
 }
 
 /* ── 无障碍：去除动画 ── */

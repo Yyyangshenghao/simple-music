@@ -154,7 +154,7 @@ export function LyricsMemoryDialog({ onClose }: { onClose(): void }) {
         options={[{ value: 'recent', label: '最近添加' }, { value: 'name', label: '按歌名' }, { value: 'artist', label: '按歌手' }]} />
     </div>
     <div className={styles.filters}>
-      <JellyRadio<LyricOrigin | 'all'> items={filters} value={activeOrigin} size="sm" ariaLabel="按来源筛选" className={styles.jelly}
+      <JellyRadio<LyricOrigin | 'all'> items={filters} value={activeOrigin} size="sm" ariaLabel="按来源筛选"
         onChange={value => { setOrigin(value); reset() }} />
     </div>
     <div className={styles.listHead}>
