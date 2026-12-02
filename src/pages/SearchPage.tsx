@@ -52,8 +52,10 @@ export function SearchPage({ keyword, initialState, focusInput }: { keyword: str
   const activeFilter = sourceFilter && sources.includes(sourceFilter) ? sourceFilter : null
   const visibleSources = activeFilter ? [activeFilter] : sources
   const visibleCatalogSources = visibleSources.filter((source) => source !== 'bilibili')
-  const songsOnly = visibleSources.length > 0 && visibleCatalogSources.length === 0
-  const category = songsOnly ? 'songs' : selectedCategory
+  // 哔哩哔哩只有视频：短视频作歌曲，长视频（分 P 合集）作专辑，没有歌手和歌单。
+  const bilibiliOnly = visibleSources.length > 0 && visibleCatalogSources.length === 0
+  const availableCategories = (Object.keys(categories) as Category[]).filter(item => !bilibiliOnly || item === 'all' || item === 'songs' || item === 'albums')
+  const category = availableCategories.includes(selectedCategory) ? selectedCategory : 'all'
 
   const bilibiliTracks = useMemo(() => {
     const catalogTracks = sources.filter(source => source !== 'bilibili').flatMap(source => songs[source]?.data ?? [])
@@ -68,7 +70,7 @@ export function SearchPage({ keyword, initialState, focusInput }: { keyword: str
   const visibleArtists = visibleSources.flatMap((source) => artists[source]?.data ?? [])
   const visibleAlbums = visibleSources.flatMap((source) => albums[source]?.data ?? [])
   const visiblePlaylists = visibleSources.flatMap((source) => playlists[source]?.data ?? [])
-  const albumsLoading = visibleCatalogSources.some((source) => !albums[source] || albums[source]?.status === 'loading')
+  const albumsLoading = visibleSources.some((source) => !albums[source] || albums[source]?.status === 'loading')
   const playlistsLoading = visibleCatalogSources.some((source) => !playlists[source] || playlists[source]?.status === 'loading')
   const songsLoading = visibleSources.some((source) => !songs[source] || songs[source]?.status === 'loading')
   const artistsLoading = visibleCatalogSources.some((source) => !artists[source] || artists[source]?.status === 'loading')
@@ -190,9 +192,9 @@ export function SearchPage({ keyword, initialState, focusInput }: { keyword: str
         {suggestions}
         <div className={styles.results} ref={selection.rootRef} {...selection.surfaceProps}>
           {keyword && sources.length > 0 && <div className={styles.toolbar}>
-            {!songsOnly && <div className={styles.categories} role="group" aria-label="筛选搜索类型">
-              {(Object.keys(categories) as Category[]).map((item) => <button type="button" key={item} aria-pressed={category === item} onClick={() => changeFilters({ category: item })}>{categories[item]}</button>)}
-            </div>}
+            <div className={styles.categories} role="group" aria-label="筛选搜索类型">
+              {availableCategories.map((item) => <button type="button" key={item} aria-pressed={category === item} onClick={() => changeFilters({ category: item })}>{categories[item]}</button>)}
+            </div>
             <div className={styles.filters} role="group" aria-label="筛选搜索来源">
               <button type="button" aria-pressed={!activeFilter} onClick={() => changeFilters({ sourceFilter: null })}>全部平台</button>
               {sources.map((source) => (

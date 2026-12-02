@@ -5,7 +5,12 @@ import { readStoredDeviceValue, setDeviceIdentityDir } from './device-identity'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   BilibiliRiskError,
+  getBilibiliAlbum,
   getBilibiliPlayInfo,
+  parseBilibiliCid,
+  partTitleText,
+  readPartTitles,
+  searchBilibiliBrowse,
   getBilibiliVideoTrack,
   isBilibiliMediaHost,
   mapPlayUrl,
@@ -190,5 +195,72 @@ describe('直达视频详情', () => {
     const calls = vi.mocked(fetchImpl).mock.calls.length
     await expect(getBilibiliVideoTrack(bvid, fetchImpl)).rejects.toThrow('BILIBILI_BREAKER_OPEN')
     expect(vi.mocked(fetchImpl).mock.calls).toHaveLength(calls)
+  })
+})
+
+describe('分 P 合集当专辑', () => {
+  it('剥掉分 P 序号，纯数字歌名保留', () => {
+    expect(partTitleText('001. 夜曲-周杰伦')).toBe('夜曲-周杰伦')
+    expect(partTitleText('01 - 周杰伦 - 晴天')).toBe('周杰伦 - 晴天')
+    expect(partTitleText('1.兰亭序')).toBe('兰亭序')
+    expect(partTitleText('P3 稻香')).toBe('稻香')
+    expect(partTitleText('1874')).toBe('1874')
+  })
+
+  it('按全合集重复出现的段判定歌手，合唱拆开，只写歌名的分 P 用多数歌手兜底', () => {
+    const readings = readPartTitles(['周杰伦 - 夜曲', '晴天-周杰伦', '周杰伦、Lara梁心颐 - 珊瑚海', '稻香'], '周杰伦精选')
+    expect(readings).toEqual([
+      { name: '夜曲', artists: ['周杰伦'] },
+      { name: '晴天', artists: ['周杰伦'] },
+      { name: '珊瑚海', artists: ['周杰伦', 'Lara梁心颐'] },
+      { name: '稻香', artists: ['周杰伦'] },
+    ])
+    expect(readPartTitles(['1.兰亭序', '2.花海'], '合集')).toEqual([
+      { name: '兰亭序', artists: [] },
+      { name: '花海', artists: [] },
+    ])
+  })
+
+  it('浏览搜索把长视频拆到专辑，短视频留作歌曲', async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => String(input).includes('finger/spi')
+      ? json({ code: 0, data: { b_3: 'buvid' } })
+      : json({ code: 0, data: { result: [
+        { bvid: 'BV1q4FTeBEMj', title: '周杰伦精选100首', author: '合集UP', duration: '419:2', pic: '//i0.hdslb.com/c.jpg', play: '100' },
+        { bvid: 'BV1BZbSzZEGT', title: '《晴天》周杰伦', author: 'UP', duration: '4:30', pic: '//i0.hdslb.com/a.jpg' },
+      ] } }))
+    const result = await searchBilibiliBrowse('周杰伦', fetchImpl as typeof fetch)
+    expect(result.songs.map((track) => track.bvid)).toEqual(['BV1BZbSzZEGT'])
+    expect(result.albums).toEqual([expect.objectContaining({ type: 'album', id: 'BV1q4FTeBEMj', name: '周杰伦精选100首', creator: '合集UP', trackCountKnown: false, playCount: 100 })])
+  })
+
+  it('专辑逐 P 列出，id 带分 P 序号，播放只接受本视频的 cid', async () => {
+    const view = { code: 0, data: {
+      bvid: 'BV1q4FTeBEMj', title: '周杰伦精选', pic: '//i0.hdslb.com/c.jpg', owner: { name: '合集UP' }, stat: { view: 5 },
+      pages: [{ cid: 11, page: 1, part: '001. 夜曲-周杰伦', duration: 228 }, { cid: 22, page: 2, part: '002. 晴天-周杰伦', duration: 270 }],
+    } }
+    const calls: string[] = []
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      calls.push(url)
+      if (url.includes('finger/spi')) return json({ code: 0, data: { b_3: 'buvid' } })
+      if (url.includes('/view')) return json(view)
+      return json({ code: 0, data: { dash: { audio: [{ id: 30280, baseUrl: 'https://upos-sz.bilivideo.com/a.m4s?deadline=9999999999' }] } } })
+    })
+    const { album, tracks } = await getBilibiliAlbum('BV1q4FTeBEMj', fetchImpl as typeof fetch)
+    expect(album).toMatchObject({ type: 'album', name: '周杰伦精选', trackCount: 2, trackCountKnown: true, creator: '合集UP' })
+    expect(tracks[1]).toMatchObject({
+      id: 'BV1q4FTeBEMj:p2', bvid: 'BV1q4FTeBEMj', cid: 22, page: 2, name: '晴天', artist: '周杰伦', duration: 270000,
+      album: '周杰伦精选', videoTitle: '晴天-周杰伦', bilibiliLyricHint: { name: '晴天', artists: ['周杰伦'] },
+    })
+    await getBilibiliPlayInfo('BV1q4FTeBEMj', fetchImpl as typeof fetch, Date.now(), 22)
+    expect(calls.at(-1)).toContain('cid=22')
+    await expect(getBilibiliPlayInfo('BV1q4FTeBEMj', fetchImpl as typeof fetch, Date.now(), 33)).rejects.toThrow('BILIBILI_PART_NOT_FOUND')
+  })
+
+  it('cid 参数只接受正整数', () => {
+    expect(parseBilibiliCid(null)).toBeNull()
+    expect(parseBilibiliCid('42')).toBe(42)
+    expect(parseBilibiliCid('0')).toBeNaN()
+    expect(parseBilibiliCid('1e3')).toBeNaN()
   })
 })

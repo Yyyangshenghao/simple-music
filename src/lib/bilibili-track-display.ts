@@ -15,13 +15,24 @@ export function withBilibiliDisplayReading(track: Track, catalogTracks: Track[])
   } } : track
 }
 
+/** 分 P 合集里的单曲：服务端已按整张合集认出歌名歌手，分 P 标题只是「歌手 - 歌名」，不再重复展示。 */
+function partReading(track: Track): { name: string; artists: string[] } | undefined {
+  const saved = track.bilibiliDisplayReading
+  return Number(track.page) > 0 && typeof saved?.name === 'string' && saved.name.trim() && Array.isArray(saved.artists) ? saved : undefined
+}
+
 export function bilibiliTrackDisplay(track?: Track | null, matched?: Track) {
   if (track?.source !== 'bilibili') return undefined
   const original = bilibiliVideoTitle(track)
+  const part = partReading(track)
   if (matched) return {
     name: matched.name,
     artist: matched.artist,
-    caption: matched.name !== original ? original : undefined,
+    caption: !part && matched.name !== original ? original : undefined,
+  }
+  if (part) {
+    const uploader = typeof track.uploader === 'string' ? track.uploader : ''
+    return { name: part.name, artist: part.artists.join(' / ') || (uploader ? `UP 主 · ${uploader}` : '歌手未识别'), caption: undefined }
   }
   const readings = bilibiliSongReadings(original, track.bilibiliLyricHint)
   const saved = track.bilibiliDisplayReading
