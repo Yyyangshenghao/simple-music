@@ -12,6 +12,7 @@ import type {
   WindowCloseChoice,
   GameModeState,
   TrayPlaybackState,
+  NotchLyricsPayload,
   LoginResult,
   QrLoginPoll,
   OkResult,
@@ -85,6 +86,7 @@ const api = {
   onGameModeChange: (cb: (state: GameModeState) => void) => on<GameModeState>('game-mode:state-changed', cb),
   updateTrayPlayback: (state: TrayPlaybackState): Promise<OkResult> => ipcRenderer.invoke('tray:update-playback', state),
   pushNotchSpectrum: (bars: number[]): void => ipcRenderer.send('notch:spectrum', bars),
+  pushNotchLyrics: (payload: NotchLyricsPayload): void => ipcRenderer.send('notch:lyrics', payload),
   startAppleAudioCapture: (): Promise<boolean> => ipcRenderer.invoke('apple:audio-capture-start'),
   onFlushListeningReports: (cb: () => Promise<void>): (() => void) => on<unknown>('playback:flush-listening', (id) => {
     if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) return

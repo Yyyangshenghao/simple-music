@@ -6,13 +6,14 @@ import { preventLyricsActivation } from './macos-lyrics-window'
 import { readMacNotch } from './macos-notch'
 import { NOTCH_PANEL, notchWindowSize } from '../../src/lib/notch-layout'
 import type { IpcMainInvokeEvent } from 'electron'
-import type { HotBounds, NotchLayout, TrayPlaybackState } from '../../src/types/ipc'
+import type { HotBounds, NotchLayout, NotchLyricsPayload, TrayPlaybackState } from '../../src/types/ipc'
 
 /** 光标轮询间隔：窗口平时整窗穿透，只能由主进程判断是否进入刘海热区。 */
 const HOVER_POLL_MS = 50
 
 let win: BrowserWindow | null = null
 let state: TrayPlaybackState | null = null
+let lyrics: NotchLyricsPayload | null = null
 let layout: NotchLayout | null = null
 let hitBounds: HotBounds | null = null
 let hovered = false
@@ -126,6 +127,7 @@ function createWindow(): BrowserWindow {
     if (win !== next || next.isDestroyed()) return
     send('overlay:notch-layout', layout)
     if (state) send('overlay:notch-state', state)
+    if (lyrics) send('overlay:notch-lyrics', lyrics)
   })
   next.on('closed', () => {
     if (win !== next) return
@@ -174,6 +176,23 @@ export function pushNotchSpectrum(bars: unknown): void {
     return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0
   })
   send('overlay:notch-spectrum', clean)
+}
+
+/** 歌词快照缓存一份，窗口重载后重放；只做形状校验，文本截断防止异常大包。 */
+export function pushNotchLyrics(payload: unknown): void {
+  const p = payload as Partial<NotchLyricsPayload> | null
+  if (!p || typeof p !== 'object' || typeof p.line !== 'string' || !p.clock || typeof p.clock !== 'object') return
+  const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0)
+  lyrics = {
+    trackKey: typeof p.trackKey === 'string' ? p.trackKey.slice(0, 200) : null,
+    lineIndex: num(p.lineIndex),
+    line: p.line.slice(0, 500),
+    nextLine: typeof p.nextLine === 'string' ? p.nextLine.slice(0, 500) : '',
+    lineDurationMs: Math.max(0, num(p.lineDurationMs)),
+    wordLine: p.wordLine && Array.isArray(p.wordLine.words) && p.wordLine.words.length <= 300 ? p.wordLine : undefined,
+    clock: { elapsedMs: num(p.clock.elapsedMs), playing: !!p.clock.playing, rate: num(p.clock.rate) || 1 },
+  }
+  send('overlay:notch-lyrics', lyrics)
 }
 
 export function setNotchHitBounds(bounds: Partial<HotBounds> | null): void {

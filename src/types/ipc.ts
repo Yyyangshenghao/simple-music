@@ -123,6 +123,19 @@ export interface TrayPlaybackState {
   miniPlayer?: boolean
 }
 
+/** 刘海歌词：只在当前曲目歌词已就绪时带正文，空串表示没有可显示的歌词。 */
+export interface NotchLyricsPayload {
+  trackKey: string | null
+  lineIndex: number
+  line: string
+  nextLine: string
+  /** 本句时长（毫秒），长句在窄翅膀里按进度横向滚动。 */
+  lineDurationMs: number
+  wordLine?: WordLyricLine
+  /** 本句已播放毫秒数快照（含歌词偏移），刘海按收到时刻外推。 */
+  clock: { elapsedMs: number; playing: boolean; rate: number }
+}
+
 /** 刘海窗口布局：notch 贴合实体刘海，island 为无刘海屏幕顶部的浮岛。 */
 export interface NotchLayout {
   mode: 'notch' | 'island'
@@ -305,6 +318,8 @@ export interface IpcChannels {
   'tray:update-playback': { req: TrayPlaybackState; res: OkResult }
   /** 单向 send：播放运行时向刘海窗口推送频谱。 */
   'notch:spectrum': { req: number[]; res: void }
+  /** 单向 send：播放运行时向刘海窗口推送当前歌词与时钟快照。 */
+  'notch:lyrics': { req: NotchLyricsPayload; res: void }
   'window:show': { req: void; res: void }
   'window:minimize': { req: void; res: void }
   'window:toggle-fullscreen': { req: void; res: void }
@@ -413,4 +428,5 @@ export interface OverlayEvents {
   'overlay:notch-hover': boolean
   /** 0–1 的若干段频谱，约 20fps。 */
   'overlay:notch-spectrum': number[]
+  'overlay:notch-lyrics': NotchLyricsPayload
 }

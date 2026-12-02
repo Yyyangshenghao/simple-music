@@ -6,7 +6,8 @@ import { useVisualStore } from '../stores/visual'
  * 只有开着需要的悬浮窗时，才保留对应的后台生产（歌词、封面取色）。
  */
 export function overlaysNeedLyrics(): boolean {
-  return useVisualStore.getState().fx.desktopLyrics || useSettingsStore.getState().miniPlayerEnabled
+  const settings = useSettingsStore.getState()
+  return useVisualStore.getState().fx.desktopLyrics || settings.miniPlayerEnabled || settings.notchEnabled
 }
 
 export function overlaysNeedAmbient(): boolean {

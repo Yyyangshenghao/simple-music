@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { LyricsPayload, WallpaperPayload, MiniPlayerPayload, HotBounds, TrayPlaybackState, NotchLayout } from '../../src/types/ipc'
+import type { LyricsPayload, WallpaperPayload, MiniPlayerPayload, HotBounds, TrayPlaybackState, NotchLayout, NotchLyricsPayload } from '../../src/types/ipc'
 import type { Track } from '../../src/types/domain'
 
 // preload 早于页面脚本执行：先接住首屏快照，避免 React effect 尚未订阅时丢状态。
@@ -55,6 +55,12 @@ ipcRenderer.on('overlay:notch-layout', (_event, payload: NotchLayout) => {
 })
 ipcRenderer.on('overlay:notch-hover', (_event, hovered: boolean) => {
   for (const listener of notchHoverListeners) listener(!!hovered)
+})
+let notchLyrics: NotchLyricsPayload | null = null
+const notchLyricsListeners = new Set<(payload: NotchLyricsPayload) => void>()
+ipcRenderer.on('overlay:notch-lyrics', (_event, payload: NotchLyricsPayload) => {
+  notchLyrics = payload
+  for (const listener of notchLyricsListeners) listener(payload)
 })
 ipcRenderer.on('overlay:notch-spectrum', (_event, bars: number[]) => {
   for (const listener of notchSpectrumListeners) listener(bars)
@@ -125,6 +131,11 @@ const api = {
   onNotchSpectrum: (cb: (bars: number[]) => void): (() => void) => {
     notchSpectrumListeners.add(cb)
     return () => { notchSpectrumListeners.delete(cb) }
+  },
+  onNotchLyrics: (cb: (p: NotchLyricsPayload) => void): (() => void) => {
+    notchLyricsListeners.add(cb)
+    if (notchLyrics) cb(notchLyrics)
+    return () => { notchLyricsListeners.delete(cb) }
   },
   notchControl: (action: string, value?: number) => ipcRenderer.invoke('overlay:notch-control', { action, value }),
   notchOpenMain: () => ipcRenderer.invoke('overlay:notch-open-main'),

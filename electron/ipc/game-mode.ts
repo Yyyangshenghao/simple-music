@@ -2,7 +2,7 @@ import { ipcMain } from 'electron'
 import { getGameMode, setGameMode } from '../modules/game-mode'
 import { showPlayerFromTray, trayControl, updateTrayPlayback } from '../modules/tray-manager'
 import { hideTrayPlayer, isTrayPlayerSender } from '../modules/tray-player'
-import { isNotchSender, pushNotchSpectrum, setNotchHitBounds } from '../modules/notch-window'
+import { isNotchSender, pushNotchLyrics, pushNotchSpectrum, setNotchHitBounds } from '../modules/notch-window'
 import type { GameModeState, HotBounds, TrayPlaybackState } from '../../src/types/ipc'
 
 export function registerGameModeIpc(): void {
@@ -28,6 +28,7 @@ export function registerGameModeIpc(): void {
 
   // 刘海：频谱由播放运行时单向推送；其余通道只认刘海窗口自身。
   ipcMain.on('notch:spectrum', (_event, bars: unknown) => pushNotchSpectrum(bars))
+  ipcMain.on('notch:lyrics', (_event, payload: unknown) => pushNotchLyrics(payload))
   const notchDenied = { ok: false, error: 'INVALID_NOTCH_SENDER' }
   ipcMain.handle('overlay:notch-control', (event, arg: { action: string; value?: number }) =>
     isNotchSender(event)

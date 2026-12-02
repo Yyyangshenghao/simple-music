@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { NOTCH_PANEL, notchExpandedWidth, notchWindowSize } from './notch-layout'
 
 describe('notch layout', () => {
-  it('窗口按展开态定尺寸并留出阴影边', () => {
+  it('窗口按最大形态定尺寸：容得下两侧歌词翅膀与带歌词的展开面板', () => {
     const layout = { mode: 'notch' as const, notchWidth: 185, notchHeight: 32 }
     expect(notchWindowSize(layout)).toEqual({
-      width: NOTCH_PANEL.expandedWidth + NOTCH_PANEL.margin * 2,
-      height: 32 + NOTCH_PANEL.expandedBody + NOTCH_PANEL.margin,
+      width: 185 + NOTCH_PANEL.lyricWing * 2 + NOTCH_PANEL.margin * 2,
+      height: 32 + NOTCH_PANEL.expandedBody + NOTCH_PANEL.lyricsBlock + NOTCH_PANEL.margin,
     })
   })
 

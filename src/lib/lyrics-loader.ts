@@ -526,7 +526,7 @@ export function initLyricsLoader(): () => void {
   const syncEnabled = () => { const enabled = lyricsEnabled(); if (enabled !== wasEnabled) { wasEnabled = enabled; sync() } }
   const stopGame = useGameModeStore.subscribe(syncEnabled)
   const stopVisual = useVisualStore.subscribe((state, previous) => { if (state.fx.desktopLyrics !== previous.fx.desktopLyrics) syncEnabled() })
-  const stopOverlaySettings = useSettingsStore.subscribe((state, previous) => { if (state.miniPlayerEnabled !== previous.miniPlayerEnabled) syncEnabled() })
+  const stopOverlaySettings = useSettingsStore.subscribe((state, previous) => { if (state.miniPlayerEnabled !== previous.miniPlayerEnabled || state.notchEnabled !== previous.notchEnabled) syncEnabled() })
   sync()
   stopLyricsLoader = () => {
     if (disposed) return

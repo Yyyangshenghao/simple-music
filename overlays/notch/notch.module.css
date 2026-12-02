@@ -51,8 +51,6 @@ button:disabled {
 /* 刘海模式与实体刘海同为纯黑，衔接处看不出边界。 */
 .shape {
   position: absolute;
-  left: 50%;
-  translate: -50% 0;
   background: #000;
   transform-origin: 50% 0;
   will-change: width, height;
@@ -97,11 +95,10 @@ button:disabled {
   position: absolute;
   inset: 0 0 auto;
   height: var(--notch-row);
-  display: flex;
+  display: grid;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 10px;
+  justify-content: center;
+  padding: 0;
   box-sizing: border-box;
   opacity: 0;
   transition: opacity 160ms ease;
@@ -115,7 +112,32 @@ button:disabled {
 }
 
 .stage[data-mode='island'] .row {
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
   padding: 0 12px 0 5px;
+}
+
+.wingLeft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage[data-mode='notch'] .wingLeft {
+  justify-content: flex-start;
+  padding-left: 10px;
+}
+
+.wingRight {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stage[data-mode='notch'] .wingRight {
+  padding: 0 10px 0 6px;
 }
 
 /* 浮岛两端是半圆，封面做成圆形贴合左端。 */
@@ -400,4 +422,98 @@ button:disabled {
 
 .progress > span:last-child {
   text-align: right;
+}
+
+/* ── 歌词 ── */
+.lyricSwap {
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 18px;
+  overflow: hidden;
+}
+
+.lyricSlot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+}
+
+.lyricViewport {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* 只有放不下需要滚动时两端淡出；放得下的句子不裁字。 */
+.lyricViewport[data-overflow] {
+  mask-image: linear-gradient(to right, transparent 0, #000 8px, #000 calc(100% - 12px), transparent);
+}
+
+.lyricText {
+  display: inline-block;
+  will-change: transform;
+}
+
+.lyricWord {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+
+.lyricWordBase {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.lyricWordFill {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  clip-path: inset(0 100% 0 0);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--notch-accent) 70%, transparent);
+}
+
+.wingLyric {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.islandLyric {
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.islandLyric .lyricSlot {
+  justify-content: center;
+}
+
+.islandLyric .lyricViewport {
+  width: auto;
+  max-width: 100%;
+}
+
+.panelLyrics {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: 40px;
+  justify-content: center;
+}
+
+.panelLyricCurrent {
+  height: 20px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.panelLyricNext {
+  font-size: 12px;
+  color: var(--notch-fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

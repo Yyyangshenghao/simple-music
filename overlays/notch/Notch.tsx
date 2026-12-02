@@ -6,7 +6,8 @@ import { PauseIcon, PlayIcon, PlayStar, replayPlayStar, replaySkip, SkipIcon } f
 import { iconSwap, liquidLiftSpring, liquidPillSpring, springSnappy, tapScale } from '../../src/lib/motion-presets'
 import { formatDuration } from '../../src/lib/format-duration'
 import { NOTCH_PANEL, notchExpandedHeight, notchExpandedWidth, notchWindowSize } from '../../src/lib/notch-layout'
-import type { NotchLayout, TrayPlaybackState } from '../../src/types/ipc'
+import type { NotchLayout, NotchLyricsPayload, TrayPlaybackState } from '../../src/types/ipc'
+import { NotchLyricLine, type NotchClock } from './NotchLyricLine'
 import styles from './notch.module.css'
 
 type Shape = 'hidden' | 'idle' | 'compact' | 'peek' | 'expanded'
@@ -78,6 +79,8 @@ export function Notch() {
   const [bars, setBars] = useState<number[]>([])
   const [spectrumAt, setSpectrumAt] = useState(0)
   const [now, setNow] = useState(() => Date.now())
+  const [lyrics, setLyrics] = useState<NotchLyricsPayload | null>(null)
+  const clockRef = useRef<NotchClock>({ elapsedMs: 0, playing: false, rate: 1, receivedAt: 0 })
   const trackKey = useRef<string | null>(null)
 
   useEffect(() => {
@@ -90,7 +93,11 @@ export function Notch() {
       setBars(next)
       setSpectrumAt(next.length ? Date.now() : 0)
     })
-    return () => { offState(); offLayout(); offHover(); offSpectrum() }
+    const offLyrics = overlay.onNotchLyrics((next) => {
+      clockRef.current = { ...next.clock, receivedAt: performance.now() }
+      setLyrics(next)
+    })
+    return () => { offState(); offLayout(); offHover(); offSpectrum(); offLyrics() }
   }, [overlay])
 
   useEffect(() => {
@@ -133,22 +140,36 @@ export function Notch() {
       : peek ? 'peek'
         : state.playing || !isNotch ? 'compact' : 'idle'
 
+  // 当前曲目有歌词正文才显示；歌词与曲目状态各自推送，按标题变化时可能短暂不同步，以歌词 trackKey 为准。
+  const lyricLine = state.hasTrack && lyrics?.line ? lyrics : null
+  const hasLyric = !!lyricLine
+  // 刘海模式右翅膀在有歌词时加宽，左翅膀不变，形状不再对称；peek 沿用收起态的两翼。
+  const rightWing = isNotch && hasLyric ? NOTCH_PANEL.lyricWing : NOTCH_PANEL.wing
+  const leftWing = NOTCH_PANEL.wing
+
   const size = useMemo(() => {
-    const compactWidth = isNotch ? layout.notchWidth + NOTCH_PANEL.wing * 2 : NOTCH_PANEL.islandWidth
+    const compactWidth = isNotch
+      ? layout.notchWidth + leftWing + rightWing
+      : hasLyric ? NOTCH_PANEL.islandLyricWidth : NOTCH_PANEL.islandWidth
     const rowHeight = isNotch ? layout.notchHeight : NOTCH_PANEL.islandHeight
     switch (shape) {
-      case 'expanded': return { width: notchExpandedWidth(layout), height: notchExpandedHeight(layout) }
+      case 'expanded': return { width: notchExpandedWidth(layout), height: notchExpandedHeight(layout, hasLyric) }
       case 'peek': return isNotch
         ? { width: compactWidth + PEEK_EXTRA.width, height: rowHeight + PEEK_EXTRA.height }
-        : { width: compactWidth + ISLAND_PEEK_EXTRA, height: rowHeight }
+        : { width: Math.max(compactWidth, NOTCH_PANEL.islandWidth + ISLAND_PEEK_EXTRA), height: rowHeight }
       case 'compact': return { width: compactWidth, height: rowHeight }
       case 'idle': return { width: layout.notchWidth, height: layout.notchHeight }
       default: return { width: NOTCH_PANEL.islandHeight, height: NOTCH_PANEL.islandHeight }
     }
-  }, [shape, layout, isNotch])
+  }, [shape, layout, isNotch, hasLyric, leftWing, rightWing])
 
   const windowSize = notchWindowSize(layout)
   const top = isNotch ? 0 : NOTCH_PANEL.islandTop
+  // 刘海模式下收起/切歌提示要让实体刘海保持在窗口正中：按左翼定位；其余形状居中。
+  const asymmetric = isNotch && (shape === 'compact' || shape === 'peek')
+  const shapeLeft = asymmetric
+    ? windowSize.width / 2 - layout.notchWidth / 2 - leftWing - (shape === 'peek' ? PEEK_EXTRA.width / 2 : 0)
+    : (windowSize.width - size.width) / 2
 
   // 热区按目标形状（而非动画中间帧）上报，主进程据此判断悬停并切换鼠标穿透。
   useEffect(() => {
@@ -157,9 +178,8 @@ export function Notch() {
       void overlay.setNotchHitBounds(null)
       return
     }
-    const left = (windowSize.width - size.width) / 2
-    void overlay.setNotchHitBounds({ left, top, right: left + size.width, bottom: top + size.height })
-  }, [overlay, shape, size.width, size.height, windowSize.width, top])
+    void overlay.setNotchHitBounds({ left: shapeLeft, top, right: shapeLeft + size.width, bottom: top + size.height })
+  }, [overlay, shape, size.width, size.height, shapeLeft, top])
 
   const control = (action: string, value?: number) => { void overlay?.notchControl(action, value) }
   const openMain = () => { void overlay?.notchOpenMain() }
@@ -186,6 +206,7 @@ export function Notch() {
         style={{ top }}
         initial={false}
         animate={{
+          left: shapeLeft,
           width: size.width,
           height: size.height,
           borderTopLeftRadius: radius.top,
@@ -199,16 +220,25 @@ export function Notch() {
       >
         {isNotch && <><i className={styles.shoulderLeft} aria-hidden="true" /><i className={styles.shoulderRight} aria-hidden="true" /></>}
 
-        {/* 收起态：两侧封面与频谱；浮岛中间放歌名。 */}
-        <div className={styles.row} data-visible={(shape === 'compact' || shape === 'peek') || undefined}>
-          <Cover src={cover} size={wingCover} onClick={openMain} />
+        {/* 收起态：左翼封面；右翼频谱，有歌词时加宽放当前句。浮岛中间放歌词或歌名。 */}
+        <div className={styles.row} data-visible={(shape === 'compact' || shape === 'peek') || undefined}
+          style={isNotch ? { gridTemplateColumns: `${leftWing}px ${layout.notchWidth}px ${rightWing}px` } : undefined}>
+          <span className={styles.wingLeft}><Cover src={cover} size={wingCover} onClick={openMain} /></span>
+          {isNotch && <span aria-hidden="true" />}
           {!isNotch && (
-            <span className={styles.islandTitle} data-peek={shape === 'peek' || undefined}>
-              {title}
-              {shape === 'peek' && <span className={styles.islandArtist}>{artist}</span>}
-            </span>
+            shape !== 'peek' && lyricLine
+              ? <LyricSwap lyrics={lyricLine} clockRef={clockRef} className={styles.islandLyric} />
+              : (
+                <span className={styles.islandTitle} data-peek={shape === 'peek' || undefined}>
+                  {title}
+                  {shape === 'peek' && <span className={styles.islandArtist}>{artist}</span>}
+                </span>
+              )
           )}
-          <Bars bars={bars} simulated={simulated} playing={state.playing} />
+          <span className={styles.wingRight}>
+            {isNotch && lyricLine && <LyricSwap lyrics={lyricLine} clockRef={clockRef} className={styles.wingLyric} />}
+            <Bars bars={bars} simulated={simulated} playing={state.playing} />
+          </span>
         </div>
 
         <AnimatePresence>
@@ -284,6 +314,12 @@ export function Notch() {
                   </motion.button>
                 </div>
               </div>
+              {lyricLine && (
+                <div className={styles.panelLyrics}>
+                  <LyricSwap lyrics={lyricLine} clockRef={clockRef} className={styles.panelLyricCurrent} />
+                  <span className={styles.panelLyricNext}>{lyricLine.nextLine}</span>
+                </div>
+              )}
               <div className={styles.progress}>
                 <span>{formatSeconds(position)}</span>
                 <ScrubSlider
@@ -304,5 +340,22 @@ export function Notch() {
         </AnimatePresence>
       </motion.div>
     </div>
+  )
+}
+
+/** 换句时旧句上移淡出、新句从下方进入。 */
+function LyricSwap({ lyrics, clockRef, className }: { lyrics: NotchLyricsPayload; clockRef: React.RefObject<NotchClock>; className?: string }) {
+  return (
+    <span className={`${styles.lyricSwap} ${className ?? ''}`}>
+      <AnimatePresence initial={false}>
+        <motion.span key={`${lyrics.trackKey}:${lyrics.lineIndex}`} className={styles.lyricSlot}
+          initial={{ opacity: 0, y: 10, filter: 'blur(3px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          exit={{ opacity: 0, y: -10, filter: 'blur(3px)' }}
+          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
+          <NotchLyricLine lyrics={lyrics} clockRef={clockRef} />
+        </motion.span>
+      </AnimatePresence>
+    </span>
   )
 }

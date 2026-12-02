@@ -7,6 +7,7 @@ import { initPlaybackPersistence } from './playback-persistence'
 import { initMediaSession } from './media-session'
 import { initTraySync } from './tray-sync'
 import { initNotchSync } from './notch-sync'
+import { initNotchLyricsSync } from './notch-lyrics-sync'
 import { initDesktopPlaybackControls } from './desktop-playback-controls'
 import { initGlobalShortcuts } from './global-shortcuts'
 import { initGameModeSync } from './game-mode-sync'
@@ -61,6 +62,7 @@ export function startPlaybackRuntime(): () => void {
   // 初始展示读取已经恢复的暂停态，不先向系统发布空状态。
   const stopTray = initTraySync()
   const stopNotch = initNotchSync()
+  const stopNotchLyrics = initNotchLyricsSync()
   const stopMedia = initMediaSession()
   const stopListeningFlush = window.desktop?.onFlushListeningReports(async () => {
     // 主进程随后会强制销毁隐藏窗口，不能依赖 unload 才保存断点/取消任务。
@@ -94,6 +96,7 @@ export function startPlaybackRuntime(): () => void {
     stopShortcuts()
     stopTray()
     stopNotch()
+    stopNotchLyrics()
     stopMedia()
     stopListeningFlush?.()
     stopCore()

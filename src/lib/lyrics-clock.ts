@@ -45,7 +45,7 @@ function startClock(): () => void {
 
 let stopLyricsClock: (() => void) | undefined
 
-/** 歌词时钟随宿主存活；游戏模式纯播放不订阅位置，开着桌面歌词或迷你条时照常走时。 */
+/** 歌词时钟随宿主存活；游戏模式纯播放不订阅位置，开着桌面歌词、迷你条或刘海时照常走时。 */
 export function initLyricsClock(): () => void {
   if (stopLyricsClock) return stopLyricsClock
   let mode: 'off' | 'normal' | undefined
@@ -65,7 +65,7 @@ export function initLyricsClock(): () => void {
     if (state.fx.desktopLyrics !== previous.fx.desktopLyrics) sync()
   })
   const stopSettings = useSettingsStore.subscribe((state, previous) => {
-    if (state.miniPlayerEnabled !== previous.miniPlayerEnabled) sync()
+    if (state.miniPlayerEnabled !== previous.miniPlayerEnabled || state.notchEnabled !== previous.notchEnabled) sync()
   })
   sync()
   let stopped = false
