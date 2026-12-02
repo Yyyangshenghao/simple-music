@@ -30,18 +30,8 @@ function requestTracks(mode: NeteaseListeningMode, signal: AbortSignal, exclude?
 
 let starting: AbortController | undefined
 
-/** 探索页静默预取一批曲目：卡片显示首曲封面，点开时用同一批开播，封面即第一首。 */
-export async function prefetchNeteaseListeningMode(mode: NeteaseListeningMode, signal: AbortSignal): Promise<Track[]> {
-  return (await requestTracks(mode, signal)).tracks.filter(track => track.source === 'netease')
-}
-
-function prefetchedTracks(value: unknown): Track[] | null {
-  if (!Array.isArray(value) || value.length === 0) return null
-  return value.every(track => track && typeof track === 'object' && (track as Track).source === 'netease') ? value as Track[] : null
-}
-
 /** 在播放宿主发起点播。新选曲、暂停与账号变化都可作废尚未返回的选曲。 */
-export async function startNeteaseListeningMode(mode: unknown, prefetched?: unknown): Promise<'started' | 'cancelled' | 'no-likes' | 'failed'> {
+export async function startNeteaseListeningMode(mode: unknown): Promise<'started' | 'cancelled' | 'no-likes' | 'failed'> {
   if ((mode !== 'heartbeat' && mode !== 'roam') || !isProviderParticipating('netease')) return 'cancelled'
   const intent = beginPlaybackIntent()
   const account = providerAccountSession('netease')
@@ -54,8 +44,7 @@ export async function startNeteaseListeningMode(mode: unknown, prefetched?: unkn
   })
   const current = () => !controller.signal.aborted && sameAccount() && isCurrentPlaybackIntent(intent)
   try {
-    const { tracks, noLikes } = prefetchedTracks(prefetched) ? { tracks: prefetchedTracks(prefetched)!, noLikes: false }
-      : await requestTracks(mode, controller.signal)
+    const { tracks, noLikes } = await requestTracks(mode, controller.signal)
     if (!current()) return 'cancelled'
     if (!tracks.length) return noLikes ? 'no-likes' : 'failed'
     usePlaylistStore.getState().setQueue(tracks, 0, `netease-radio:${mode}:${account}:${intent}`)
