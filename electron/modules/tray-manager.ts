@@ -18,6 +18,9 @@ const MENU_KEYS = ['title', 'artist', 'playing', 'hasTrack', 'canSkip', 'volume'
 function showPlayer(): void {
   const mode = getGameMode()
   if (mode.enabled) setGameMode({ ...mode, enabled: false }, false)
+  // macOS 点菜单栏图标不会激活应用，单靠 BrowserWindow.focus() 窗口会留在其他应用后面；
+  // 从小播放器里点则因弹窗已持有焦点而正常。托盘入口统一先抢占激活。
+  if (process.platform === 'darwin') app.focus({ steal: true })
   returnFromMiniPlayer()
 }
 

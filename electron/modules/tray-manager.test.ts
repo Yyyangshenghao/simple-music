@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
   events: new Map<string, () => void>(),
-  restore: vi.fn(), destroy: vi.fn(), quit: vi.fn(), buildMenu: vi.fn((items: unknown[]) => ({ items })),
+  restore: vi.fn(), destroy: vi.fn(), quit: vi.fn(), focus: vi.fn(), buildMenu: vi.fn((items: unknown[]) => ({ items })),
   setContextMenu: vi.fn(), popUp: vi.fn(), toggle: vi.fn(), hide: vi.fn(), sendState: vi.fn(),
   control: vi.fn(), mode: { enabled: false },
   modeListener: undefined as (() => void) | undefined,
@@ -18,7 +18,7 @@ vi.mock('electron', () => ({
   }),
   Menu: { buildFromTemplate: h.buildMenu },
   nativeImage: { createFromPath: () => ({ isEmpty: () => true }) },
-  app: { quit: h.quit },
+  app: { quit: h.quit, focus: h.focus },
 }))
 vi.mock('./overlay-manager', () => ({ returnFromMiniPlayer: h.restore, triggerMiniPlayerControl: h.control }))
 vi.mock('./tray-player', () => ({
@@ -64,6 +64,7 @@ describe('托盘恢复迷你模式', () => {
     h.events.get('click')!()
     expect(h.hide).toHaveBeenCalled()
     expect(h.restore).toHaveBeenCalledOnce()
+    if (process.platform === 'darwin') expect(h.focus).toHaveBeenCalledWith({ steal: true })
     expect(h.toggle).toHaveBeenCalledOnce()
     expect(h.setContextMenu).toHaveBeenLastCalledWith(null)
     expect(h.popUp).not.toHaveBeenCalled()
