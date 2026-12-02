@@ -198,4 +198,24 @@ describe('歌词时钟调度', () => {
     vi.advanceTimersByTime(100)
     expect(harness.tick).toHaveBeenCalledTimes(calls)
   })
+
+  it('普通音频在下一句开始时立即换句，不等 timeupdate；暂停后不再定时', () => {
+    let engineTime = 9.6
+    useLyricsStore.getState().setLines([{ time: 5, text: '第一行' }, { time: 10, text: '第二行' }, { time: 20, text: '第三行' }])
+    usePlayerStore.setState({ playbackTransport: 'online', status: 'playing', position: 9.5, _engine: () => ({ get position() { return engineTime } }) } as never)
+    stopClock = initLyricsClock()
+    expect(useLyricsStore.getState().currentIndex).toBe(0)
+    expect(vi.getTimerCount()).toBe(1)
+    engineTime = 10.001
+    vi.advanceTimersByTime(401)
+    expect(useLyricsStore.getState().currentIndex).toBe(1)
+    // 下一句还远，交给后续 timeupdate 再排。
+    expect(vi.getTimerCount()).toBe(0)
+    engineTime = 19.2
+    usePlayerStore.setState({ position: 19.2 })
+    expect(vi.getTimerCount()).toBe(1)
+    usePlayerStore.setState({ status: 'paused' })
+    expect(vi.getTimerCount()).toBe(0)
+    usePlayerStore.setState({ _engine: undefined } as never)
+  })
 })

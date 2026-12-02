@@ -152,6 +152,10 @@ export function startPlaybackHost(): () => void {
   if (stopHost) return stopHost
   const stopRuntime = startPlaybackRuntime()
   const subscriptions = Object.values(playbackStores).map(store => store.subscribe(schedulePublish))
+  // 换句要立刻送到界面；其余状态仍攒 100ms 合并发送（换句几秒一次，不会增加多少消息）。
+  subscriptions.push(playbackStores.lyrics.subscribe((state, previous) => {
+    if (observed && state.currentIndex !== previous.currentIndex) publish()
+  }))
   const stopGame = useGameModeStore.subscribe(state => { if (state.enabled) stopSpectrum() })
   const capture = () => { if (observed && spectrumUntil > performance.now()) appleAudioSpectrum.start() }
   window.addEventListener('simplemusic:apple-audio-capture', capture)
