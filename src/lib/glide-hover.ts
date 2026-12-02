@@ -50,9 +50,12 @@ function glideTo(list: HTMLElement, item: HTMLElement) {
   activeList = list
   const pill = pillFor(list)
   const listRect = list.getBoundingClientRect()
-  const rect = item.getBoundingClientRect()
-  const x = rect.left - listRect.left - list.clientLeft + list.scrollLeft
-  const y = rect.top - listRect.top - list.clientTop + list.scrollTop
+  const itemRect = item.getBoundingClientRect()
+  // 屏幕坐标含祖先的 zoom/transform（如歌词页大屏放大播放操作区），高亮块却按列表自身坐标摆放，先换算回来。
+  const scale = list.offsetWidth > 0 && listRect.width > 0 ? listRect.width / list.offsetWidth : 1
+  const rect = { width: itemRect.width / scale, height: itemRect.height / scale }
+  const x = (itemRect.left - listRect.left) / scale - list.clientLeft + list.scrollLeft
+  const y = (itemRect.top - listRect.top) / scale - list.clientTop + list.scrollTop
   const style = getComputedStyle(item)
   pill.style.borderRadius = style.borderRadius
   const color = style.getPropertyValue('--glide-bg').trim()
