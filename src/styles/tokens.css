@@ -250,7 +250,25 @@
    只切换面板、菜单与弹窗读的 --glass-*；按钮保持各组件自己的样式。
    放在主题块之后：与 data-theme 单属性选择器同特异性时靠后者胜出。 */
 
-/* 毛玻璃（默认）：直接使用上方主题块里的 --glass-*，无需覆盖。 */
+/* 风格化控件（--ctl-*）：顶栏导航、收藏页类型切换、播放栏播放键这类“门面”控件随风格换语言，
+   普通按钮不受影响。-ring 是完整的 box-shadow 列表（细边 + 投影）。
+   毛玻璃（默认）：半透明玻璃片，选中项带顶部高光；面板直接用上方主题块里的 --glass-*。 */
+:root {
+  --ctl-surface:     var(--glass-bg-base);
+  --ctl-ring:        inset 0 0 0 1px var(--glass-border-base);
+  --ctl-active-bg:   linear-gradient(color-mix(in srgb, white 7%, transparent), transparent), var(--sm-fill-active);
+  --ctl-active-text: var(--sm-text-primary);
+  --ctl-active-ring:
+    inset 0 0 0 1px var(--glass-border-card),
+    inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
+    0 1px 2px color-mix(in srgb, black 14%, transparent),
+    0 4px 12px -4px color-mix(in srgb, black 22%, transparent);
+  --ctl-play-bg:     var(--ctl-active-bg);
+  --ctl-play-ring:   var(--ctl-active-ring);
+  --ctl-play-ink:    var(--sm-text-primary);
+  --ctl-play-rim:    none;
+}
+
 
 /* 简单：面板实底、无模糊。核心动机：探索页同屏十余个 backdrop-filter
    叠在全屏动态流体背景上，背景每帧变化会逼玻璃层逐帧重取样模糊，是 GPU 占用大头。
@@ -280,6 +298,14 @@
     --glass-bg-modal: color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(238, 238, 238, 0.97));
   }
 }
+/* 简单：实色——选中项与播放键用强调色实底，底座细边，无高光。 */
+[data-surface-style='plain'] {
+  --ctl-ring:        inset 0 0 0 1px var(--glass-border-base);
+  --ctl-active-bg:   var(--sm-accent);
+  --ctl-active-text: var(--sm-text-on-accent);
+  --ctl-active-ring: 0 1px 4px rgba(0, 0, 0, 0.12);
+  --ctl-play-ink:    var(--sm-text-on-accent);
+}
 /* 兜底：彻底关掉 backdrop-filter，消除 saturate()/blur() 的逐帧重取样成本 */
 [data-surface-style='plain'] *,
 [data-surface-style='plain'] *::before,
@@ -297,6 +323,22 @@
   --glass-blur-base:  blur(10px) saturate(115%);
   --glass-blur-card:  blur(16px) saturate(115%);
   --glass-blur-modal: blur(28px) saturate(115%);
+  /* 控件：与播放键/我的库透镜同语言——内部通透，上亮下弱的细边（白 0.5 → 0.06 → 0.2）+ 浅投影。 */
+  --ctl-surface:     transparent;
+  --ctl-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 14%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) 6%, transparent);
+  --ctl-active-bg:   color-mix(in srgb, var(--sm-text-primary) 5%, transparent);
+  --ctl-active-text: var(--sm-text-primary);
+  --ctl-active-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 20%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) 6%, transparent),
+    0 4px 12px -6px rgba(0, 0, 0, 0.28);
+  --ctl-play-bg:     transparent;
+  --ctl-play-ring:   0 4px 12px -6px rgba(0, 0, 0, 0.28);
+  --ctl-play-rim:    block;
 }
 
 /* ── 无障碍：去除动画 ── */

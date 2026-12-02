@@ -152,9 +152,10 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  background: var(--glass-bg-base);
-  border: 1px solid var(--glass-border-base);
+  /* 底座与选中胶囊随界面风格（--ctl-*）；细边用内阴影画，补 1px 内边距保持原尺寸。 */
+  padding: 4px;
+  background: var(--ctl-surface);
+  box-shadow: var(--ctl-ring);
   border-radius: var(--sm-radius-pill);
 }
 
@@ -176,9 +177,9 @@
 .segPill {
   position: absolute;
   inset: 0;
-  background: var(--sm-accent);
+  background: var(--ctl-active-bg);
   border-radius: var(--sm-radius-pill);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--ctl-active-ring);
 }
 
 .segLabel {
@@ -197,7 +198,7 @@
 }
 
 .segActive .segLabel {
-  color: var(--sm-text-on-accent);
+  color: var(--ctl-active-text);
   font-weight: 600;
 }
 

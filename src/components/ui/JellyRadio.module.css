@@ -11,6 +11,8 @@
   --jr-edge: var(--sm-border);
   --jr-active-edge: transparent;
   --jr-active-shadow: 0 0 0 transparent;
+  --jr-ring: inset 0 0 0 1px var(--jr-edge);
+  --jr-active-ring: inset 0 0 0 1px var(--jr-active-edge), var(--jr-active-shadow);
   --jr-gap: 6px;
   --jr-h: 32px;
   --jr-font: 12.5px;
@@ -74,7 +76,7 @@
   border-radius: var(--sm-radius-pill);
   overflow: hidden;
   background: var(--jr-chip);
-  box-shadow: inset 0 0 0 1px var(--jr-edge);
+  box-shadow: var(--jr-ring);
   color: var(--jr-text);
   font-size: var(--jr-font);
   font-weight: 500;
@@ -106,7 +108,7 @@
 
 .chip[data-on='true'] .skin {
   background: var(--jr-active);
-  box-shadow: inset 0 0 0 1px var(--jr-active-edge), var(--jr-active-shadow);
+  box-shadow: var(--jr-active-ring);
   color: var(--jr-active-text);
   font-weight: 600;
 }

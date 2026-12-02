@@ -114,8 +114,15 @@
 .playBtn:hover { color: var(--play-glass-ink); }
 .playBtn[data-loading='true'] { opacity: 0.7; }
 
-/* 两种播放栏复用 PlayButtonGlass（通透玻璃 + 渐变细边）。 */
-.bar .playBtn { width: 44px; height: 44px; }
+/* 播放栏的播放键随界面风格（--ctl-play-*）：简单为强调色实心，毛玻璃为玻璃片，流体为通透细边。 */
+.bar .playBtn {
+  width: 44px;
+  height: 44px;
+  --play-glass-ink: var(--ctl-play-ink);
+  --play-surface-bg: var(--ctl-play-bg);
+  --play-surface-ring: var(--ctl-play-ring);
+  --play-surface-rim: var(--ctl-play-rim);
+}
 
 /* 歌词页仍按歌词墨色走：深底白字、浅底深字都能看清。 */
 .lyricsPlayer .playBtn { --play-glass-ink: rgb(var(--lyrics-ink-rgb)); }
