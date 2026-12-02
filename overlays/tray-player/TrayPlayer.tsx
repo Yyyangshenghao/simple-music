@@ -53,6 +53,16 @@ function VolumeIcon({ level }: { level: number }) {
   )
 }
 
+/** 与播放栏桌面歌词按钮同一图标。 */
+function DesktopLyricsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <path d="M7 9h10M7 13h10M9 17h6" />
+    </svg>
+  )
+}
+
 function MiniPlayerIcon() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -214,7 +224,7 @@ export function TrayPlayer() {
             <div className={styles.chipGroup}>
               <button type="button" className={styles.chip} data-active={state.desktopLyrics || undefined}
                 title={state.desktopLyrics ? '关闭桌面歌词' : '打开桌面歌词'} aria-label="桌面歌词" aria-pressed={state.desktopLyrics}
-                onClick={() => control('desktop-lyrics')}>词</button>
+                onClick={() => control('desktop-lyrics')}><DesktopLyricsIcon /></button>
               <button type="button" className={styles.chip} data-active={state.miniPlayer || undefined}
                 title={state.miniPlayer ? '关闭迷你播放条' : '打开迷你播放条'} aria-label="迷你播放条" aria-pressed={!!state.miniPlayer}
                 onClick={() => control('mini-player')}><MiniPlayerIcon /></button>
