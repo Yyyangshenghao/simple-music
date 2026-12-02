@@ -52,6 +52,21 @@ describe('网易云听歌模式播放宿主', () => {
     expect(usePlayerStore.getState().loadTrack).toHaveBeenCalledWith(song(1), expect.objectContaining({ contextId: expect.any(String) }))
   })
 
+  it('带着预取的曲目开播时不再请求，首曲即预取的第一首', async () => {
+    const get = vi.spyOn(api, 'get')
+    expect(await startNeteaseListeningMode('roam', [song(7), song(8)])).toBe('started')
+    expect(get).not.toHaveBeenCalled()
+    expect(ids()).toEqual([7, 8])
+    expect(usePlayerStore.getState().loadTrack).toHaveBeenCalledWith(song(7), expect.anything())
+  })
+
+  it('预取内容不是网易曲目时忽略，改为现场请求', async () => {
+    const get = vi.spyOn(api, 'get').mockResolvedValueOnce({ tracks: [song(1)] })
+    expect(await startNeteaseListeningMode('roam', [{ ...song(5), source: 'qq' }])).toBe('started')
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(ids()).toEqual([1])
+  })
+
   it('较早的模式请求不会抢占用户后来发起的普通播放', async () => {
     let resolve!: (value: { tracks: Track[] }) => void
     vi.spyOn(api, 'get').mockImplementation(() => new Promise(done => { resolve = done }))

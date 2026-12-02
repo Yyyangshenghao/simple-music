@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { BROWSE_CACHE_MAX_AGE_MS, getCachedProviderData, requestProviderData } from '../../lib/provider-request-cache'
 import { providerFor } from '../../providers/registry'
-import type { Playlist } from '../../types/domain'
-import { neteaseListeningMode, startNeteaseListeningMode, type NeteaseListeningMode } from '../../lib/netease-listening-modes'
+import type { Playlist, Track } from '../../types/domain'
+import { neteaseListeningMode, prefetchNeteaseListeningMode, startNeteaseListeningMode, type NeteaseListeningMode } from '../../lib/netease-listening-modes'
 import { providerAccountSession } from '../../lib/provider-account-session'
 import { usePlayerStore } from '../../stores/player'
 import { usePlaylistStore } from '../../stores/playlist'
@@ -43,6 +43,44 @@ function writeRoamCover(cover: string) {
   try { localStorage.setItem(ROAM_COVER_KEY, cover) } catch { /* 存不下就只在本次显示 */ }
 }
 
+// 每种模式预取的首批曲目，按账号区分；开播后作废，下次不在播放该模式时重新预取。
+const PREFETCH_MAX_AGE_MS = 20 * 60_000
+const prefetched = new Map<NeteaseListeningMode, { account: number; tracks: Track[]; at: number }>()
+const freshBatch = (mode: NeteaseListeningMode, account: number) => {
+  const batch = prefetched.get(mode)
+  return batch && batch.account === account && Date.now() - batch.at < PREFETCH_MAX_AGE_MS ? batch.tracks : undefined
+}
+
+function usePrefetchedBatches(enabled: boolean, account: number, active: NeteaseListeningMode | null) {
+  const [batches, setBatches] = useState(() => ({ heartbeat: freshBatch('heartbeat', account), roam: freshBatch('roam', account) }))
+  useEffect(() => {
+    if (!enabled) return
+    const controller = new AbortController()
+    for (const mode of ['heartbeat', 'roam'] as const) {
+      // 正在播放的模式卡片显示当前歌曲，不必再预取。
+      if (mode === active) continue
+      const cached = freshBatch(mode, account)
+      if (cached) {
+        setBatches(current => current[mode] === cached ? current : { ...current, [mode]: cached })
+        continue
+      }
+      prefetchNeteaseListeningMode(mode, controller.signal).then(tracks => {
+        if (controller.signal.aborted || tracks.length === 0) return
+        prefetched.set(mode, { account, tracks, at: Date.now() })
+        setBatches(current => ({ ...current, [mode]: tracks }))
+      }).catch(() => {})
+    }
+    return () => controller.abort()
+  }, [enabled, account, active])
+  const consume = (mode: NeteaseListeningMode) => {
+    const tracks = freshBatch(mode, account)
+    prefetched.delete(mode)
+    setBatches(current => ({ ...current, [mode]: undefined }))
+    return tracks
+  }
+  return { batches, consume }
+}
+
 type TileState = 'idle' | 'starting' | 'playing' | 'paused'
 
 function StateBadge({ glyph, state }: { glyph: string; state: TileState }) {
@@ -69,6 +107,7 @@ export function NeteaseListeningModes() {
     setRoamCover(currentCover)
     writeRoamCover(currentCover)
   }, [active, currentCover])
+  const { batches, consume } = usePrefetchedBatches(enabled, account, active)
   const attempt = useRef(0)
   const [pending, setPending] = useState<{ account: number; mode: NeteaseListeningMode }>()
   const [feedback, setFeedback] = useState<{ account: number; mode: NeteaseListeningMode; message: string }>()
@@ -84,10 +123,11 @@ export function NeteaseListeningModes() {
       return
     }
     setPending({ account, mode })
+    const tracks = consume(mode)
     try {
       const result = window.desktop?.playbackRequest
-        ? await window.desktop.playbackRequest({ type: 'action', store: 'controls', action: 'startNeteaseListeningMode', args: [mode] })
-        : await startNeteaseListeningMode(mode)
+        ? await window.desktop.playbackRequest({ type: 'action', store: 'controls', action: 'startNeteaseListeningMode', args: [mode, tracks] })
+        : await startNeteaseListeningMode(mode, tracks)
       if (request !== attempt.current || account !== providerAccountSession('netease')) return
       if (result === 'no-likes') setFeedback({ account, mode, message: '先在网易云喜欢一首歌' })
       else if (result === 'failed') setFeedback({ account, mode, message: '选歌失败，再点一次重试' })
@@ -118,8 +158,10 @@ export function NeteaseListeningModes() {
   return <>
     {MODES.map(({ id, label, glyph }) => {
       const state = stateOf(id)
-      // 正在播放的模式显示当前歌曲封面，与播放栏一致；其余用红心歌单或上次漫游的封面，都没有时才用渐变底。
-      const cover = id === active && currentCover ? currentCover : id === 'heartbeat' ? likedCover : roamCover
+      // 正在播放的模式显示当前歌曲封面，与播放栏一致；其余显示预取首曲的封面（点开即播这首），
+      // 预取未到或失败时先用红心歌单或上次漫游的封面，都没有才用渐变底。
+      const cover = id === active && currentCover ? currentCover
+        : batches[id]?.[0]?.cover || (id === 'heartbeat' ? likedCover : roamCover)
       return <HeroCard key={id} title={label} subtitle={subtitleOf(id)} cover={cover}
         art={<span className={styles.art} data-mode={id} aria-hidden="true">
           <svg width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"
