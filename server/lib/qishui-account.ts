@@ -151,6 +151,8 @@ function mapAccountTrack(raw: any): Record<string, unknown> | null {
     .filter((item: { name: string }) => item.name)
   const album = raw.related_info?.album_link
   const duration = Number(raw.base_info.duration_ms)
+  // 免费曲是恒真条件 "1 == 1"；会员曲是 membership_type 条件，与网页端 only_vip_playable 一致。
+  const condition = raw.commerce_info?.playable_condition
   return {
     provider: 'qishui', source: 'qishui', type: 'qishui', id, name,
     artist: artists.map((item: { name: string }) => item.name).join(' / '),
@@ -160,10 +162,20 @@ function mapAccountTrack(raw: any): Record<string, unknown> | null {
     albumId: album?.id ? String(album.id) : undefined,
     cover: qishuiImageUrl(raw.display_info?.cover_url) || undefined,
     duration: Number.isFinite(duration) && duration > 0 ? duration : undefined,
+    vipOnly: typeof condition === 'string' && condition.replace(/\s/g, '') !== '1==1' && condition.trim() !== '',
   }
 }
 
 interface Page { items?: unknown[]; hasMore?: boolean; nextOffset?: number; collection?: unknown }
+
+/** 网页搜索 api.qishui.com/luna/search 对游客已回空响应体，单曲搜索改走依赖包的公开客户端令牌（游客可用）。 */
+export async function searchQishuiAccountTracks(dir: string, keyword: string, limit: number) {
+  const result = await accountFor(dir).api.request('search', { query: keyword, limit })
+  if (!result.ok) throw failure(result.error)
+  const seen = new Set<string>()
+  return ((result.data as Page).items ?? []).map(mapAccountTrack)
+    .filter((track): track is Record<string, unknown> => !!track && !seen.has(track.id as string) && !!seen.add(track.id as string))
+}
 
 /** 未登录或会话失效返回 null；读取期间账号已切换时丢弃结果。 */
 export async function fetchQishuiUserPlaylists(dir: string) {

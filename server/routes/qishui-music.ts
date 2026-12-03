@@ -1,6 +1,6 @@
 import type { RouteHandler } from '../types'
 import { sendJson } from '../lib/http'
-import { cancelQishuiLogin, completeQishuiLogin, fetchQishuiAccountPlaylist, fetchQishuiRadioTracks, fetchQishuiUserPlaylists, logoutQishui, pollQishuiLogin, prepareQishuiRadio, qishuiLoginStatus, startQishuiLogin } from '../lib/qishui-account'
+import { cancelQishuiLogin, completeQishuiLogin, fetchQishuiAccountPlaylist, fetchQishuiRadioTracks, fetchQishuiUserPlaylists, logoutQishui, pollQishuiLogin, prepareQishuiRadio, qishuiLoginStatus, searchQishuiAccountTracks, startQishuiLogin } from '../lib/qishui-account'
 import {
   fetchQishuiAlbum,
   fetchQishuiArtist,
@@ -89,8 +89,13 @@ export const qishuiRoutes: RouteHandler = async (req, res, url, ctx) => {
     return true
   }
   const params = url.searchParams
+  // 网页单曲搜索对游客回空响应体，先走依赖包的公开令牌搜索，失败或无结果再退回网页搜索。
+  const searchTracks = async (keyword: string, limit: number) => {
+    const songs = await searchQishuiAccountTracks(ctx.userDataDir, keyword, limit).catch(() => [])
+    return songs.length ? songs : searchQishuiTracks(keyword, limit)
+  }
   const searchHandlers: Partial<Record<string, (keyword: string) => Promise<Record<string, unknown>>>> = {
-    '/api/qishui/search': async keyword => ({ songs: await searchQishuiTracks(keyword, limitOf(params, 20)) }),
+    '/api/qishui/search': async keyword => ({ songs: await searchTracks(keyword, limitOf(params, 20)) }),
     '/api/qishui/search/artists': async keyword => ({ artists: await searchQishuiArtists(keyword, limitOf(params, 5)) }),
     '/api/qishui/search/albums': async keyword => ({ albums: await searchQishuiAlbums(keyword, limitOf(params, 20)) }),
     '/api/qishui/search/playlists': async keyword => ({ playlists: await searchQishuiPlaylists(keyword, limitOf(params, 20)) }),
@@ -123,7 +128,7 @@ export const qishuiRoutes: RouteHandler = async (req, res, url, ctx) => {
     '/api/qishui/album/songs': async id => ({ songs: (await fetchQishuiAlbum(id)).tracks }),
     '/api/qishui/artist/detail': async id => ({ artist: (await fetchQishuiArtist(id)).artist }),
     '/api/qishui/artist/albums': async id => ({ albums: (await fetchQishuiArtist(id)).albums }),
-    '/api/qishui/artist/songs': async id => ({ songs: await fetchQishuiArtistSongs(id) }),
+    '/api/qishui/artist/songs': async id => ({ songs: await fetchQishuiArtistSongs(id, undefined, searchTracks) }),
   }
   const mode = params.get('mode') ?? ''
   const listeningHandlers: Partial<Record<string, () => Promise<Record<string, unknown>>>> = {
