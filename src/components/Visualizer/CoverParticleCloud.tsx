@@ -10,7 +10,7 @@ import { createParticleRippleBeatDetector, type ParticleRippleBeat } from '../..
 import { createParticleMusicDrive } from '../../lib/particle-music-drive'
 import { frameBlend } from '../../lib/frame-blend'
 import { buildEdgeDepthData } from '../../lib/cover-edge'
-import { getDotSpriteTexture } from '../../lib/dot-texture'
+import { getDotSpriteTexture, releaseDotSpriteTexture } from '../../lib/dot-texture'
 import type { PerformanceMode } from '../../types/domain'
 import { sizedImage, CANVAS_COVER_PX } from '../../lib/image-size'
 
@@ -363,7 +363,8 @@ export function CoverParticleCloud({ coverUrl, lightBackground = false }: CoverP
   }, [])
   useEffect(
     () => () => {
-      // dotTex 是模块级共享缓存,不随组件卸载 dispose
+      // dotTex 是模块级共享缓存：只释放 GL 侧，纹理对象留给下次使用
+      releaseDotSpriteTexture()
       textures.coverTex.dispose()
       textures.prevCoverTex.dispose()
       textures.edgeTex.dispose()

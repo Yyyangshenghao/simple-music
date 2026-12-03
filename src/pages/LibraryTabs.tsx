@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { cancelFrame, frame, motion, type MotionStyle, useMotionValue, useSpring, useTransform, useVelocity } from 'motion/react'
+import { cancelFrame, frame, motion, type MotionStyle, useMotionValue, useSpring, useTransform } from 'motion/react'
 import { liquidLensGrip, liquidLiftSpring, liquidPillSpring } from '../lib/motion-presets'
 import { useMotion } from '../hooks/useMotion'
+import { useMotionVelocity } from '../hooks/useMotionVelocity'
 import { useSettingsStore } from '../stores/settings'
 import { LiquidLensRenderer, lensOutline, lensRect, rasterizeTabStrip } from '../lib/liquid-lens'
 import styles from './LibraryPage.module.css'
@@ -74,7 +75,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   const lift = useSpring(liftTarget, liquidLiftSpring)
   const flowX = useSpring(flowXTarget, liquidLiftSpring)
   const flowY = useSpring(flowYTarget, liquidLiftSpring)
-  const velocity = useVelocity(x)
+  const velocity = useMotionVelocity(x)
   // 横移越快越拉长变扁，减速撞停时速度反向，形成液滴碰撞回弹。
   const stretch = useTransform(velocity, v => reducedMotion ? 0 : Math.min(Math.abs(v) / 2600, 0.3))
   const scaleX = useTransform(() => 1 + stretch.get() + lift.get() * 0.3)

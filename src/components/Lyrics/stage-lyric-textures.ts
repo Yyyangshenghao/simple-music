@@ -262,7 +262,7 @@ export function makeGlowTexture(mask: LyricMask): LyricGlowTexture {
 
 let cachedSunTexture: THREE.CanvasTexture | null = null
 
-/** 文字背后的暖色"太阳"辉光横椭圆纹理;模块级缓存,勿 dispose。 */
+/** 文字背后的暖色"太阳"辉光横椭圆纹理;模块级缓存，使用方卸载时调 releaseSunBloomTexture（原因同 releaseDotSpriteTexture）。 */
 export function getSunBloomTexture(): THREE.CanvasTexture {
   if (cachedSunTexture) return cachedSunTexture
   const canvas = document.createElement('canvas')
@@ -322,6 +322,11 @@ export function getSunBloomTexture(): THREE.CanvasTexture {
   ctx.restore()
   cachedSunTexture = makeCanvasTexture(canvas)
   return cachedSunTexture
+}
+
+/** 释放各渲染器里的 GL 纹理并摘掉它们的监听；纹理对象保留，下次使用时自动重新上传。 */
+export function releaseSunBloomTexture(): void {
+  cachedSunTexture?.dispose()
 }
 
 /** 应用字体设置变化后清掉字体栈缓存(下一次栅格化重新读取)。 */

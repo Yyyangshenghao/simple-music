@@ -39,7 +39,7 @@ vi.mock('../../stores/player', () => ({
   usePlayerStore: { getState: () => ({ _frequencyData: harness.readFrequency }) }
 }))
 vi.mock('../../lib/api', () => ({ api: {} }))
-vi.mock('../../lib/dot-texture', () => ({ getDotSpriteTexture: () => null }))
+vi.mock('../../lib/dot-texture', () => ({ getDotSpriteTexture: () => null, releaseDotSpriteTexture: () => {} }))
 
 import { CoverParticleCloud } from './CoverParticleCloud'
 

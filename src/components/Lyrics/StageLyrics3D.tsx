@@ -11,13 +11,14 @@ import { StageGlassBackdrop } from './stage-glass-backdrop'
 import { frameBlend } from '../../lib/frame-blend'
 import { bandEnergiesFrom } from '../../lib/audio-energy'
 import { lyricPlaybackPosition } from '../../lib/lyric-playback-position'
-import { getDotSpriteTexture } from '../../lib/dot-texture'
+import { getDotSpriteTexture, releaseDotSpriteTexture } from '../../lib/dot-texture'
 import { lightLyricPalette, silverBlueLyricPalette, type LyricPalette } from '../../lib/lyric-palette'
 import {
   makeLyricMask,
   makeReadabilityTexture,
   makeGlowTexture,
   getSunBloomTexture,
+  releaseSunBloomTexture,
   invalidateLyricFontCache
 } from './stage-lyric-textures'
 import type { Lyrics3dDisplayMode, Lyrics3dStyle, WordLyricLine } from '../../types/domain'
@@ -971,6 +972,8 @@ export function StageLyrics3D({ lightBackground = false, style: shownStyle }: { 
       contextRef.current.clear()
       for (const m of outgoingRef.current) disposeMesh(m)
       outgoingRef.current = []
+      releaseSunBloomTexture()
+      releaseDotSpriteTexture()
     },
     []
   )

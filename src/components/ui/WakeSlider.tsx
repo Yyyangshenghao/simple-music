@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { frame, useMotionValue, useMotionValueEvent, useSpring, useVelocity } from 'motion/react'
+import { frame, useMotionValue, useMotionValueEvent, useSpring } from 'motion/react'
 import { useMotion } from '../../hooks/useMotion'
+import { useMotionVelocity } from '../../hooks/useMotionVelocity'
 import { wakeHeadSpring, wakeSpeedSpring } from '../../lib/motion-presets'
 import styles from './WakeSlider.module.css'
 
@@ -53,7 +54,7 @@ export function WakeSlider({
 
   const target = useMotionValue(pct)
   const head = useSpring(target, wakeHeadSpring)
-  const speed = useSpring(useVelocity(head), wakeSpeedSpring)
+  const speed = useSpring(useMotionVelocity(head), wakeSpeedSpring)
 
   useEffect(() => { target.set(pct) }, [pct, target])
 
