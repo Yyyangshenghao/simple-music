@@ -56,7 +56,8 @@ describe('托盘恢复迷你模式', () => {
     expect(h.setContextMenu).toHaveBeenLastCalledWith(expect.objectContaining({ items: expect.any(Array) }))
   })
 
-  it('小播放器开启时：右键在图标旁弹出，左键直接打开主窗口，不挂原生菜单', () => {
+  // Linux 的 AppIndicator 不发出右键事件，实现里固定保留原生菜单。
+  it.skipIf(process.platform === 'linux')('小播放器开启时：右键在图标旁弹出，左键直接打开主窗口，不挂原生菜单', () => {
     updateTrayPlayback({ title: '歌曲', artist: '', playing: true, hasTrack: true, canSkip: true, volume: 1, desktopLyrics: false, trayPlayer: true })
     h.events.get('right-click')!()
     expect(h.toggle).toHaveBeenCalledWith({ x: 100, y: 0, width: 22, height: 24 })
@@ -68,6 +69,13 @@ describe('托盘恢复迷你模式', () => {
     expect(h.toggle).toHaveBeenCalledOnce()
     expect(h.setContextMenu).toHaveBeenLastCalledWith(null)
     expect(h.popUp).not.toHaveBeenCalled()
+  })
+
+  it.runIf(process.platform === 'linux')('Linux 下开启小播放器仍保留原生菜单', () => {
+    updateTrayPlayback({ title: '歌曲', artist: '', playing: true, hasTrack: true, canSkip: true, volume: 1, desktopLyrics: false, trayPlayer: true })
+    expect(h.setContextMenu).toHaveBeenLastCalledWith(expect.objectContaining({ items: expect.any(Array) }))
+    h.events.get('right-click')!()
+    expect(h.toggle).not.toHaveBeenCalled()
   })
 
   it('关闭小播放器后恢复原生菜单，右键不再弹出小播放器', () => {
