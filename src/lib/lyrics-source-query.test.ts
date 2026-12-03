@@ -61,6 +61,41 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('来源锁定', () => {
+  it('按歌词搜索：网易云带 type=lyric 查询并交出结果列表，其他来源标为不支持', async () => {
+    const track = song('netease', { id: 'old-id', name: '错误歌名' })
+    h.netease.mockResolvedValue([
+      song('netease', { id: '7', name: '翻唱', artist: '某人', duration: 240_000, lyricSnippet: '从出生那年就飘着' }),
+      song('netease', { id: '8', name: '晴天', duration: 181_000 }),
+    ])
+    const search = { name: '从出生那年就飘着', artist: '', mode: 'lyric' as const }
+    const response = await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, { search })
+    expect(api.get).toHaveBeenCalledWith('/api/search', expect.objectContaining({ keywords: '从出生那年就飘着', type: 'lyric' }), expect.anything())
+    // 时长与本曲相近的录音排在前面，默认预览它。
+    expect(response).toMatchObject({ status: 'ready', match: { id: '8' } })
+    expect(response.hits?.map(item => item.id)).toEqual(['8', '7'])
+    expect(candidateAvailability(track, 'apple', ['netease', 'apple'], false, search)).toMatchObject({ status: 'unavailable' })
+    expect(candidateAvailability(track, 'amll', ['netease'], false, search)).toMatchObject({ status: 'unavailable' })
+  })
+
+  it('按歌名手动搜索列出多条结果，歌名对得上的在前', async () => {
+    h.netease.mockResolvedValue([
+      song('netease', { id: '9', name: '完全无关', artist: '别人' }),
+      song('netease', { id: '1', name: '晴天', artist: '周杰伦' }),
+      song('netease', { id: '2', name: '晴天', artist: '周杰伦', duration: 300_000 }),
+    ])
+    const response = await queryLyricsSource(song('netease', { id: 'x' }), 'netease', ['netease'], undefined, undefined, { search: { name: '晴天', artist: '周杰伦' } })
+    expect(response.status).toBe('ready')
+    expect(response.hits?.map(item => item.id)).toEqual(['1', '2', '9'])
+  })
+
+  it('手动搜索中点选的结果按自身 ID 取词，不再按歌名校验', async () => {
+    const picked = song('netease', { id: '42', name: '完全不同的歌名', artist: '别人' })
+    const search = { name: '一句歌词', artist: '', mode: 'lyric' as const }
+    const response = await queryLyricsSource(song('netease', { id: 'x' }), 'netease', ['netease'], undefined, picked, { search })
+    expect(response).toMatchObject({ status: 'ready', match: { id: '42' } })
+    expect(h.netease).not.toHaveBeenCalled()
+  })
+
   it('手动歌词搜索使用输入的歌名歌手，即使查询原平台也不直接使用原曲 ID', async () => {
     const track = song('netease', { id: 'old-id', name: '错误歌名', artist: '错误歌手' })
     const search = { name: '晴天', artist: '周杰伦' }

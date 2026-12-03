@@ -26,6 +26,23 @@
 .searchForm input { box-sizing: border-box; width: 100%; height: 32px; padding: 0 9px; border: 1px solid var(--sm-border); border-radius: 8px; background: var(--sm-fill-subtle); color: var(--sm-text-primary); font: inherit; font-size: 13px; }
 .searchForm input:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 1px; }
 .searchForm > .settingsLink { min-height: 32px; }
+.searchModes { display: flex; flex-basis: 100%; gap: 4px; }
+.searchModes button { height: 24px; padding: 0 12px; border: 0; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-secondary); font-size: 12px !important; transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out); }
+.searchModes button:hover:not(:disabled) { color: var(--sm-text-primary); }
+.searchModes button[data-selected='true'] { background: var(--sm-fill-active); color: var(--sm-text-primary); font-weight: 500; }
+/* 歌词片段输入占满歌名 + 歌手两栏的位置，切换搜索方式时表单高度不变 */
+.searchForm .lyricField { flex: 2 1 218px; }
+/* 手动搜索的逐条结果：挂在选中的网易云 / QQ 行下，缩进一级 */
+.hits { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 6px 22px; }
+.hit { display: grid; gap: 2px; width: 100%; padding: 7px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--sm-text-primary); text-align: left; transition: background 140ms var(--sm-ease-out); }
+.hit:hover:not(:disabled) { background: var(--sm-fill-subtle); }
+.hit[data-selected='true'] { background: var(--sm-fill-hover); }
+.hit[data-busy] { opacity: 0.7; }
+.hitHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; font-size: 12px; font-weight: 500; }
+.hitHead > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hitHead time { flex-shrink: 0; color: var(--sm-text-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.hitMeta, .hitSnippet { overflow: hidden; color: var(--sm-text-secondary); font-size: 11px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.hitSnippet { color: var(--sm-text-muted); }
 .matchLabel { margin: 8px 0 0; font-size: 12px; overflow-wrap: anywhere; }
 .body { display: grid; grid-template-columns: minmax(200px, 0.82fr) minmax(0, 1fr); gap: 10px; min-height: 0; padding: 0 14px; overflow: auto; overscroll-behavior: contain; }
 .songCandidates { grid-column: 1 / -1; padding: 0 12px 8px; }

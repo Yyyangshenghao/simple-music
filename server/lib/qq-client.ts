@@ -1616,7 +1616,7 @@ interface QQArtistSearchResult {
   musicSize: number
 }
 
-async function requestQQSearch(cookie: string, query: string, searchType: 0 | 1, limit: number): Promise<Record<string, unknown>> {
+async function requestQQSearch(cookie: string, query: string, searchType: 0 | 1 | 7, limit: number): Promise<Record<string, unknown>> {
   const module = 'music.search.SearchCgiService'
   // 搜索要求信封 key 与 module 同名，且不能附加顶层 comm。
   const payload = {
@@ -1924,19 +1924,25 @@ export async function handleQQSearchHotkeys(): Promise<string[]> {
   return [...new Set(keywords)].slice(0, 10)
 }
 
+/** 按歌词搜索时 QQ 返回的命中片段：content 前两行。 */
+export function qqLyricSnippet(content: unknown): string {
+  return str(content).split('\n').map(line => line.trim()).filter(Boolean).slice(0, 2).join(' / ').slice(0, 120)
+}
+
 export async function handleQQSearch(
   cookie: string,
   keywords: string,
-  limit: number
+  limit: number,
+  mode: 'song' | 'lyric' = 'song'
 ): Promise<Record<string, unknown>[]> {
   const kw = String(keywords || '').trim()
   if (!kw) return []
   const num = Math.max(1, Math.min(20, parseInt(String(limit || '20'), 10) || 20))
-  console.log('[QQSearch]', kw, 'limit:', num)
-  const block = await requestQQSearch(cookie, kw, 0, num)
+  console.log('[QQSearch]', kw, 'limit:', num, mode)
+  const block = await requestQQSearch(cookie, kw, mode === 'lyric' ? 7 : 0, num)
   const list = arr(rec(rec(rec(block.data).body).song).list)
   const mapped = list
-    .map((raw) => mapQQTrack(raw, {}))
+    .map((raw) => mode === 'lyric' ? { ...mapQQTrack(raw, {}), lyricSnippet: qqLyricSnippet(rec(raw).content) } : mapQQTrack(raw, {}))
     .filter((song) => song.name && song.mid)
   const seen = new Set<string>()
   return mapped.filter((song) => {

@@ -2,15 +2,15 @@ import type { ProviderId } from '../providers/types'
 import { useProviderStore } from '../stores/providers'
 import { useSettingsStore } from '../stores/settings'
 import type { Track } from '../types/domain'
-import { LYRIC_PRIORITY_SOURCES, type LyricCandidateStatus, type LyricOrigin, type LyricPrioritySource, type LyricSearchInput } from '../types/lyrics-source'
+import { LYRIC_HIT_ORIGINS, LYRIC_PRIORITY_SOURCES, LYRIC_SEARCH_HIT_LIMIT, type LyricCandidateStatus, type LyricHitOrigin, type LyricOrigin, type LyricPrioritySource, type LyricSearchInput } from '../types/lyrics-source'
 import { reportLyricsSource, suspendedLyricsSource } from './lyrics-source-health'
 import { ProviderAuthError, providerAccountSession } from './provider-account-session'
 import {
   emptyLyrics, cachedLyrics, fetchLyrics, findLyricMatch, fitsLyricDuration, isLyricMatch, localLyricSource, LyricMismatchError,
   appleCatalogId, lyricMatchTargets, upgradeLyricsWithAmll, upgradeLyricsWithKugou, type LyricsResult,
 } from './lyrics-fetch'
-import { lyricPlatformEnabled, lyricServiceMode } from './lyric-service'
-import { TrackMatchMismatchError } from './track-match'
+import { lyricPlatformEnabled, lyricServiceMode, searchLyricCatalog } from './lyric-service'
+import { matchSearchQueries, scoreTrackMatch, TrackMatchMismatchError } from './track-match'
 import { accompanimentOriginal } from './karaoke-library'
 import { realignCompanionLines } from './lyric-realign'
 import { resolveBilibiliSongIdentity } from './bilibili-song-identity'
@@ -21,6 +21,17 @@ export interface LyricsSourceQueryResult {
   message?: string
   result?: LyricsResult
   match?: Track
+  /** 手动搜索时该来源的搜索结果（仅网易云、QQ），排序后最多 LYRIC_SEARCH_HIT_LIMIT 条。 */
+  hits?: Track[]
+}
+
+export function isLyricHitOrigin(origin: LyricOrigin): origin is LyricHitOrigin {
+  return LYRIC_HIT_ORIGINS.includes(origin as LyricHitOrigin)
+}
+
+/** 手动搜索结果在一首歌的录音身份；同 ID 视为同一条。 */
+export function lyricHitId(track: Track): string {
+  return `${track.source}:${String(track.mid ?? track.id)}`
 }
 
 type Availability = Pick<LyricsSourceQueryResult, 'status' | 'message'>
@@ -51,6 +62,7 @@ function matchingSources(sources: ProviderId[], probe = false, systemGuest = fal
 
 export function candidateAvailability(track: Track, origin: LyricOrigin, sources: ProviderId[], probe = false, search?: LyricSearchInput): Availability {
   if (search && !LYRIC_PRIORITY_SOURCES.includes(origin as LyricPrioritySource)) return { status: 'unavailable', message: '此来源仅支持按原曲取词' }
+  if (search?.mode === 'lyric' && !isLyricHitOrigin(origin)) return { status: 'unavailable', message: '此来源不支持按歌词搜索' }
   track = accompanimentOriginal(track) ?? track
   if (track.source === 'local' && origin === 'local') return { status: 'idle' }
   if (origin === 'local') return { status: 'unavailable', message: '仅本地歌曲可用' }
@@ -111,6 +123,47 @@ function failureResult(error: unknown): LyricsSourceQueryResult {
   return { status: 'error', message: '暂时连接失败' }
 }
 
+/** 手动搜索时代表本曲的身份：歌名歌手换成用户输入，时长仍是本曲。 */
+function manualSearchTrack(playing: Track, search: LyricSearchInput): Track {
+  return {
+    ...playing, lyricSearchVersionTitle: playing.name,
+    name: search.name, artist: search.artist, artists: search.artist ? [{ id: null, name: search.artist }] : [],
+    ...(playing.source === 'bilibili' ? { bilibiliLyricVersionTitle: String(playing.videoTitle ?? playing.name) } : {}),
+    ...(playing.source === 'local' ? { localTagged: true } : {}),
+  }
+}
+
+/**
+ * 手动搜索在网易云、QQ 上的全部结果：按歌名时取前两级搜索词合并，按歌名歌手相似度排序；
+ * 按歌词时保持平台相关度。两者都把时长与本曲相近（±3 秒）的录音提前，方便找到同一版本。
+ */
+async function searchLyricHits(playing: Track, source: LyricHitOrigin, search: LyricSearchInput, signal?: AbortSignal, probe = false): Promise<Track[]> {
+  const guest = playing.source === 'bilibili' || lyricServiceMode(source) === 'guest'
+  const identity = manualSearchTrack(playing, search)
+  const lyric = search.mode === 'lyric'
+  const keywords = lyric ? [search.name] : matchSearchQueries(identity).slice(0, 2)
+  const found: Track[] = []
+  for (const keyword of keywords) {
+    found.push(...await searchLyricCatalog(source, keyword, lyric ? 'lyric' : 'song', guest, 20, signal))
+    if (signal?.aborted) throw new DOMException('Lyrics source query cancelled', 'AbortError')
+    if (probe) break
+  }
+  const seen = new Set<string>()
+  const unique = found.filter(track => {
+    const id = lyricHitId(track)
+    if (seen.has(id) || !String(track.name ?? '').trim()) return false
+    seen.add(id)
+    return true
+  })
+  const duration = Number(playing.duration)
+  const close = (track: Track) => Number.isFinite(duration) && duration > 0 && Number.isFinite(Number(track.duration))
+    && Math.abs(Number(track.duration) - duration) <= 3000
+  const ranked = unique.map((track, index) => ({ track, index, close: close(track), score: lyric ? 0 : scoreTrackMatch(identity, track, 'manual') ?? -1 }))
+  ranked.sort((a, b) => (lyric ? 0 : Number(b.score >= 0) - Number(a.score >= 0)) || Number(b.close) - Number(a.close)
+    || b.score - a.score || a.index - b.index)
+  return ranked.slice(0, LYRIC_SEARCH_HIT_LIMIT).map(item => item.track)
+}
+
 /** 只查询指定的歌词库，绝不调用自动补全链或改变正式歌词。 */
 async function queryLyricsSourceImpl(
   playing: Track,
@@ -127,12 +180,7 @@ async function queryLyricsSourceImpl(
   let track = playing
   // 本地曲目查在线来源时改用文件标签确认的身份；标签不全不自动套词。只发送曲目元数据。
   if (search) {
-    track = {
-      ...playing, lyricSearchVersionTitle: playing.name,
-      name: search.name, artist: search.artist, artists: search.artist ? [{ id: null, name: search.artist }] : [],
-      ...(playing.source === 'bilibili' ? { bilibiliLyricVersionTitle: String(playing.videoTitle ?? playing.name) } : {}),
-      ...(playing.source === 'local' ? { localTagged: true } : {}),
-    }
+    track = manualSearchTrack(playing, search)
   } else if (playing.source === 'local' && origin !== 'local') {
     try {
       const { identity } = await localLyricSource(playing, signal)
@@ -151,12 +199,22 @@ async function queryLyricsSourceImpl(
       throw new DOMException('Lyrics source query cancelled', 'AbortError')
     }
   }
+  let hits: Track[] | undefined
   /** 目标平台上可取词的同曲：本曲或记忆匹配只有一个；搜索匹配时最佳候选在前，其后是后备候选。 */
   const findTargets = async (source: ProviderId): Promise<Track[]> => {
     checkCurrent()
     if (!search && track.source === source) return [track]
     if (!probe && !isBilibiliGuestSource(playing, source) && suspendedLyricsSource(source)) return []
+    // 手动搜索中用户从结果里点选（或已记住）的那一条：已预览确认，不再按歌名校验。
+    if (search && rememberedMatch?.source === source) return [rememberedMatch]
     if (rememberedMatch?.source === source && isLyricMatch(track, rememberedMatch)) return [rememberedMatch]
+    if (search && isLyricHitOrigin(source)) {
+      hits = await searchLyricHits(playing, source, search, signal, probe)
+      checkCurrent()
+      if (!hits.length) return []
+      // 默认预览排第一的结果；它没有歌词时再试后两条，其余由用户在列表里点选。
+      return hits.slice(0, probe ? 1 : 3)
+    }
     const match = await findLyricMatch(track, source, signal, true, probe)
     checkCurrent()
     if (!match) return []
@@ -231,6 +289,7 @@ async function queryLyricsSourceImpl(
       return ready(await upgradeLyricsWithKugou(track, { ...emptyLyrics, source: track.source }, signal, true, probe, !!search))
     }
     const targets = origin === 'netease' || origin === 'qq' || origin === 'apple' || origin === 'qishui' ? await findTargets(origin) : [track]
+    const withHits = (result: LyricsSourceQueryResult): LyricsSourceQueryResult => hits ? { ...result, hits } : result
     let outcome = ready(null)
     // 最佳候选没有歌词或时间轴对不上时，依次尝试后备候选。
     for (const target of targets) {
@@ -246,15 +305,16 @@ async function queryLyricsSourceImpl(
         continue
       }
       // 测试只检验来源本身是否可用，不额外请求原平台。
-      if (origin !== 'apple' || probe || search) return candidate
+      if (origin !== 'apple' || probe || search) return withHits(candidate)
       const filled = await withOriginCompanions(track, candidate.result!, sources, signal)
       checkCurrent()
       return { ...candidate, result: filled }
     }
-    return outcome
+    return withHits(outcome)
   } catch (error) {
     checkCurrent()
-    return failureResult(error)
+    // 搜到了结果但取词失败时仍交出结果列表，用户可以改选其他条目。
+    return hits ? { ...failureResult(error), hits } : failureResult(error)
   }
 }
 

@@ -246,6 +246,8 @@ export interface MappedSong {
   cover: string
   duration: number
   fee: unknown
+  /** 仅按歌词搜索时有：命中的歌词片段。 */
+  lyricSnippet?: string
 }
 export function mapSongRecord(song: unknown): MappedSong {
   const s = asObj(song)
@@ -725,9 +727,23 @@ export async function handleArtistSearch(keywords: string, limit: number, cookie
     .slice(0, Math.max(1, Math.min(limit, 5)))
 }
 
-export async function handleSearch(keywords: string, limit: number, cookie: string): Promise<MappedSong[]> {
-  console.log('[Search]', keywords, 'limit:', limit)
+/** 按歌词搜索时网易返回的命中片段：取带 <b> 高亮的那一行及下一行，去掉标签。 */
+export function neteaseLyricSnippet(lyrics: unknown): string {
+  const lines = Array.isArray(lyrics) ? lyrics.filter((line): line is string => typeof line === 'string')
+    : typeof asObj(lyrics).txt === 'string' ? String(asObj(lyrics).txt).split('\n') : []
+  const hit = Math.max(0, lines.findIndex(line => line.includes('<b>')))
+  return lines.slice(hit, hit + 2).map(line => line.replace(/<\/?b>/g, '').trim()).filter(Boolean).join(' / ').slice(0, 120)
+}
+
+export async function handleSearch(keywords: string, limit: number, cookie: string, mode: 'song' | 'lyric' = 'song'): Promise<MappedSong[]> {
+  console.log('[Search]', keywords, 'limit:', limit, mode)
   const candidateLimit = Math.min(100, Math.max(limit, limit * 4))
+  if (mode === 'lyric') {
+    // 歌词搜索只用于取词：无版权的录音仍可取歌词，不按可播放状态过滤。
+    const result = await call('cloudsearch', { keywords, limit, type: 1006, cookie })
+    return asArr(asObj(asObj(result.body).result).songs).slice(0, limit)
+      .map((s) => ({ ...mapSongRecord(s), lyricSnippet: neteaseLyricSnippet(asObj(s).lyrics) }))
+  }
   const result = await call('cloudsearch', { keywords, limit: candidateLimit, cookie })
   const songs = asArr(asObj(asObj(result.body).result).songs)
     .filter(isNeteaseSongAvailable)

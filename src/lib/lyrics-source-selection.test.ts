@@ -14,7 +14,11 @@ import { reportLyricsSource, suspendedLyricsSource } from './lyrics-source-healt
 
 const h = vi.hoisted(() => ({ fetch: vi.fn(), upgrade: vi.fn(), query: vi.fn(), available: vi.fn() }))
 vi.mock('./lyrics-fetch', () => ({ fetchLyrics: h.fetch, upgradeLyrics: h.upgrade, isInstrumentalTrack: () => false, emptyLyrics: { source: null, main: [], aligned: [], roma: [], wordLines: [] } }))
-vi.mock('./lyrics-source-query', () => ({ queryLyricsSource: h.query, candidateAvailability: h.available }))
+vi.mock('./lyrics-source-query', () => ({
+  queryLyricsSource: h.query, candidateAvailability: h.available,
+  isLyricHitOrigin: (origin: string) => origin === 'netease' || origin === 'qq',
+  lyricHitId: (item: Track) => `${item.source}:${String(item.mid ?? item.id)}`,
+}))
 import { initLyricsLoader } from './lyrics-loader'
 import { handlePlaybackRequest, takePlaybackSnapshot } from './playback-host-runtime'
 
@@ -83,6 +87,32 @@ describe('歌词来源：宿主命令到正式快照', () => {
     expect(useLyricsSourceStore.getState().remembered[key]?.search).toEqual(search)
     loadLyricsSourcePreferences()
     expect(useLyricsSourceStore.getState().remembered[key]?.search).toEqual(search)
+  })
+
+  it('手动搜索列出网易云多条结果，点选其中一条后预览并记住这一条', async () => {
+    const hit = (id: string, name: string) => ({ ...track, source: 'netease' as const, provider: 'netease' as const, id, name, lyricSnippet: `${name} 片段` })
+    const hits = [hit('n1', '第一条'), hit('n2', '第二条')]
+    h.query.mockImplementation(async (_track: Track, origin: LyricOrigin, _sources: unknown, _signal: unknown, picked?: Track) =>
+      origin === 'netease' ? { status: 'ready', result: result(origin), match: picked ?? hits[0], ...(picked ? {} : { hits }) } : { status: 'empty' })
+    stop = initLyricsLoader()
+    await flush()
+    const search = { name: '一句歌词', artist: '', mode: 'lyric' as const }
+    await action('queryCandidates', 'apple:a1', 'dialog-1', undefined, search)
+    await flush()
+    const row = () => useLyricsSourceStore.getState().candidates.find(candidate => candidate.origin === 'netease')!
+    expect(row().hits).toEqual([
+      { id: 'netease:n1', name: '第一条', artist: '歌手', durationMs: 180000, snippet: '第一条 片段' },
+      { id: 'netease:n2', name: '第二条', artist: '歌手', durationMs: 180000, snippet: '第二条 片段' },
+    ])
+    expect(row().hitId).toBe('netease:n1')
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n2')
+    await flush()
+    expect(h.query).toHaveBeenLastCalledWith(track, 'netease', expect.any(Array), expect.anything(), hits[1], { search })
+    expect(row()).toMatchObject({ status: 'ready', hitId: 'netease:n2', matchedName: '第二条' })
+    expect(row().hits).toHaveLength(2)
+    await action('chooseSource', 'apple:a1', 'dialog-1', 'netease', true)
+    expect(useLyricsSourceStore.getState().remembered['apple:a1']).toMatchObject({ origin: 'netease', match: { id: 'n2' }, search })
+    await expect(action('selectHit', 'apple:a1', 'dialog-1', 'apple', 'x')).rejects.toThrow('无效')
   })
 
   it('新的手动搜索丢弃同一面板的晚到结果', async () => {

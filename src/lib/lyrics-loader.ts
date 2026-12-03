@@ -12,7 +12,7 @@ import { overlaysNeedLyrics } from './game-mode-overlays'
 import { PROVIDER_IDS, isProviderId, type ProviderId } from '../providers/types'
 import { providerAccountSession } from './provider-account-session'
 import { fetchLyrics, emptyLyrics, isInstrumentalTrack, upgradeLyrics, type LyricsResult } from './lyrics-fetch'
-import { candidateAvailability, queryLyricsSource, type LyricsSourceQueryResult } from './lyrics-source-query'
+import { candidateAvailability, isLyricHitOrigin, lyricHitId, queryLyricsSource, type LyricsSourceQueryResult } from './lyrics-source-query'
 import { createLyricsSourceProbe } from './lyrics-source-probe'
 import { suspendedLyricsSource } from './lyrics-source-health'
 import { isReadyLyrics, LYRICS_PROVISIONAL_MS, lyricsOriginOrder, resolveLyricsParallel, resolveLyricsSerial, type OrderedLyricsResult } from './lyrics-ordered-resolve'
@@ -21,7 +21,7 @@ import { getQueueStep } from './queue-state'
 import { lyricPlaybackPosition } from './lyric-playback-position'
 import { qqLyricIdentifiers } from './qq-lyric-identifiers'
 import { hasWordTiming } from './word-highlight-timeline'
-import { LYRIC_SOURCE_LABELS, type LyricOrigin, type LyricPrioritySource, type LyricSourceCandidate, type RememberedLyricSource, type LyricSearchInput } from '../types/lyrics-source'
+import { LYRIC_SOURCE_LABELS, type LyricOrigin, type LyricPrioritySource, type LyricSourceCandidate, type RememberedLyricSource, type LyricSearchInput, type LyricSearchHit } from '../types/lyrics-source'
 import type { Track } from '../types/domain'
 import { accompanimentOriginal } from './karaoke-library'
 
@@ -89,6 +89,19 @@ interface SelectionSession {
   application?: AbortController
   search?: LyricSearchInput
   manualResults: Map<LyricOrigin, { response: LyricsSourceQueryResult; accounts: Array<{ source: ProviderId; version: number }> }>
+  /** 手动搜索各来源的结果列表与逐条取词结果；`versions` 让后发起的查询（默认或点选）覆盖先发起的。 */
+  hits: Map<LyricOrigin, Track[]>
+  hitResults: Map<string, { response: LyricsSourceQueryResult; accounts: Array<{ source: ProviderId; version: number }> }>
+  versions: Map<LyricOrigin, number>
+}
+
+function searchHit(track: Track): LyricSearchHit {
+  const duration = Number(track.duration)
+  return {
+    id: lyricHitId(track), name: String(track.name ?? ''), artist: String(track.artist ?? ''),
+    ...(Number.isFinite(duration) && duration > 0 ? { durationMs: duration } : {}),
+    ...(typeof track.lyricSnippet === 'string' && track.lyricSnippet ? { snippet: track.lyricSnippet } : {}),
+  }
 }
 
 let stopLyricsLoader: (() => void) | undefined
@@ -119,7 +132,7 @@ export function initLyricsLoader(): () => void {
   const captureAccounts = (origin?: LyricOrigin | 'auto') => PROVIDER_IDS.filter(source => currentTrack()?.source !== 'bilibili' || (origin === 'apple' && source === 'apple')).map(source => ({ source, version: providerAccountSession(source) }))
   const originOf = (result: LyricsResult): LyricOrigin | null => result.main.length ? result.origin ?? result.source : null
 
-  const preview = (origin: LyricOrigin, response: LyricsSourceQueryResult): LyricSourceCandidate => {
+  const preview = (origin: LyricOrigin, response: LyricsSourceQueryResult, hits?: Track[], hitId?: string): LyricSourceCandidate => {
     const result = response.result
     const player = usePlayerStore.getState()
     const position = player.playbackTransport === 'musickit' ? lyricPlaybackPosition(player) : player.position
@@ -139,11 +152,19 @@ export function initLyricsLoader(): () => void {
       matchedName: response.match?.name, matchedArtist: response.match?.artist,
       translationOrigin: result?.translationOrigin ?? result?.source ?? undefined,
       romajiOrigin: result?.romajiOrigin ?? result?.source ?? undefined,
+      ...(hits && { hits: hits.map(searchHit), hitId: hitId ?? (response.match ? lyricHitId(response.match) : undefined) }),
     }
   }
-  const updateCandidate = (dialog: SelectionSession, origin: LyricOrigin, response: LyricsSourceQueryResult) => {
+  const updateCandidate = (dialog: SelectionSession, origin: LyricOrigin, response: LyricsSourceQueryResult, hitId?: string) => {
     if (selection !== dialog || dialog.controller.signal.aborted) return
-    useLyricsSourceStore.setState(state => ({ candidates: state.candidates.map(row => row.origin === origin ? preview(origin, response) : row) }))
+    if (dialog.search && response.hits) dialog.hits.set(origin, response.hits)
+    const hits = dialog.search ? dialog.hits.get(origin) : undefined
+    useLyricsSourceStore.setState(state => ({ candidates: state.candidates.map(row => row.origin === origin ? preview(origin, response, hits, hitId) : row) }))
+  }
+  const bumpVersion = (dialog: SelectionSession, origin: LyricOrigin) => {
+    const version = (dialog.versions.get(origin) ?? 0) + 1
+    dialog.versions.set(origin, version)
+    return () => dialog.versions.get(origin) === version
   }
   const apply = (result: LyricsResult, keepOffset = false, match?: Track, upgraded = keepOffset) => {
     const { main, aligned, roma, wordLines, source } = result
@@ -188,7 +209,7 @@ export function initLyricsLoader(): () => void {
     if (disposed || !lyricsEnabled() || !track || lyricTrackKey(track) !== key) throw new Error('当前歌曲已改变')
     if (!selection || selection.token !== token || selection.key !== key || search !== undefined) {
       cancelDialog()
-      selection = { key, token, controller: new AbortController(), jobs: [], pending: new Set(), active: 0, search: search ?? undefined, manualResults: new Map() }
+      selection = { key, token, controller: new AbortController(), jobs: [], pending: new Set(), active: 0, search: search ?? undefined, manualResults: new Map(), hits: new Map(), hitResults: new Map(), versions: new Map() }
       useLyricsSourceStore.setState({ candidateTrackKey: key, candidateToken: token, candidateSearch: search ?? null, candidates: sourceRows(track).map(origin => preview(origin, {
         ...candidateAvailability(track, origin, participatingSources(track), false, search ?? undefined),
       })) })
@@ -205,26 +226,63 @@ export function initLyricsLoader(): () => void {
       if (cached?.status === 'ready') { updateCandidate(dialog, origin, cached); continue }
       if (dialog.pending.has(origin)) continue
       dialog.pending.add(origin)
+      dialog.hits.delete(origin)
       updateCandidate(dialog, origin, { status: 'loading' })
       const accounts = captureAccounts(origin)
+      const latest = bumpVersion(dialog, origin)
       dialog.jobs.push(async () => {
         try {
           const remembered = useLyricsSourceStore.getState().remembered[key]
           const response = await queryLyricsSource(track, origin, participatingSources(track), dialog.controller.signal,
             dialog.search || remembered?.search ? undefined : remembered?.match, { search: dialog.search })
           if (selection !== dialog || dialog.controller.signal.aborted || !sameAccounts(accounts)) return
+          if (dialog.search && response.hits) dialog.hits.set(origin, response.hits)
+          if (dialog.search && response.match && response.status === 'ready') dialog.hitResults.set(lyricHitId(response.match), { response, accounts })
+          // 用户已点选其他结果时，默认结果只补上列表，不覆盖其预览。
+          if (!latest()) return
           if (response.status === 'ready') {
             if (dialog.search) dialog.manualResults.set(origin, { response, accounts })
             else results.set(origin, response)
           }
           updateCandidate(dialog, origin, response)
         } catch {
-          if (!dialog.controller.signal.aborted) updateCandidate(dialog, origin, { status: 'error', message: '暂时连接失败，请重试' })
+          if (!dialog.controller.signal.aborted && latest()) updateCandidate(dialog, origin, { status: 'error', message: '暂时连接失败，请重试' })
         } finally { dialog.pending.delete(origin) }
       })
     }
     // IPC 只确认受理；结果经小型候选快照逐项发布，避免慢来源占用命令回执。
     pump(dialog)
+  }
+
+  /** 预览手动搜索结果中的某一条：按这首歌自身 ID 取词，不再按歌名校验；同一条只取一次。 */
+  const selectHit = async (key: string, token: string, origin: LyricOrigin, hitId: string) => {
+    const { track, dialog } = requireDialog(key, token)
+    if (!dialog.search || !isLyricHitOrigin(origin) || typeof hitId !== 'string') throw new Error('无效的搜索结果')
+    const target = dialog.hits.get(origin)?.find(item => lyricHitId(item) === hitId)
+    if (!target) throw new Error('搜索结果已过期，请重新搜索')
+    const latest = bumpVersion(dialog, origin)
+    const cached = dialog.hitResults.get(hitId)
+    if (cached && sameAccounts(cached.accounts)) {
+      dialog.manualResults.set(origin, cached)
+      updateCandidate(dialog, origin, cached.response, hitId)
+      return
+    }
+    dialog.manualResults.delete(origin)
+    updateCandidate(dialog, origin, { status: 'loading' }, hitId)
+    const accounts = captureAccounts(origin)
+    // 与候选查询一样只确认受理，结果经候选快照发布。
+    void (async () => {
+      try {
+        const response = await queryLyricsSource(track, origin, participatingSources(track), dialog.controller.signal, target, { search: dialog.search })
+        if (selection !== dialog || dialog.controller.signal.aborted || !sameAccounts(accounts)) return
+        if (response.status === 'ready') dialog.hitResults.set(hitId, { response, accounts })
+        if (!latest()) return
+        if (response.status === 'ready') dialog.manualResults.set(origin, { response, accounts })
+        updateCandidate(dialog, origin, response, hitId)
+      } catch {
+        if (!dialog.controller.signal.aborted && latest()) updateCandidate(dialog, origin, { status: 'error', message: '暂时连接失败，请重试' }, hitId)
+      }
+    })()
   }
 
   /** 跨曲缓存 → 接手同曲预取 → 全部来源并发、按优先级落定；`onProvisional` 仅当前播放首屏使用。 */
@@ -387,6 +445,7 @@ export function initLyricsLoader(): () => void {
       void sourceProbe.test(origin, sample).catch(() => {})
     },
     queryCandidates,
+    selectHit,
     cancelSelection(token) { if (selection?.token === token) cancelDialog() },
     async chooseSource(key, token, origin, remember) {
       const { track, dialog } = requireDialog(key, token)
