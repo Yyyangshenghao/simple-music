@@ -246,14 +246,41 @@
   --artist-cover-scrim-opacity: 1;
 }
 
-/* ── 减少透明度 / 降低视觉特效 ──
-   开启后玻璃层去模糊 + 底色提到近乎不透明。核心动机：探索页同屏十余个 backdrop-filter
+/* ── 界面风格（设置 surfaceStyle → 根节点 data-surface-style）──
+   只切换面板、菜单与弹窗读的 --glass-*；按钮保持各组件自己的样式。
+   放在主题块之后：与 data-theme 单属性选择器同特异性时靠后者胜出。 */
+
+/* 风格化控件（--ctl-*）：顶栏导航、分段切换/选项卡、果冻单选、播放键与「播放全部」这类“门面”控件随风格换语言，
+   普通按钮不受影响。-ring 是完整的 box-shadow 列表（细边 + 投影）。
+   毛玻璃（默认）：半透明玻璃片，选中项带顶部高光；面板直接用上方主题块里的 --glass-*。 */
+:root {
+  --ctl-surface:     var(--glass-bg-base);
+  --ctl-ring:        inset 0 0 0 1px var(--glass-border-base);
+  --ctl-active-bg:   linear-gradient(color-mix(in srgb, white 7%, transparent), transparent), var(--sm-fill-active);
+  --ctl-active-text: var(--sm-text-primary);
+  --ctl-active-ring:
+    inset 0 0 0 1px var(--glass-border-card),
+    inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
+    0 1px 2px color-mix(in srgb, black 14%, transparent),
+    0 4px 12px -4px color-mix(in srgb, black 22%, transparent);
+  --ctl-play-bg:     var(--ctl-active-bg);
+  --ctl-play-ring:   var(--ctl-active-ring);
+  --ctl-play-ink:    var(--sm-text-primary);
+  --ctl-play-rim:    none;
+  /* 主操作（播放全部等）：随风格从强调色实底变为玻璃片/通透细边。 */
+  --ctl-cta-bg:       var(--ctl-active-bg);
+  --ctl-cta-hover-bg: linear-gradient(color-mix(in srgb, white 10%, transparent), transparent), color-mix(in srgb, var(--sm-text-primary) 16%, transparent);
+  --ctl-cta-text:     var(--sm-text-primary);
+  --ctl-cta-ring:     var(--ctl-active-ring);
+}
+
+
+/* 简单：面板实底、无模糊。核心动机：探索页同屏十余个 backdrop-filter
    叠在全屏动态流体背景上，背景每帧变化会逼玻璃层逐帧重取样模糊，是 GPU 占用大头。
    仅把 --glass-blur-* 置 0 不够——不少玻璃层写成 `var(--glass-blur-*) saturate(120%)`，
    saturate() 本身仍会每帧重取样，故再用一条兜底规则把 backdrop-filter 整体关掉。
-   backdrop-filter 关掉后流体背景不再拖累玻璃层，故流体保持运行，不随本开关暂停。
-   放文件末尾：与 data-theme 单属性选择器同特异性时靠后者胜出。 */
-[data-reduce-transparency="1"] {
+   流体背景保持运行，不随风格暂停。 */
+[data-surface-style='plain'] {
   --glass-blur-base:  blur(0);
   --glass-blur-card:  blur(0);
   --glass-blur-modal: blur(0);
@@ -263,26 +290,65 @@
   --glass-bg-card:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(28, 28, 28, 0.92));
   --glass-bg-modal:   color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(14, 14, 14, 0.95));
 }
-[data-reduce-transparency="1"][data-theme="light"] {
+[data-surface-style='plain'][data-theme="light"] {
   --glass-bg-base:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(244, 244, 244, 0.92));
   --glass-bg-card:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(250, 250, 250, 0.95));
   --glass-bg-modal:   color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(238, 238, 238, 0.97));
 }
 @media (prefers-color-scheme: light) {
   /* auto 主题跟随系统浅色时（无 data-theme 属性）也要用浅色不透明底 */
-  :root[data-reduce-transparency="1"]:not([data-theme]) {
+  :root[data-surface-style='plain']:not([data-theme]) {
     --glass-bg-base:  color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(244, 244, 244, 0.92));
     --glass-bg-card:  color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(250, 250, 250, 0.95));
     --glass-bg-modal: color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(238, 238, 238, 0.97));
   }
 }
+/* 简单：实色——选中项与播放键用强调色实底，底座细边，无高光。 */
+[data-surface-style='plain'] {
+  --ctl-ring:        inset 0 0 0 1px var(--glass-border-base);
+  --ctl-active-bg:   var(--sm-accent);
+  --ctl-active-text: var(--sm-text-on-accent);
+  --ctl-active-ring: 0 1px 4px rgba(0, 0, 0, 0.12);
+  --ctl-play-ink:    var(--sm-text-on-accent);
+  --ctl-cta-bg:       var(--sm-accent);
+  --ctl-cta-hover-bg: var(--sm-accent-hover);
+  --ctl-cta-text:     var(--sm-text-on-accent);
+  --ctl-cta-ring:     none;
+}
 /* 兜底：彻底关掉 backdrop-filter，消除 saturate()/blur() 的逐帧重取样成本 */
-[data-reduce-transparency="1"] *,
-[data-reduce-transparency="1"] *::before,
-[data-reduce-transparency="1"] *::after,
-[data-reduce-transparency="1"] *::backdrop {
+[data-surface-style='plain'] *,
+[data-surface-style='plain'] *::before,
+[data-surface-style='plain'] *::after,
+[data-surface-style='plain'] *::backdrop {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+/* 流体玻璃：面板更通透，仍保留轻模糊保证文字可读，不描边。 */
+[data-surface-style='liquid'] {
+  --glass-bg-base:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-text-primary) 3%, transparent));
+  --glass-bg-card:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-text-primary) 4%, transparent));
+  --glass-bg-modal:   color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-bg-base) 38%, transparent));
+  --glass-blur-base:  blur(10px) saturate(115%);
+  --glass-blur-card:  blur(16px) saturate(115%);
+  --glass-blur-modal: blur(28px) saturate(115%);
+  /* 控件：与播放键/我的库透镜同语言——内部通透，上亮下弱的细边（白 0.5 → 0.06 → 0.2）+ 浅投影。 */
+  --ctl-surface:     transparent;
+  --ctl-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 14%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) 6%, transparent);
+  --ctl-active-bg:   color-mix(in srgb, var(--sm-text-primary) 5%, transparent);
+  --ctl-active-text: var(--sm-text-primary);
+  --ctl-active-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 20%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) 6%, transparent),
+    0 4px 12px -6px rgba(0, 0, 0, 0.28);
+  --ctl-play-bg:     transparent;
+  --ctl-play-ring:   0 4px 12px -6px rgba(0, 0, 0, 0.28);
+  --ctl-play-rim:    block;
+  --ctl-cta-hover-bg: color-mix(in srgb, var(--sm-text-primary) 10%, transparent);
 }
 
 /* ── 无障碍：去除动画 ── */

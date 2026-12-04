@@ -14,6 +14,47 @@ function readingsOf(video: Track): TitleReading[] {
   return bilibiliSongReadings(originalTitle(video), video.bilibiliLyricHint)
 }
 
+/** 翻唱、演奏、教学类视频的标签常写原唱，演唱者却不是原唱，不拿标签认歌手。伴奏仍对应原曲身份。 */
+export const NOT_ORIGINAL_RECORDING = /翻唱|翻自|翻弹|\bcover\b|演奏|指弹|教学|教程|鼓谱|简谱|吉他谱|[男女]声(?:完整)?版/iu
+const NOT_ORIGINAL_TAG = /^(?:翻唱|翻弹|cover|演奏|指弹|乐器|教学|鼓谱|简谱|吉他谱)$/iu
+
+/** 投稿标签（归一化）；UP 主常把歌手打在标签里，比标题格式可靠。非原唱录音返回空集。 */
+export function bilibiliTagSet(video: Track): Set<string> {
+  const tags = Array.isArray(video.bilibiliTags) ? video.bilibiliTags.filter((tag): tag is string => typeof tag === 'string') : []
+  if (!tags.length || NOT_ORIGINAL_RECORDING.test(bilibiliTitleText(originalTitle(video)))
+    || tags.some(tag => NOT_ORIGINAL_TAG.test(tag.trim()))) return new Set()
+  return new Set(tags.map(normalizeMatchText).filter(tag => [...tag].length >= 2))
+}
+
+function artistsOf(track: Track): string[] {
+  return track.artists?.length ? track.artists.map(artist => artist.name) : [track.artist]
+}
+
+/**
+ * 候选歌名是标题读出的歌名（或出现在标题里且也打成了标签），其歌手又在标签里：返回这些歌手。
+ * 只认曲库候选与标签的交集，标签里的宣传词、活动名不会被当成歌手。
+ */
+function tagArtists(video: Track, candidate: Track): string[] {
+  if (video.bilibiliLyricHint || typeof video.bilibiliLyricVersionTitle === 'string') return []
+  const tags = bilibiliTagSet(video)
+  if (!tags.size) return []
+  const name = normalizeMatchText(candidate.name)
+  const title = normalizeMatchText(bilibiliTitleText(originalTitle(video)))
+  const named = readingsOf(video).some(reading => normalizeMatchText(reading.name) === name)
+    || ([...name].length >= 2 && title.includes(name) && tags.has(name))
+  if (!named) return []
+  return artistsOf(candidate).filter(artist => {
+    const key = normalizeMatchText(artist)
+    return key && key !== name && tags.has(key)
+  })
+}
+
+/** 标题读法里明写了该候选的歌手。 */
+function titleArtistHit(video: Track, candidate: Track): boolean {
+  const artists = new Set(artistsOf(candidate).map(normalizeMatchText))
+  return readingsOf(video).some(reading => reading.artists.some(artist => artists.has(normalizeMatchText(artist))))
+}
+
 function isrcOf(track: Track): string {
   return String(track.isrc ?? track.ISRC ?? '').trim().toUpperCase()
 }
@@ -63,8 +104,15 @@ export function bilibiliCanonicalTrack(video: Track, matched: Track): Track {
   }
 }
 
-/** 用候选反查标题中的歌名、歌手，避免把宣传尾句当作艺人；UP 主仍不参与。 */
+/** 标题读法之外，再加一种「候选歌名 + 标签里的候选歌手」读法。 */
 function candidateReadings(video: Track, candidate: Track, manual: boolean): TitleReading[] {
+  const readings = titleCandidateReadings(video, candidate, manual)
+  const tagged = tagArtists(video, candidate)
+  return tagged.length ? [...readings, { name: candidate.name, artists: tagged }] : readings
+}
+
+/** 用候选反查标题中的歌名、歌手，避免把宣传尾句当作艺人；UP 主仍不参与。 */
+function titleCandidateReadings(video: Track, candidate: Track, manual: boolean): TitleReading[] {
   const readings = readingsOf(video)
   if (video.bilibiliLyricHint || typeof video.bilibiliLyricVersionTitle === 'string') return readings
   const rawTitle = bilibiliTitleText(originalTitle(video)).normalize('NFKC')
@@ -117,7 +165,10 @@ function rank(video: Track, candidates: Track[], manual: boolean): TrackMatchRes
       const score = scoreTrackMatch(identity, candidate)
       if (score === null || score < TRACK_MATCH_THRESHOLD) continue
       const inferred = !strictReadings.some(item => item.name === reading.name && item.artists.join('|') === reading.artists.join('|'))
-      const cap = diff > 3000 ? Math.max(60, 79 - Math.floor((diff - 3000) / 2000)) : inferred ? 79 : knownArtist ? 100 : 90
+      // 标签认出的歌手低于标题明写的歌手：标题与标签指向不同歌手时以标题为准。
+      const tagOnly = knownArtist && !titleArtistHit(video, candidate)
+        && readingsOf(video).every(item => normalizeMatchText(item.name) !== normalizeMatchText(reading.name) || item.artists.join('|') !== reading.artists.join('|'))
+      const cap = diff > 3000 ? Math.max(60, 79 - Math.floor((diff - 3000) / 2000)) : inferred ? 79 : tagOnly ? 90 : knownArtist ? 100 : 90
       bestScore = Math.max(bestScore, Math.min(score, cap))
     }
     if (bestScore) ranked.push({ track: candidate, score: bestScore })
@@ -137,7 +188,10 @@ export function rankBilibiliSongCandidates(video: Track, candidates: Track[]): T
 
 /** 高置信度才自动关联；同名异歌手、正反读法与接近的竞争录音留给用户确认。 */
 export function selectBilibiliSongMatch(video: Track, candidates: Track[]): TrackMatchResult | null {
-  const ranked = rank(video, candidates, false)
+  let ranked = rank(video, candidates, false)
+  // 标签认出歌手时，只在标签或标题点名的歌手里选；只靠歌名对上的同名歌不再参与竞争。
+  const named = ranked.filter(item => tagArtists(video, item.track).length || titleArtistHit(video, item.track))
+  if (named.length && named.some(item => tagArtists(video, item.track).length)) ranked = named
   const [best] = ranked
   if (!best) return null
   if (readingsOf(video).every(reading => !reading.artists.length) && new Set(ranked.map(item => artistKey(item.track))).size > 1) return null

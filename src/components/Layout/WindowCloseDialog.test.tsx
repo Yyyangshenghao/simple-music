@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { Button } from '@astryxdesign/core/Button'
 import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -73,13 +74,13 @@ describe('关闭确认交互', () => {
     expect(h.state.resolve).toHaveBeenCalledWith('quit', true)
     const html = renderToStaticMarkup(element)
     expect(html).toContain('type="submit"')
-    expect(elements(element, 'button').find(button => button.props.type === 'submit')!.props.children).toBe('确定')
+    expect(elements(element, Button).find(button => button.props.type === 'submit')!.props.label).toBe('确定')
     expect(html).not.toContain('让音乐继续')
   })
 
   it('默认确认最小化到托盘，取消和 Esc 不保存已经切换的选择', () => {
     let element = WindowCloseDialog()!
-    expect(elements(element, 'button').find(button => button.props.type === 'submit')!.props.children).toBe('确定')
+    expect(elements(element, Button).find(button => button.props.type === 'submit')!.props.label).toBe('确定')
     elements(element, 'form')[0].props.onSubmit({ preventDefault: vi.fn() })
     expect(h.state.resolve).toHaveBeenCalledWith('tray', false)
     h.state.resolve.mockClear()
@@ -87,7 +88,7 @@ describe('关闭确认交互', () => {
     h.remember = true
     h.refs = 0
     element = WindowCloseDialog()!
-    elements(element, 'button').find(button => button.props.type === 'button')!.props.onClick()
+    elements(element, Button).find(button => button.props.type !== 'submit')!.props.onClick()
     element.props.onCancel({ preventDefault: vi.fn() })
     expect(h.state.resolve.mock.calls).toEqual([['cancel', false], ['cancel', false]])
   })
@@ -96,10 +97,10 @@ describe('关闭确认交互', () => {
     h.state.pending = true
     h.state.error = '操作未完成，请重试。'
     const element = WindowCloseDialog()!
-    expect(elements(element, 'button').every(button => button.props.disabled)).toBe(true)
+    expect(elements(element, Button).every(button => button.props.isDisabled)).toBe(true)
     expect(elements(element, JellyRadio)[0].props.disabled).toBe(true)
     expect(elements(element, SpringCheck)[0].props.disabled).toBe(true)
-    expect(elements(element, 'button').find(button => button.props.type === 'submit')!.props.children).toBe('处理中…')
+    expect(elements(element, Button).find(button => button.props.type === 'submit')!.props.label).toBe('处理中…')
     h.refs = 0
     const html = renderToStaticMarkup(<WindowCloseDialog />)
     expect(html).toContain('aria-busy="true"')

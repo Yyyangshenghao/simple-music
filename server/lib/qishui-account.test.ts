@@ -30,6 +30,7 @@ import {
   pollQishuiLogin,
   prepareQishuiRadio,
   qishuiLoginStatus,
+  searchQishuiAccountTracks,
   startQishuiLogin,
 } from './qishui-account'
 
@@ -252,6 +253,20 @@ describe('汽水账号', () => {
       expect(h.request).toHaveBeenCalledWith('feed', { preference: 'fresh', first: false, queue: 'fm', limit: 20 })
       expect(h.request).toHaveBeenCalledTimes(1)
     })
+  })
+
+  it('单曲搜索走依赖包游客令牌：去重并按可播条件标记会员曲', async () => {
+    const item = (id: string, condition: string) => ({
+      id, base_info: { name: `歌${id}`, duration_ms: 200000 },
+      related_info: { artist_links: [{ id: '9', name: '歌手' }] },
+      commerce_info: { playable_condition: condition },
+    })
+    reply({ search: ok({ items: [item('1', '1 == 1'), item('2', "membership_type == 'svip'"), item('1', '1 == 1'), { id: 'x' }] }) })
+    const songs = await searchQishuiAccountTracks(dir, '关键词', 5)
+    expect(songs.map(song => [song.id, song.vipOnly, song.duration])).toEqual([['1', false, 200000], ['2', true, 200000]])
+    expect(h.request).toHaveBeenCalledWith('search', { query: '关键词', limit: 5 })
+    reply({ search: fail('network') })
+    await expect(searchQishuiAccountTracks(dir, '关键词', 5)).rejects.toThrow('QISHUI_network')
   })
 
   it('听歌模式取不到时报错', async () => {

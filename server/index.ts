@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { createServer } from 'node:http'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ServerContext, RouteHandler } from './types'
@@ -66,9 +66,15 @@ const chain: RouteHandler[] = [
   staticRoutes
 ]
 
+/**
+ * 额外监听的端口数。Chromium 对同一主机端口最多 6 个并发连接，主窗口与播放宿主共用；
+ * 慢的上游请求会占满连接，让只要几毫秒的本地查询排队数百毫秒。客户端按地址固定分到各端口。
+ */
+const EXTRA_LISTENERS = 2
+
 export function startServer(
   partial: Partial<ServerContext> = {}
-): Promise<{ port: number; close(): void }> {
+): Promise<{ port: number; ports: number[]; close(): void }> {
   const ctx: ServerContext = {
     userDataDir: partial.userDataDir ?? join(tmpdir(), 'simplemusic'),
     defaultSongDownloadDir: partial.defaultSongDownloadDir,
@@ -89,7 +95,8 @@ export function startServer(
   }
   setDeviceIdentityDir(ctx.userDataDir)
   return new Promise((resolve) => {
-    const server = createServer(async (req, res) => {
+    const server = createServer(handle)
+    async function handle(req: IncomingMessage, res: ServerResponse) {
       let url: URL
       try {
         url = new URL(req.url ?? '/', 'http://127.0.0.1')
@@ -147,13 +154,21 @@ export function startServer(
         if (!res.headersSent) sendError(res, 500, (e as Error).message)
         else res.end()
       }
+    }
+    const listen = (target: Server, port: number) => new Promise<number>((done) => {
+      target.listen(port, '127.0.0.1', () => {
+        const addr = target.address()
+        done(typeof addr === 'object' && addr ? addr.port : port)
+      })
     })
-    server.listen(ctx.port, '127.0.0.1', () => {
-      const addr = server.address()
-      const port = typeof addr === 'object' && addr ? addr.port : ctx.port
+    void (async () => {
+      const port = await listen(server, ctx.port)
+      // 服务端生成的本地地址（本地音乐、封面）统一用主端口
       ctx.port = port
-      resolve({ port, close: () => server.close() })
-    })
+      const extras = Array.from({ length: EXTRA_LISTENERS }, () => createServer(handle))
+      const extraPorts = await Promise.all(extras.map(extra => listen(extra, 0)))
+      resolve({ port, ports: [port, ...extraPorts], close: () => { server.close(); for (const extra of extras) extra.close() } })
+    })()
   })
 }
 

@@ -14,7 +14,12 @@ import { reportLyricsSource, suspendedLyricsSource } from './lyrics-source-healt
 
 const h = vi.hoisted(() => ({ fetch: vi.fn(), upgrade: vi.fn(), query: vi.fn(), available: vi.fn() }))
 vi.mock('./lyrics-fetch', () => ({ fetchLyrics: h.fetch, upgradeLyrics: h.upgrade, isInstrumentalTrack: () => false, emptyLyrics: { source: null, main: [], aligned: [], roma: [], wordLines: [] } }))
-vi.mock('./lyrics-source-query', () => ({ queryLyricsSource: h.query, candidateAvailability: h.available }))
+vi.mock('./lyrics-source-query', () => ({
+  queryLyricsSource: h.query, candidateAvailability: h.available,
+  isLyricHitOrigin: (origin: string) => origin === 'netease' || origin === 'qq',
+  lyricHitId: (item: Track) => `${item.source}:${String(item.mid ?? item.id)}`,
+}))
+vi.mock('./bilibili-song-identity', () => ({ resolveBilibiliSongIdentity: async () => null }))
 import { initLyricsLoader } from './lyrics-loader'
 import { handlePlaybackRequest, takePlaybackSnapshot } from './playback-host-runtime'
 
@@ -83,6 +88,68 @@ describe('歌词来源：宿主命令到正式快照', () => {
     expect(useLyricsSourceStore.getState().remembered[key]?.search).toEqual(search)
     loadLyricsSourcePreferences()
     expect(useLyricsSourceStore.getState().remembered[key]?.search).toEqual(search)
+  })
+
+  it('手动搜索列出网易云多条结果，点选其中一条后预览并记住这一条', async () => {
+    const hit = (id: string, name: string) => ({ ...track, source: 'netease' as const, provider: 'netease' as const, id, name, lyricSnippet: `${name} 片段` })
+    const hits = [hit('n1', '第一条'), hit('n2', '第二条')]
+    h.query.mockImplementation(async (_track: Track, origin: LyricOrigin, _sources: unknown, _signal: unknown, picked?: Track) =>
+      origin === 'netease' ? { status: 'ready', result: result(origin), match: picked ?? hits[0], ...(picked ? {} : { hits }) } : { status: 'empty' })
+    stop = initLyricsLoader()
+    await flush()
+    const search = { name: '一句歌词', artist: '', mode: 'lyric' as const }
+    await action('queryCandidates', 'apple:a1', 'dialog-1', undefined, search)
+    await flush()
+    const row = () => useLyricsSourceStore.getState().candidates.find(candidate => candidate.origin === 'netease')!
+    expect(row().hits).toEqual([
+      { id: 'netease:n1', name: '第一条', artist: '歌手', durationMs: 180000, snippet: '第一条 片段' },
+      { id: 'netease:n2', name: '第二条', artist: '歌手', durationMs: 180000, snippet: '第二条 片段' },
+    ])
+    expect(row().hitId).toBe('netease:n1')
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n2')
+    await flush()
+    expect(h.query).toHaveBeenLastCalledWith(track, 'netease', expect.any(Array), expect.anything(), hits[1], { search })
+    expect(row()).toMatchObject({ status: 'ready', hitId: 'netease:n2', matchedName: '第二条' })
+    expect(row().hits).toHaveLength(2)
+    await action('chooseSource', 'apple:a1', 'dialog-1', 'netease', true)
+    expect(useLyricsSourceStore.getState().remembered['apple:a1']).toMatchObject({ origin: 'netease', match: { id: 'n2' }, search })
+    await expect(action('selectHit', 'apple:a1', 'dialog-1', 'apple', 'x')).rejects.toThrow('无效')
+  })
+
+  it('逐条结果在窗口关闭前缓存：没有歌词的一条也不重复请求，换搜索词后沿用，列表仍是新搜索的', async () => {
+    const hit = (id: string, name: string) => ({ ...track, source: 'netease' as const, provider: 'netease' as const, id, name })
+    const hits = [hit('n1', '第一条'), hit('n2', '没词'), hit('n3', '第三条')]
+    h.query.mockImplementation(async (_track: Track, origin: LyricOrigin, _sources: unknown, _signal: unknown, picked?: Track) => {
+      if (origin !== 'netease') return { status: 'empty' }
+      if (picked?.id === 'n2') return { status: 'empty', message: '未找到本曲歌词' }
+      return { status: 'ready', result: result(origin), match: picked ?? hits[0], ...(picked ? {} : { hits }) }
+    })
+    stop = initLyricsLoader()
+    await flush()
+    const row = () => useLyricsSourceStore.getState().candidates.find(candidate => candidate.origin === 'netease')!
+    const picks = () => h.query.mock.calls.filter(call => call[1] === 'netease' && call[4]).map(call => (call[4] as Track).id)
+    await action('queryCandidates', 'apple:a1', 'dialog-1', undefined, { name: '快餐', artist: '' })
+    await flush()
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n2')
+    await flush()
+    expect(row()).toMatchObject({ status: 'empty', hitId: 'netease:n2' })
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n3')
+    await flush()
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n2')
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n1')
+    await flush()
+    expect(picks()).toEqual(['n2', 'n3'])
+    expect(row()).toMatchObject({ status: 'ready', hitId: 'netease:n1' })
+
+    const newer = [hit('n3', '第三条'), hit('n4', '第四条')]
+    h.query.mockImplementation(async (_track: Track, origin: LyricOrigin, _sources: unknown, _signal: unknown, picked?: Track) =>
+      origin === 'netease' ? { status: 'ready', result: result(origin), match: picked ?? newer[1], ...(picked ? {} : { hits: newer }) } : { status: 'empty' })
+    await action('queryCandidates', 'apple:a1', 'dialog-1', undefined, { name: '快餐', artist: '歌手' })
+    await flush()
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n3')
+    await flush()
+    expect(picks()).toEqual(['n2', 'n3'])
+    expect(row().hits?.map(item => item.id)).toEqual(['netease:n3', 'netease:n4'])
   })
 
   it('新的手动搜索丢弃同一面板的晚到结果', async () => {

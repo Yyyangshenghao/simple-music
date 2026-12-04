@@ -5,6 +5,7 @@ import { clearProviderRequestCache } from './provider-request-cache'
 import { advanceProviderAccountSession } from './provider-account-session'
 import { fetchLyrics } from './lyrics-fetch'
 import { clearBilibiliSongIdentityCache } from './bilibili-song-identity'
+import { clearTrackMatchCache } from './track-match'
 import { useBilibiliCoverStore } from '../stores/bilibili-covers'
 import { useLyricsSourceStore } from '../stores/lyrics-source'
 import { useProviderStore, isProviderParticipating } from '../stores/providers'
@@ -36,6 +37,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   clearProviderRequestCache()
   clearBilibiliSongIdentityCache()
+  clearTrackMatchCache()
   useBilibiliCoverStore.setState({ entries: {} })
   useLyricsSourceStore.setState({ health: {}, probes: {} })
   vi.stubGlobal('localStorage', undefined)
@@ -59,6 +61,41 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('来源锁定', () => {
+  it('按歌词搜索：网易云带 type=lyric 查询并交出结果列表，其他来源标为不支持', async () => {
+    const track = song('netease', { id: 'old-id', name: '错误歌名' })
+    h.netease.mockResolvedValue([
+      song('netease', { id: '7', name: '翻唱', artist: '某人', duration: 240_000, lyricSnippet: '从出生那年就飘着' }),
+      song('netease', { id: '8', name: '晴天', duration: 181_000 }),
+    ])
+    const search = { name: '从出生那年就飘着', artist: '', mode: 'lyric' as const }
+    const response = await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, { search })
+    expect(api.get).toHaveBeenCalledWith('/api/search', expect.objectContaining({ keywords: '从出生那年就飘着', type: 'lyric' }), expect.anything())
+    // 时长与本曲相近的录音排在前面，默认预览它。
+    expect(response).toMatchObject({ status: 'ready', match: { id: '8' } })
+    expect(response.hits?.map(item => item.id)).toEqual(['8', '7'])
+    expect(candidateAvailability(track, 'apple', ['netease', 'apple'], false, search)).toMatchObject({ status: 'unavailable' })
+    expect(candidateAvailability(track, 'amll', ['netease'], false, search)).toMatchObject({ status: 'unavailable' })
+  })
+
+  it('按歌名手动搜索列出多条结果，歌名对得上的在前', async () => {
+    h.netease.mockResolvedValue([
+      song('netease', { id: '9', name: '完全无关', artist: '别人' }),
+      song('netease', { id: '1', name: '晴天', artist: '周杰伦' }),
+      song('netease', { id: '2', name: '晴天', artist: '周杰伦', duration: 300_000 }),
+    ])
+    const response = await queryLyricsSource(song('netease', { id: 'x' }), 'netease', ['netease'], undefined, undefined, { search: { name: '晴天', artist: '周杰伦' } })
+    expect(response.status).toBe('ready')
+    expect(response.hits?.map(item => item.id)).toEqual(['1', '2', '9'])
+  })
+
+  it('手动搜索中点选的结果按自身 ID 取词，不再按歌名校验', async () => {
+    const picked = song('netease', { id: '42', name: '完全不同的歌名', artist: '别人' })
+    const search = { name: '一句歌词', artist: '', mode: 'lyric' as const }
+    const response = await queryLyricsSource(song('netease', { id: 'x' }), 'netease', ['netease'], undefined, picked, { search })
+    expect(response).toMatchObject({ status: 'ready', match: { id: '42' } })
+    expect(h.netease).not.toHaveBeenCalled()
+  })
+
   it('手动歌词搜索使用输入的歌名歌手，即使查询原平台也不直接使用原曲 ID', async () => {
     const track = song('netease', { id: 'old-id', name: '错误歌名', artist: '错误歌手' })
     const search = { name: '晴天', artist: '周杰伦' }
@@ -71,20 +108,25 @@ describe('来源锁定', () => {
     expect(track).toMatchObject({ id: 'old-id', name: '错误歌名', artist: '错误歌手' })
   })
 
-  it('手动查询 B 站时使用输入身份，并继续校验时长', async () => {
+  it('手动查询 B 站时使用输入身份，时长差 20 秒也交给用户预览确认', async () => {
     const track = song('bilibili', { name: '难以识别的视频', videoTitle: '难以识别的视频', duration: 200_000 })
     const options = { search: { name: '晴天', artist: '周杰伦' } }
-    expect(await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, options)).toMatchObject({ status: 'mismatch' })
+    expect(await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, options)).toMatchObject({ status: 'ready', match: { name: '晴天' } })
     expect(h.netease).toHaveBeenCalledWith('晴天 周杰伦')
-    expect(vi.mocked(api.get).mock.calls.some(([path]) => path === '/api/lyric')).toBe(false)
   })
 
-  it('用户输入无版本标注的歌名时仍保留原录音的现场标记', async () => {
+  it('手动搜索以用户输入的歌名为准，不再套用正在播放曲目的现场标记', async () => {
     const track = song('qq', { name: '晴天（现场）' })
     const search = { name: '晴天', artist: '周杰伦' }
-    expect(await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, { search })).toMatchObject({ status: 'mismatch' })
+    expect(await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, { search })).toMatchObject({ status: 'ready' })
     expect(h.netease).toHaveBeenCalledWith('晴天 周杰伦')
-    expect(api.get).not.toHaveBeenCalled()
+  })
+
+  it('手动搜索可以不填歌手，只按歌名搜', async () => {
+    const track = song('qq', { name: '未知曲目', artist: '未知' })
+    const search = { name: '晴天', artist: '' }
+    expect(await queryLyricsSource(track, 'netease', ['netease'], undefined, undefined, { search })).toMatchObject({ status: 'ready', match: { name: '晴天' } })
+    expect(h.netease).toHaveBeenCalledWith('晴天')
   })
 
   it('手动查询酷狗自己的歌曲也按输入关键词搜索', async () => {
@@ -493,6 +535,28 @@ describe('游客歌词来源', () => {
     useSettingsStore.setState({ lyricsGuestSources: { netease: false, qq: false } })
     expect(candidateAvailability(song('apple'), 'netease', ['netease'])).toMatchObject({ status: 'login', message: '登录后可查找' })
     expect(candidateAvailability(song('apple'), 'qq', ['qq'])).toMatchObject({ status: 'disabled' })
+  })
+
+  it('手动搜索不需要登录：未登录且关闭游客查询时仍以游客身份搜索、取词，设置中关闭的平台除外', async () => {
+    useSettingsStore.setState({ lyricsGuestSources: { netease: false, qq: false } })
+    const search = { name: '快餐', artist: 'PGone' }
+    expect(candidateAvailability(song('apple'), 'netease', [], false, search)).toEqual({ status: 'idle' })
+    expect(candidateAvailability(song('apple'), 'qq', [], false, search)).toEqual({ status: 'idle' })
+    expect(candidateAvailability(song('apple'), 'amll', [], false, search)).toEqual({ status: 'idle' })
+    const response = await queryLyricsSource(song('apple'), 'netease', [], undefined, undefined, { search })
+    expect(response).toMatchObject({ status: 'ready', match: { source: 'netease' } })
+    const calls = vi.mocked(api.get).mock.calls
+    expect(calls.map(([path]) => path)).toEqual(expect.arrayContaining(['/api/search', '/api/lyric']))
+    expect(calls.every(([, params]) => (params as Record<string, string>).guest === '1')).toBe(true)
+    useSettingsStore.setState({ lyricsPlatformSources: { netease: false, qq: true, apple: true, qishui: true } })
+    expect(candidateAvailability(song('apple'), 'netease', [], false, search)).toMatchObject({ status: 'disabled', message: '已在设置中关闭' })
+    useSettingsStore.setState({ lyricsPlatformSources: { netease: true, qq: true, apple: true, qishui: true } })
+  })
+
+  it('手动搜索时已登录参与的平台仍用账号查询', async () => {
+    useProviderStore.setState({ byId: { ...useProviderStore.getState().byId, netease: { enabled: true, auth: 'authenticated' } } })
+    await queryLyricsSource(song('apple'), 'netease', ['netease'], undefined, undefined, { search: { name: '晴天', artist: '周杰伦' } })
+    expect(vi.mocked(api.get).mock.calls.some(([, params]) => (params as Record<string, string>).guest === '1')).toBe(false)
   })
 
   it('设置中关闭平台后，即使已登录也显示已关闭', () => {

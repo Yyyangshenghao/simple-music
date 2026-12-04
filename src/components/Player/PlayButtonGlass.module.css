@@ -5,7 +5,9 @@
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.28);
+  /* 播放栏按界面风格填 --play-surface-*；歌词页不填，保持通透细边。 */
+  background: var(--play-surface-bg, transparent);
+  box-shadow: var(--play-surface-ring, 0 4px 12px -6px rgba(0, 0, 0, 0.28));
 }
 
 .rim {
@@ -14,4 +16,5 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  display: var(--play-surface-rim, block);
 }

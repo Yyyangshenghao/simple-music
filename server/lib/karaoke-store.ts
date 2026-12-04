@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createWriteStream, promises as fsp } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { fetchSafeUpstream } from './upstream-fetch'
@@ -137,54 +137,71 @@ function migrateLegacy(userDataDir: string): Promise<void> {
   return running
 }
 
+/** 需要按需下载并校验的文件：模型或浏览器分离引擎的运行库。 */
+interface DownloadTarget {
+  id: string
+  urls: readonly string[]
+  sha256: string
+  bytes: number
+  path: string
+  failed: string
+}
+
 const downloads = new Map<string, { promise: Promise<void>; status: KaraokeModelStatus; abort: AbortController }>()
-const downloadKey = (userDataDir: string, model: KaraokeModelInfo) => `${userDataDir}\n${model.id}`
+const downloadKey = (userDataDir: string, target: DownloadTarget) => `${userDataDir}\n${target.id}`
 
 async function fileSize(path: string): Promise<number | null> {
   try { return (await fsp.stat(path)).size } catch { return null }
 }
 
-export async function karaokeModelStatus(userDataDir: string, model: KaraokeModelInfo): Promise<KaraokeModelStatus> {
-  await migrateLegacy(userDataDir)
-  const running = downloads.get(downloadKey(userDataDir, model))
+const modelTarget = (userDataDir: string, model: KaraokeModelInfo): DownloadTarget => ({
+  id: model.id, urls: [model.url], sha256: model.sha256, bytes: model.bytes, path: modelPath(userDataDir, model), failed: '模型下载失败',
+})
+
+async function downloadStatus(userDataDir: string, target: DownloadTarget): Promise<KaraokeModelStatus> {
+  const running = downloads.get(downloadKey(userDataDir, target))
   if (running) return { ...running.status }
-  const size = await fileSize(modelPath(userDataDir, model))
-  return size === model.bytes
+  const size = await fileSize(target.path)
+  return size === target.bytes
     ? { state: 'ready', receivedBytes: size, totalBytes: size }
-    : { state: 'missing', receivedBytes: 0, totalBytes: model.bytes }
+    : { state: 'missing', receivedBytes: 0, totalBytes: target.bytes }
 }
 
-/**
- * 下载并校验模型；同一模型同时只有一个下载，失败状态保留到下次调用
- *
- * @param userDataDir 应用数据目录
- * @param fetcher 测试替身，缺省逐跳校验地址
- */
-export async function ensureKaraokeModel(
-  userDataDir: string,
-  model: KaraokeModelInfo,
-  fetcher: (url: string, signal: AbortSignal) => Promise<Response> = (url, signal) => fetchSafeUpstream(url, { signal }),
-): Promise<KaraokeModelStatus> {
-  const current = await karaokeModelStatus(userDataDir, model)
+type Fetcher = (url: string, signal: AbortSignal) => Promise<Response>
+const safeFetcher: Fetcher = (url, signal) => fetchSafeUpstream(url, { signal })
+
+/** 同一文件同时只有一个下载；多个地址依次尝试，失败状态保留到下次调用。 */
+async function ensureDownload(userDataDir: string, target: DownloadTarget, fetcher: Fetcher): Promise<KaraokeModelStatus> {
+  const current = await downloadStatus(userDataDir, target)
   if (current.state === 'ready' || current.state === 'downloading') return current
-  const status: KaraokeModelStatus = { state: 'downloading', receivedBytes: 0, totalBytes: model.bytes }
+  const status: KaraokeModelStatus = { state: 'downloading', receivedBytes: 0, totalBytes: target.bytes }
   const abort = new AbortController()
-  const target = modelPath(userDataDir, model)
-  const part = `${target}.part`
-  const key = downloadKey(userDataDir, model)
+  const part = `${target.path}.part`
+  const key = downloadKey(userDataDir, target)
   const promise = (async () => {
-    await fsp.mkdir(join(karaokeDir(userDataDir), 'models'), { recursive: true })
-    abort.signal.throwIfAborted()
-    const response = await fetcher(model.url, abort.signal)
-    if (!response.ok || !response.body) throw new Error(`模型下载失败（HTTP ${response.status}）`)
-    const hash = createHash('sha256')
-    const counted = Readable.fromWeb(response.body as import('node:stream/web').ReadableStream).on('data', (chunk: Buffer) => {
-      hash.update(chunk)
-      status.receivedBytes += chunk.length
-    })
-    await pipeline(counted, createWriteStream(part), { signal: abort.signal })
-    if (hash.digest('hex') !== model.sha256) throw new Error('模型校验失败，请重试')
-    await fsp.rename(part, target)
+    await fsp.mkdir(dirname(target.path), { recursive: true })
+    let lastError: unknown
+    for (const url of target.urls) {
+      abort.signal.throwIfAborted()
+      status.receivedBytes = 0
+      try {
+        const response = await fetcher(url, abort.signal)
+        if (!response.ok || !response.body) throw new Error(`${target.failed}（HTTP ${response.status}）`)
+        const hash = createHash('sha256')
+        const counted = Readable.fromWeb(response.body as import('node:stream/web').ReadableStream).on('data', (chunk: Buffer) => {
+          hash.update(chunk)
+          status.receivedBytes += chunk.length
+        })
+        await pipeline(counted, createWriteStream(part), { signal: abort.signal })
+        if (hash.digest('hex') !== target.sha256) throw new Error('模型校验失败，请重试')
+        await fsp.rename(part, target.path)
+        return
+      } catch (error) {
+        if (abort.signal.aborted) throw error
+        lastError = error
+      }
+    }
+    throw lastError
   })()
   downloads.set(key, { promise, status, abort })
   promise.then(() => {
@@ -198,25 +215,100 @@ export async function ensureKaraokeModel(
     }
     status.state = 'error'
     // 失败状态保留给轮询展示，下次 ensure 时重新下载
-    status.error = error instanceof Error ? error.message : '模型下载失败'
+    status.error = error instanceof Error ? error.message : target.failed
   })
   return { ...status }
+}
+
+async function abortDownload(userDataDir: string, target: DownloadTarget): Promise<void> {
+  const key = downloadKey(userDataDir, target)
+  const running = downloads.get(key)
+  if (!running) return
+  running.abort.abort()
+  downloads.delete(key)
+  await running.promise.catch(() => {})
+}
+
+export async function karaokeModelStatus(userDataDir: string, model: KaraokeModelInfo): Promise<KaraokeModelStatus> {
+  await migrateLegacy(userDataDir)
+  return downloadStatus(userDataDir, modelTarget(userDataDir, model))
+}
+
+/**
+ * 下载并校验模型；同一模型同时只有一个下载，失败状态保留到下次调用
+ *
+ * @param userDataDir 应用数据目录
+ * @param fetcher 测试替身，缺省逐跳校验地址
+ */
+export async function ensureKaraokeModel(userDataDir: string, model: KaraokeModelInfo, fetcher: Fetcher = safeFetcher): Promise<KaraokeModelStatus> {
+  await migrateLegacy(userDataDir)
+  return ensureDownload(userDataDir, modelTarget(userDataDir, model), fetcher)
+}
+
+/**
+ * 浏览器分离引擎（onnxruntime-web）的 WebAssembly 运行库：只在原生 GPU 不可用时才需要，
+ * 不随安装包分发，首次用到时下载。版本必须与打进渲染层的 onnxruntime-web 一致，升级依赖时同步改这里（有测试核对）。
+ */
+export const KARAOKE_WASM_RUNTIME = {
+  version: '1.30.0',
+  fileName: 'ort-wasm-simd-threaded.asyncify.wasm',
+  sha256: '39f9f0894d478800487ed9f7dbe92618498db320cf55c8e3d89adff8dce658da',
+  bytes: 26_781_914,
+} as const
+
+const runtimeTarget = (userDataDir: string): DownloadTarget => {
+  const { version, fileName, sha256, bytes } = KARAOKE_WASM_RUNTIME
+  const path = `onnxruntime-web/${version}/files/dist/${fileName}`
+  return {
+    id: `runtime:${version}`,
+    urls: [
+      `https://registry.npmmirror.com/${path}`,
+      `https://cdn.jsdelivr.net/npm/onnxruntime-web@${version}/dist/${fileName}`,
+      `https://unpkg.com/onnxruntime-web@${version}/dist/${fileName}`,
+    ],
+    sha256, bytes,
+    path: join(karaokeDir(userDataDir), 'runtime', `${version}-${fileName}`),
+    failed: '分离引擎下载失败',
+  }
+}
+
+export function karaokeRuntimeStatus(userDataDir: string): Promise<KaraokeModelStatus> {
+  return downloadStatus(userDataDir, runtimeTarget(userDataDir))
+}
+
+export function ensureKaraokeRuntime(userDataDir: string, fetcher: Fetcher = safeFetcher): Promise<KaraokeModelStatus> {
+  return ensureDownload(userDataDir, runtimeTarget(userDataDir), fetcher)
+}
+
+export async function karaokeRuntimeFile(userDataDir: string): Promise<{ path: string; size: number } | null> {
+  const { path, bytes } = runtimeTarget(userDataDir)
+  return (await fileSize(path)) === bytes ? { path, size: bytes } : null
+}
+
+/** 运行库只为模型服务：最后一个模型卸载后一并删除，旧版本的运行库也清掉。 */
+async function removeRuntimeIfUnused(userDataDir: string): Promise<void> {
+  const dir = join(karaokeDir(userDataDir), 'runtime')
+  const current = runtimeTarget(userDataDir)
+  const installed = await Promise.all(KARAOKE_MODELS.map(async model => (await fileSize(modelPath(userDataDir, model))) === model.bytes))
+  if (installed.some(Boolean)) {
+    for (const name of await fsp.readdir(dir).catch(() => [] as string[])) {
+      if (join(dir, name) !== current.path) await fsp.rm(join(dir, name), { force: true }).catch(() => {})
+    }
+    return
+  }
+  await abortDownload(userDataDir, current)
+  await fsp.rm(dir, { recursive: true, force: true }).catch(() => {})
 }
 
 /** 卸载模型：中止下载，删除模型文件和用它分离出的伴奏。 */
 export async function uninstallKaraokeModel(userDataDir: string, model: KaraokeModelInfo): Promise<void> {
   await migrateLegacy(userDataDir)
-  const key = downloadKey(userDataDir, model)
-  const running = downloads.get(key)
-  if (running) {
-    running.abort.abort()
-    downloads.delete(key)
-    await running.promise.catch(() => {})
-  }
-  const target = modelPath(userDataDir, model)
-  await fsp.rm(target, { force: true })
-  await fsp.rm(`${target}.part`, { force: true })
+  const target = modelTarget(userDataDir, model)
+  await abortDownload(userDataDir, target)
+  await fsp.rm(target.path, { force: true })
+  await fsp.rm(`${target.path}.part`, { force: true })
   await clearKaraokeStems(userDataDir, model.id)
+  await removeRuntimeIfUnused(userDataDir)
 }
 
 export async function karaokeModelFile(userDataDir: string, model: KaraokeModelInfo): Promise<{ path: string; size: number } | null> {

@@ -4,12 +4,12 @@ import { useProviderStore } from '../stores/providers'
 import { useSettingsStore } from '../stores/settings'
 import { matchedBilibiliTrack, useBilibiliCoverStore } from '../stores/bilibili-covers'
 import { advanceProviderAccountSession } from './provider-account-session'
-import { clearBilibiliSongIdentityCache, confirmBilibiliSongCandidate, getBilibiliSongCandidates, findBilibiliLyricMatch, resolveBilibiliSongIdentity } from './bilibili-song-identity'
+import { bilibiliLyricIdentity, clearBilibiliSongIdentityCache, confirmBilibiliSongCandidate, getBilibiliSongCandidates, findBilibiliLyricMatch, resolveBilibiliSongIdentity } from './bilibili-song-identity'
 
-const h = vi.hoisted(() => ({ netease: vi.fn(), qq: vi.fn(), apple: vi.fn(), qishui: vi.fn() }))
-vi.mock('../providers/registry', () => ({ providerFor: (source: 'netease' | 'qq' | 'apple' | 'qishui') => ({ catalog: { searchTracks: h[source] } }) }))
+const h = vi.hoisted(() => ({ netease: vi.fn(), qq: vi.fn(), kugou: vi.fn(), apple: vi.fn(), qishui: vi.fn() }))
+vi.mock('../providers/registry', () => ({ providerFor: (source: 'netease' | 'qq' | 'kugou' | 'apple' | 'qishui') => ({ catalog: { searchTracks: h[source] } }) }))
 vi.mock('./lyric-service', async original => ({ ...(await original<typeof import('./lyric-service')>()),
-  searchGuestTracks: (source: 'netease' | 'qq', keyword: string) => h[source](keyword),
+  searchGuestTracks: (source: 'netease' | 'qq' | 'kugou', keyword: string) => h[source](keyword),
 }))
 vi.mock('./api', () => ({ api: { get: vi.fn() } }))
 
@@ -41,6 +41,7 @@ beforeEach(() => {
   } })
   h.netease.mockResolvedValue([song('netease')])
   h.qq.mockResolvedValue([song('qq')])
+  h.kugou.mockResolvedValue([])
 })
 
 describe('B 站统一歌曲识别', () => {
@@ -83,7 +84,10 @@ describe('B 站统一歌曲识别', () => {
     useBilibiliCoverStore.setState({ entries: {} })
     h.netease.mockResolvedValue([song('netease'), song('netease', { id: 'other', name: '周杰伦', artist: '晴天', artists: [{ id: 2, name: '晴天' }] })])
     h.qq.mockClear()
-    await expect(findBilibiliLyricMatch({ ...video, videoTitle: '周杰伦 - 晴天' }, 'netease', undefined, true)).rejects.toThrow('TRACK_VERSION_MISMATCH')
+    const reversed = { ...video, videoTitle: '周杰伦 - 晴天' }
+    // 歌名展示的严格识别仍不猜；取词评分按「两个平台都收录、且是网易搜索第一」选出原唱读法。
+    expect(await resolveBilibiliSongIdentity(reversed)).toBeNull()
+    expect((await findBilibiliLyricMatch(reversed, 'netease', undefined, true))?.track).toMatchObject({ id: 186016, name: '晴天' })
     expect(h.qq).toHaveBeenCalledTimes(2)
   })
 
@@ -164,6 +168,36 @@ describe('B 站统一歌曲识别', () => {
     expect(matchedBilibiliTrack(video)).toMatchObject({ id: 'target-song', source })
     expect((await resolveBilibiliSongIdentity(video))?.track.id).toBe('target-song')
     expect(h.netease).toHaveBeenCalledTimes(2)
+  })
+
+  it('QQ 被风控失败、网易未收录时由酷狗认出，封面取酷狗专辑图', async () => {
+    h.netease.mockResolvedValue([])
+    h.qq.mockRejectedValue(new Error('QQ_SEARCH_FAILED (2001)'))
+    h.kugou.mockResolvedValue([{ ...song('netease'), id: 'kugou-hash', source: 'kugou', provider: 'kugou', cover: 'https://example.com/kugou.jpg' }])
+    expect((await resolveBilibiliSongIdentity(video))?.track).toMatchObject({ id: 'kugou-hash', source: 'kugou' })
+    expect(matchedBilibiliTrack(video)).toMatchObject({ source: 'kugou', cover: 'https://example.com/kugou.jpg' })
+    expect(h.kugou).toHaveBeenCalled()
+  })
+
+  it('汽水只在主曲库没有任何候选时兜底，且遵守汽水开关', async () => {
+    useSettingsStore.setState({ lyricsPlatformSources: { netease: true, qq: true, apple: false, qishui: true } })
+    h.qishui.mockResolvedValue([{ ...song('netease'), id: 'qishui-song', source: 'qishui', provider: 'qishui' }])
+    expect((await resolveBilibiliSongIdentity(video))?.track.source).not.toBe('qishui')
+    expect(h.qishui).not.toHaveBeenCalled()
+
+    clearBilibiliSongIdentityCache()
+    useBilibiliCoverStore.setState({ entries: {} })
+    h.netease.mockResolvedValue([])
+    h.qq.mockResolvedValue([])
+    expect((await resolveBilibiliSongIdentity(video))?.track.id).toBe('qishui-song')
+    expect(h.qishui).toHaveBeenCalled()
+
+    clearBilibiliSongIdentityCache()
+    useBilibiliCoverStore.setState({ entries: {} })
+    h.qishui.mockClear()
+    useSettingsStore.setState({ lyricsPlatformSources: { netease: true, qq: true, apple: false, qishui: false } })
+    expect(await resolveBilibiliSongIdentity(video)).toBeNull()
+    expect(h.qishui).not.toHaveBeenCalled()
   })
 
   it('主曲库连接失败不阻断明确选择的其他平台，取消错误仍丢弃', async () => {
@@ -271,4 +305,66 @@ it('单个平台探测超时不阻塞已成功的平台', async () => {
     await vi.advanceTimersByTimeAsync(4501)
     expect((await pending)?.track.source).toBe('qq')
   } finally { vi.useRealTimers() }
+})
+
+describe('标题读不出歌名时按歌词反查', () => {
+  const lyricVideo: Track = {
+    ...video, id: 'BV1lyric0000', bvid: 'BV1lyric0000', name: '“还记得你说家是唯一的城堡”', videoTitle: '“还记得你说家是唯一的城堡”',
+    duration: 223_000, bilibiliTags: ['高音质', '周杰伦'],
+  }
+  const daoxiang = (extra: Partial<Track> = {}) => song('netease', { id: 'dx', name: '稻香', duration: 223_000, ...extra })
+
+  beforeEach(async () => {
+    const { api } = await import('./api')
+    vi.mocked(api.get).mockImplementation(async (path: string) => {
+      if (path === '/api/bilibili/lyric-clues') return { clues: ['还记得你说家是唯一的城堡'] }
+      // 歌词搜索排前面的多是翻唱：只取歌名。
+      if (path === '/api/search') return { songs: [daoxiang({ id: 'cover', artist: 'Lie', artists: [{ id: 9, name: 'Lie' }] }), daoxiang({ id: 'kid', name: '《稻香》童声' })] }
+      return {}
+    })
+    h.netease.mockImplementation(async (keyword: string) => keyword.includes('稻香') ? [daoxiang(), daoxiang({ id: 'other', artist: '其他歌手', artists: [{ id: 2, name: '其他歌手' }], duration: 223_500 })] : [])
+    h.qq.mockResolvedValue([])
+  })
+
+  it('歌词搜到歌名后按歌名识别，歌手由标签核验，结果记为歌词来源并可直接复用', async () => {
+    const match = await resolveBilibiliSongIdentity(lyricVideo)
+    expect(match?.track).toMatchObject({ id: 'dx', name: '稻香', artist: '周杰伦' })
+    expect(matchedBilibiliTrack(lyricVideo)).toMatchObject({ id: 'dx', bilibiliIdentityVia: 'lyrics' })
+    clearBilibiliSongIdentityCache()
+    h.netease.mockClear()
+    expect((await resolveBilibiliSongIdentity(lyricVideo))?.track.id).toBe('dx')
+    expect(h.netease).not.toHaveBeenCalled()
+  })
+
+  it('标签对不上歌手时同名多版本仍不猜', async () => {
+    expect(await resolveBilibiliSongIdentity({ ...lyricVideo, bilibiliTags: ['高音质'] })).toBeNull()
+  })
+
+  it('分 P 单集不用整部视频的简介与评论', async () => {
+    const { api } = await import('./api')
+    expect(await resolveBilibiliSongIdentity({ ...lyricVideo, id: 'BV1lyric0000:p2', page: 2 })).toBeNull()
+    expect(vi.mocked(api.get).mock.calls.some(([path]) => path === '/api/bilibili/lyric-clues')).toBe(false)
+  })
+})
+
+describe('取词评分与手动确认', () => {
+  it('评分先选了一首，用户确认另一首后取词以确认为准，非原唱视频也照常取词', async () => {
+    const titleOnly = { ...video, id: 'BV1confirm00', bvid: 'BV1confirm00', name: '《晴天》', videoTitle: '《晴天》' }
+    const other = song('netease', { id: 'other', artist: '其他歌手', artists: [{ id: 2, name: '其他歌手' }], duration: 269_500 })
+    h.netease.mockResolvedValue([song('netease'), other])
+    h.qq.mockResolvedValue([song('qq')])
+    // 严格识别分不开（同名不同歌手），评分按两个平台都收录选周杰伦版取词。
+    expect(await resolveBilibiliSongIdentity(titleOnly)).toBeNull()
+    expect((await findBilibiliLyricMatch(titleOnly, 'netease'))?.track.id).toBe(186016)
+    const offered = await getBilibiliSongCandidates(titleOnly)
+    expect(offered.map(item => item.track.id)).toEqual(expect.arrayContaining([186016, 'other']))
+    confirmBilibiliSongCandidate(titleOnly, offered.find(item => item.track.id === 'other')!.track)
+    expect((await findBilibiliLyricMatch(titleOnly, 'netease'))?.track.id).toBe('other')
+    expect(bilibiliLyricIdentity(titleOnly)?.id).toBe('other')
+    const drums = { ...titleOnly, id: 'BV1drums0000', bvid: 'BV1drums0000', name: '《晴天》动态鼓谱', videoTitle: '《晴天》动态鼓谱' }
+    expect(await findBilibiliLyricMatch(drums, 'netease')).toBeNull()
+    const drumOffered = await getBilibiliSongCandidates(drums)
+    confirmBilibiliSongCandidate(drums, drumOffered.find(item => item.track.id === 186016)!.track)
+    expect((await findBilibiliLyricMatch(drums, 'netease'))?.track.id).toBe(186016)
+  })
 })

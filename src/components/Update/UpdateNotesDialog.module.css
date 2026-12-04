@@ -1,0 +1,102 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, .32);
+}
+
+/* 与扫码登录等浮层同一块表面：毛玻璃 + 浅投影，不描边。 */
+.dialog {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  max-height: min(620px, calc(100vh - 96px));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--sm-bg-base) 94%, transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .28);
+  color: var(--sm-text-primary);
+}
+
+:global([data-surface-style='plain']) .dialog { background: var(--sm-bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 12px 20px;
+}
+
+.heading { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.heading strong { font-size: 15px; font-weight: 650; }
+.heading span { color: var(--sm-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sm-text-muted);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+
+/* 改动可能很长：只有中间内容滚动，标题和操作始终可见。 */
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--sm-border);
+  border-bottom: 1px solid var(--sm-border);
+}
+
+.changes:first-child { padding-top: 16px; }
+.version + .changes { padding-top: 10px; }
+.release + .release { border-top: 1px solid var(--sm-border); }
+
+.version {
+  margin: 0;
+  padding: 16px 20px 0;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty { margin: 0; padding: 20px; color: var(--sm-text-secondary); font-size: 13px; }
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.progressTrack {
+  flex: 1;
+  max-width: 160px;
+  height: 4px;
+  margin-right: auto;
+  border-radius: var(--sm-radius-pill);
+  background: var(--sm-fill-subtle);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--sm-accent);
+  transition: width 200ms ease;
+}

@@ -2,6 +2,7 @@
  * 流体玻璃透镜（折射思路参照 childrentime/liquid-glass 的 SDF 位移，改用 WebGL 自行渲染）：
  * 把透镜下方的标签预先画成一张贴图，片元着色器按胶囊 SDF 沿边缘法线向内取样，
  * 斜面内产生厚玻璃的弯折与轻微色散，中心平坦区只做等比放大。
+ * 斜面剖面参照 Aceternity Liquid Glass：超椭圆穹顶 + 斯涅尔折射（n=1.5），弯折集中在最外沿。
  * 不依赖 SVG 滤镜：backdrop-filter / filter 里的 SVG 坐标原点在嵌套变换下会偏离元素自身。
  */
 
@@ -23,6 +24,25 @@ export interface LensFrame {
 const FLOW_AMPLITUDE = 2.2
 const FLOW_INSET = 3
 const clampFlow = (value: number) => Math.max(-1, Math.min(1, value))
+/** 画布像素尺寸按此步长向上取整：弹簧动画中透镜尺寸逐帧变化，不逐帧重分配绘图缓冲。 */
+const CANVAS_STEP = 16
+const canvasSize = (value: number) => Math.max(CANVAS_STEP, Math.ceil(value / CANVAS_STEP) * CANVAS_STEP)
+
+/**
+ * 斜面内的折射强度剖面（0～1），t 为离外沿的相对深度（0 外沿，1 斜面内沿）。
+ * 斜面高度取超椭圆穹顶 h = (1-(1-t)^4)^(1/4)，按斜率求入射角，再按 n=1.5 求折射偏折。
+ * 与着色器 snellBend 同式，供测试校验。
+ */
+export function snellBend(t: number) {
+  const u = 1 - Math.max(0, Math.min(1, t))
+  const slope = Math.min(u ** 3 / Math.max(1 - u ** 4, 1e-3) ** 0.75, 8)
+  const incident = Math.atan(slope)
+  return Math.sin(incident - Math.asin(Math.sin(incident) / 1.5)) / SNELL_PEAK
+}
+const SNELL_PEAK = (() => {
+  const incident = Math.atan(8)
+  return Math.sin(incident - Math.asin(Math.sin(incident) / 1.5))
+})()
 
 /** 与着色器共用的非对称轮廓；scale 用于抵消外层 CSS 缩放。 */
 export function lensOutline(rect: Pick<LensFrame, 'left' | 'top' | 'width' | 'height'>, flowX = 0, flowY = 0, scaleX = 1, scaleY = 1) {
@@ -92,6 +112,14 @@ vec2 flowOffset(vec2 p, vec2 c) {
   );
 }
 
+float snellBend(float t) {
+  float u = 1.0 - t;
+  float u2 = u * u;
+  float slope = min(u2 * u / pow(max(1.0 - u2 * u2, 1e-3), 0.75), 8.0);
+  float incident = atan(slope);
+  return sin(incident - asin(sin(incident) / 1.5)) / ${SNELL_PEAK.toFixed(5)};
+}
+
 vec4 tap(vec2 p) {
   vec2 uv = (uOrigin + p) / uStripSize;
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0);
@@ -130,11 +158,12 @@ void main() {
   float jyy = shrink.y + (-b * 0.7 + e * 2.1) / c.y;
   n = normalize(vec2(jyy * n.x - jyx * n.y, -jxy * n.x + jxx * n.y));
   float t = clamp(-d / uBezel, 0.0, 1.0);
-  float bend = uDepth * (1.0 - smoothstep(0.0, 1.0, t));
+  float profile = snellBend(t);
+  float bend = uDepth * profile;
   vec2 base = c + p / uMagnify;
   vec2 samplePoint = base - n * bend;
   // 三个波段在倒角边缘略微分开；中心保持同一次取样位置，避免文字整体染色。
-  float dispersion = min(uDepth * 0.2, 1.0) * (1.0 - smoothstep(0.0, 1.0, t));
+  float dispersion = min(uDepth * 0.2, 1.0) * profile;
   vec4 red = tap(samplePoint + n * dispersion);
   vec4 green = tap(samplePoint);
   vec4 blue = tap(samplePoint - n * dispersion);
@@ -163,6 +192,8 @@ export class LiquidLensRenderer {
     private gl: WebGLRenderingContext,
     private program: WebGLProgram,
     private texture: WebGLTexture,
+    private buffer: WebGLBuffer | null,
+    private shaders: WebGLShader[],
     private uniforms: Record<string, WebGLUniformLocation | null>,
   ) {}
 
@@ -179,7 +210,8 @@ export class LiquidLensRenderer {
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null
     gl.useProgram(program)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    const buffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
     const pos = gl.getAttribLocation(program, 'aPos')
     gl.enableVertexAttribArray(pos)
@@ -192,7 +224,7 @@ export class LiquidLensRenderer {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
     const names = ['uStripSize', 'uOrigin', 'uSize', 'uMagnify', 'uBezel', 'uDepth', 'uBackdrop', 'uFlow']
     const uniforms = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)]))
-    return new LiquidLensRenderer(gl, program, texture, uniforms)
+    return new LiquidLensRenderer(gl, program, texture, buffer, [vs, fs], uniforms)
   }
 
   /** 上传标签条贴图；cssWidth/cssHeight 是贴图对应的标签条 CSS 尺寸。 */
@@ -207,11 +239,28 @@ export class LiquidLensRenderer {
 
   get hasStrip() { return this.stripWidth > 0 }
 
+  /** 显式删除 GPU 资源再释放上下文，并把画布缩到 0，不等 GC 回收绘图缓冲。 */
+  dispose() {
+    const { gl } = this
+    if (!gl.isContextLost()) {
+      gl.deleteTexture(this.texture)
+      gl.deleteBuffer(this.buffer)
+      gl.deleteProgram(this.program)
+      for (const shader of this.shaders) gl.deleteShader(shader)
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+    }
+    const canvas = gl.canvas as HTMLCanvasElement
+    canvas.width = 0
+    canvas.height = 0
+    this.stripWidth = 0
+  }
+
   render(frame: LensFrame, density: number) {
     const { gl, uniforms: u } = this
     const canvas = gl.canvas as HTMLCanvasElement
-    const w = Math.max(1, Math.round(frame.width * density))
-    const h = Math.max(1, Math.round(frame.height * density))
+    // 着色器按 vUv × uSize 取几何，画布分辨率略大于 CSS 尺寸只影响采样密度，不影响形状。
+    const w = canvasSize(frame.width * density)
+    const h = canvasSize(frame.height * density)
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
     gl.viewport(0, 0, w, h)
     gl.clearColor(0, 0, 0, 0)
@@ -236,11 +285,13 @@ function loadSvg(svg: SVGSVGElement, width: number, height: number, color: strin
   clone.setAttribute('width', String(width))
   clone.setAttribute('height', String(height))
   const markup = new XMLSerializer().serializeToString(clone).replace(/currentColor/g, color)
+  // 用可回收的 blob URL：data URI 按内容进图片缓存，尺寸/主题每变一次就多留一份解码结果。
+  const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }))
   return new Promise<HTMLImageElement | null>(resolve => {
     const image = new Image()
-    image.onload = () => resolve(image)
-    image.onerror = () => resolve(null)
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
+    image.onload = () => { URL.revokeObjectURL(url); resolve(image) }
+    image.onerror = () => { URL.revokeObjectURL(url); resolve(null) }
+    image.src = url
   })
 }
 
@@ -257,14 +308,20 @@ export async function rasterizeTabStrip(root: HTMLElement, buttons: HTMLElement[
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   // 透明标签贴图不含底色；仅用于色散通道的合成补偿，不把底色画进透镜。
+  // 底色在单独的软件画布上解析：在 GPU 贴图画布上读像素会同步等待 GPU（实测打开歌词页卡 39ms）。
   const rootStyle = getComputedStyle(root)
-  ctx.fillStyle = rootStyle.getPropertyValue('--sm-bg-base').trim() || '#000'
-  ctx.fillRect(0, 0, 1, 1)
-  ctx.fillStyle = rootStyle.backgroundColor
-  ctx.fillRect(0, 0, 1, 1)
-  const pixel = ctx.getImageData(0, 0, 1, 1).data
-  const backdrop = [pixel[0] / 255, pixel[1] / 255, pixel[2] / 255]
-  ctx.clearRect(0, 0, 1, 1)
+  const probe = document.createElement('canvas')
+  probe.width = probe.height = 1
+  const probeCtx = probe.getContext('2d', { willReadFrequently: true })
+  let backdrop = [0, 0, 0]
+  if (probeCtx) {
+    probeCtx.fillStyle = rootStyle.getPropertyValue('--sm-bg-base').trim() || '#000'
+    probeCtx.fillRect(0, 0, 1, 1)
+    probeCtx.fillStyle = rootStyle.backgroundColor
+    probeCtx.fillRect(0, 0, 1, 1)
+    const pixel = probeCtx.getImageData(0, 0, 1, 1).data
+    backdrop = [pixel[0] / 255, pixel[1] / 255, pixel[2] / 255]
+  }
   const base = root.getBoundingClientRect()
   const ox = base.left + root.clientLeft - root.scrollLeft
   const oy = base.top + root.clientTop

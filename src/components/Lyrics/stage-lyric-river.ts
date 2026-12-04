@@ -3,7 +3,7 @@ import { getDotSpriteTexture } from '../../lib/dot-texture'
 
 const MAX_PARTICLES = 840
 
-/** 根据 Mineradio 的五条星河流线生成；动画在 GPU 中计算，共享圆点纹理不在此释放。 */
+/** 根据 Mineradio 的五条星河流线生成；动画在 GPU 中计算；共享圆点纹理由 StageLyrics3D 卸载时释放。 */
 export function createLyricStarRiver(pixel: { value: number }): THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const geometry = new THREE.BufferGeometry()
   const seeds = new Float32Array(MAX_PARTICLES)

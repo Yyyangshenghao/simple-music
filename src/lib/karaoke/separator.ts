@@ -1,4 +1,3 @@
-import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
 import SeparatorWorker from './separator.worker?worker&inline'
 import { api, isLocalApiUrl } from '../api'
 import { SAMPLE_RATE } from './mdx'
@@ -68,16 +67,19 @@ export function createKaraokeSeparator(): KaraokePort {
     })
   }
 
-  async function ensureModel(model: KaraokeModelId, signal: AbortSignal): Promise<ModelStatus> {
-    let status = await api.post<ModelStatus>('/api/karaoke/model', undefined, { model }, { signal })
+  /** 触发下载并轮询到完成；下载进度按模型阶段转给当前任务。 */
+  async function ensureDownloaded<T extends Pick<ModelStatus, 'state' | 'receivedBytes' | 'totalBytes' | 'error'>>(path: string, query: Record<string, string> | undefined, failed: string, signal: AbortSignal): Promise<T> {
+    let status = await api.post<T>(path, undefined, query, { signal })
     while (status.state === 'downloading') {
       modelListener?.({ phase: 'model', progress: status.totalBytes ? status.receivedBytes / status.totalBytes : 0 })
       await wait(MODEL_POLL_MS, signal)
-      status = await api.get<ModelStatus>('/api/karaoke/model', { model }, { signal })
+      status = await api.get<T>(path, query, { signal })
     }
-    if (status.state !== 'ready') throw new Error(status.error || '模型下载失败')
+    if (status.state !== 'ready') throw new Error(status.error || failed)
     return status
   }
+
+  const ensureModel = (model: KaraokeModelId, signal: AbortSignal) => ensureDownloaded<ModelStatus>('/api/karaoke/model', { model }, '模型下载失败', signal)
 
   async function supportsF16(): Promise<boolean> {
     const adapter = await (navigator as GpuNavigator).gpu?.requestAdapter().catch(() => null)
@@ -101,7 +103,9 @@ export function createKaraokeSeparator(): KaraokePort {
         if (!response.ok) throw new Error('分离引擎文件读取失败，请检查模型是否已安装')
         return response.arrayBuffer()
       }
-      const binaries = useNative ? null : await Promise.all([binary(api.url('/api/karaoke/model/file', { model: id })), binary(wasmUrl)])
+      // 运行库不随安装包分发，只有走浏览器分离引擎时才下载
+      if (!useNative) await ensureDownloaded('/api/karaoke/runtime', undefined, '分离引擎下载失败', signal)
+      const binaries = useNative ? null : await Promise.all([binary(api.url('/api/karaoke/model/file', { model: id })), binary(api.url('/api/karaoke/runtime/file'))])
       if (signal.aborted) throw abortError()
       const created = new SeparatorWorker()
       worker = created

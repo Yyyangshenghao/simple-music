@@ -37,9 +37,12 @@ function writeEntries(entries: Record<string, CoverEntry>): void {
 interface BilibiliCoverStore {
   entries: Record<string, CoverEntry>
   remember(track: Track, cover: string): void
-  rememberIdentity(track: Track, match: Track, confirmed?: boolean): void
+  /** lyricProbe：按歌词反查时用反查出的歌名核验，保存时记下来源。 */
+  rememberIdentity(track: Track, match: Track, confirmed?: boolean, lyricProbe?: Track): void
   querySongCandidates(track: Track, refresh?: boolean): Promise<TrackMatchResult[]>
   confirmSongCandidate(track: Track, candidate: Track): Promise<void>
+  /** 当前取词用的歌曲（严格识别或多平台评分选出的），与取词共用同一次计算。 */
+  currentLyricIdentity(track: Track, signal?: AbortSignal): Promise<Track | undefined>
   /** 只识别当前播放项；列表只复用已有结果。 */
   request(track: Track): void
 }
@@ -64,14 +67,15 @@ export const useBilibiliCoverStore = create<BilibiliCoverStore>((set, get) => ({
     set({ entries })
     writeEntries(entries)
   },
-  rememberIdentity(track, match, confirmed = false) {
-    if (track?.source !== 'bilibili' || !(confirmed ? rankBilibiliSongCandidates(track, [match]).length : selectBilibiliSongMatch(track, [match]))) return
+  rememberIdentity(track, match, confirmed = false, lyricProbe) {
+    if (track?.source !== 'bilibili' || !(confirmed ? rankBilibiliSongCandidates(track, [match]).length : selectBilibiliSongMatch(lyricProbe ?? track, [match]))) return
     // 只持久化曲库元数据，不保留临时音频 URL 或平台响应里的其他字段。
     const snapshot: Track = {
       provider: match.provider, source: match.source, type: match.type, id: match.id,
       name: match.name, artist: match.artist, artists: match.artists,
       duration: match.duration, album: match.album, cover: match.cover,
       ...(confirmed ? { bilibiliIdentityConfirmed: true } : {}),
+      ...(lyricProbe && !confirmed ? { bilibiliIdentityVia: 'lyrics' } : {}),
     }
     for (const field of ['mid', 'songmid', 'qqId', 'catalogId', 'isrc', 'ISRC']) {
       if (typeof match[field] === 'string' || typeof match[field] === 'number') snapshot[field] = match[field]
@@ -103,6 +107,10 @@ export const useBilibiliCoverStore = create<BilibiliCoverStore>((set, get) => ({
     const current = usePlayerStore.getState().currentTrack
     if (!current || current.source !== 'bilibili' || bilibiliIdentityKey(current) !== bilibiliIdentityKey(track)) throw new Error('播放曲目已变化')
     confirmBilibiliSongCandidate(current, candidate)
+  },
+  async currentLyricIdentity(track, signal) {
+    const { resolveBilibiliLyricIdentity } = await import('../lib/bilibili-song-identity')
+    return (await resolveBilibiliLyricIdentity(track, signal))?.track
   },
   request(track) {
     if (track?.source !== 'bilibili') return

@@ -151,6 +151,17 @@ releaseDate: '2026-10-08T00:00:00.000Z'
     })
   })
 
+  it('GitHub Releases 返回发行说明原文，供渲染层展示完整更新内容', async () => {
+    usePlatform('darwin', 'arm64')
+    const body = '## 更新日志\n\n- 新增：更新前后可查看改动。\n'
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      tag_name: 'v99.0.0', name: 'v99.0.0', body, assets: [],
+    }))))
+    const info = await fetchLatestUpdateInfo()
+    expect(info.release.body).toBe(body)
+    expect(info.release.notes).toEqual(['新增：更新前后可查看改动。'])
+  })
+
   it('Linux 读取 latest-linux.yml 并选中 AppImage，不用 windows 的 latest.yml', async () => {
     usePlatform('linux', 'x64')
     const mock = mockFallback(`version: 9.0.0

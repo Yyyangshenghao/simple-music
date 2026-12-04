@@ -22,7 +22,7 @@
   transition: background 0.2s var(--sm-ease-out);
 }
 .arrow { flex-shrink: 0; margin-left: auto; color: var(--sm-text-secondary); opacity: 0; transition: opacity 0.2s var(--sm-ease-out); }
-.keyword:hover, .keyword:focus-visible { background: var(--sm-fill-hover); }
+/* 悬停/键盘焦点底色由滑动高亮提供（src/lib/glide-hover.ts）。 */
 .keyword:active { background: var(--sm-fill-active); }
 .keyword:hover .arrow, .keyword:focus-visible .arrow { opacity: 1; }
 .keyword:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: -2px; }

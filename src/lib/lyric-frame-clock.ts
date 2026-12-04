@@ -14,7 +14,7 @@ export interface LyricFrame {
 type Listener = (frame: LyricFrame) => void
 
 /**
- * 动态歌词样式共用的帧时钟：全局只开一个 rAF 循环。
+ * 歌词逐字高亮与动态样式共用的帧时钟：全局只开一个 rAF 循环。
  * 播放且页面可见时逐帧推送；暂停、隐藏时停帧，拖动、暂停和歌词偏移变化各推送一次，
  * 样式不必各自订阅播放器或自己开定时器。
  */
@@ -53,9 +53,10 @@ function refresh(): void {
 
 function attach(): () => void {
   const stopPlayer = usePlayerStore.subscribe((state, previous) => {
-    if (state.status !== previous.status || state.currentTrack !== previous.currentTrack) refresh()
-    // 暂停时拖动进度：没有逐帧循环，要单独推送。
-    else if (!raf && state.position !== previous.position) refresh()
+    if (state.status !== previous.status || state.currentTrack !== previous.currentTrack
+      || state.playbackTransport !== previous.playbackTransport) refresh()
+    // 暂停时拖动进度没有逐帧循环；跳到相同的存储位置也可能重置媒体时钟。
+    else if (!raf && (state.position !== previous.position || state.seekRevision !== previous.seekRevision)) refresh()
   })
   const stopLyrics = useLyricsStore.subscribe((state, previous) => {
     if (state.offsetSec !== previous.offsetSec && !raf) refresh()

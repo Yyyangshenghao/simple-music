@@ -148,6 +148,34 @@
 .subTab:hover { color: var(--sm-text-primary); }
 /* 选中项文字与图标跟随主题色。 */
 .subTab.subTabActive { background: var(--sm-bg-overlay); color: var(--sm-accent); }
+
+/* 简单与毛玻璃：不出透镜，轨道与选中胶囊随界面风格（--ctl-*）；流体玻璃保留上面的透镜样式。 */
+:global(:root:not([data-surface-style='liquid'])) .subTabs {
+  border-color: transparent;
+  background: var(--ctl-surface);
+  box-shadow: var(--ctl-ring);
+}
+:global(:root:not([data-surface-style='liquid'])) .tabPill {
+  border: none;
+  background: var(--ctl-active-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--ctl-active-ring);
+}
+/* 选中色只画在胶囊内的副本上；真实标签用主文字色，拖动离开胶囊后在轨道上仍看得清。 */
+:global(:root:not([data-surface-style='liquid'])) .subTab.subTabActive { color: var(--sm-text-primary); }
+.tabPillInk {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: var(--sm-radius-pill);
+  pointer-events: none;
+}
+.tabPillInk .subTab,
+.tabPillInk .subTab .subTabIcon { color: var(--ctl-active-text); opacity: 1; }
 /* 按住拖动时选中态交给透镜，原选中项退回普通色。 */
 .subTabs[data-holding='true'] > .subTabActive { color: var(--sm-text-secondary); }
 .subTabs[data-holding='true'] > .subTabActive .subTabIcon { opacity: 0.85; }
@@ -270,73 +298,13 @@
 .folderChipRemove:hover { background: var(--sm-fill-hover); color: var(--sm-color-danger); }
 .folderChipRemove:active { background: var(--sm-fill-active); }
 
-/* 本地音乐排序:自绘下拉 + 升降序按钮。 */
+/* 本地音乐排序:共用下拉 + 升降序按钮。 */
 .sortMenu {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
-
-.sortToggle {
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--sm-border);
-  border-radius: 9px;
-  background: var(--sm-fill-subtle);
-  color: var(--sm-text-secondary);
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 150ms, color 150ms;
-}
-
-.sortToggle:hover { color: var(--sm-text-primary); }
-
-.sortValue { color: var(--sm-text-primary); }
-
-.sortCaret {
-  font-size: 10px;
-  transition: transform 160ms var(--sm-ease-out);
-  opacity: 0.7;
-}
-
-.sortCaret[data-open='true'] { transform: rotate(180deg); }
-
-.sortDropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 34px; /* 让下拉落在升降序按钮左侧 */
-  z-index: 30;
-  min-width: 120px;
-  padding: 4px;
-  border: 1px solid var(--sm-border);
-  border-radius: 12px;
-  background: var(--sm-bg-elevated);
-  backdrop-filter: var(--glass-blur-base);
-  -webkit-backdrop-filter: var(--glass-blur-base);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sortOption {
-  padding: 6px 10px;
-  border: none;
-  background: none;
-  border-radius: 8px;
-  color: var(--sm-text-secondary);
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
-}
-
-.sortOption:hover { background: var(--sm-bg-overlay); color: var(--sm-text-primary); }
-.sortOption.sortOptionActive { background: var(--sm-bg-overlay); color: var(--sm-text-primary); font-weight: 600; }
 
 .sortDirBtn {
   display: grid;

@@ -494,9 +494,9 @@
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 3px;
-  border: 1px solid var(--sm-border);
   border-radius: 11px;
-  background: var(--sm-bg-base);
+  background: var(--ctl-surface);
+  box-shadow: var(--ctl-ring);
 }
 
 .playbackModeButton {
@@ -515,9 +515,9 @@
 .playbackModeButton:hover { color: var(--sm-text-primary); }
 
 .playbackModeButtonActive {
-  color: var(--sm-text-primary);
-  background: var(--sm-bg-overlay);
-  box-shadow: 0 1px 5px rgba(0,0,0,0.18);
+  color: var(--ctl-active-text);
+  background: var(--ctl-active-bg);
+  box-shadow: var(--ctl-active-ring);
 }
 
 .playbackSingleProviderHint {
@@ -763,3 +763,5 @@
 
 .proxyInput::placeholder { color: color-mix(in srgb, var(--sm-text-primary) 40%, transparent); }
 .proxyInput:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 2px; }
+
+.rowActions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }

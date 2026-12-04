@@ -47,6 +47,9 @@ import {
   type LoginInfo,
 } from '../lib/netease-client'
 import { collectNeteaseUserPlaylists } from '../lib/netease-user-playlists'
+import { neteaseHeartbeatTracks, neteaseRoamTracks } from '../lib/netease-listening-modes'
+
+const FEATURED_BATCH_SIZE = 5
 
 /** 「私人雷达」官方共享歌单 id（社区通行做法：带登录 cookie 请求即返回个人化的每日 35 首）。 */
 const RADAR_PLAYLIST_ID = '3136952023'
@@ -179,7 +182,8 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
       const kw = url.searchParams.get('keywords') || ''
       const limit = Math.max(1, Math.min(100, parseInt(url.searchParams.get('limit') || '20', 10) || 20))
       // guest=1：独立歌词来源的游客查询，显式不带账号 Cookie。
-      const songs = await handleSearch(kw, limit, url.searchParams.get('guest') === '1' ? '' : getCookie(ctx, 'netease'))
+      const songs = await handleSearch(kw, limit, url.searchParams.get('guest') === '1' ? '' : getCookie(ctx, 'netease'),
+        url.searchParams.get('type') === 'lyric' ? 'lyric' : 'song')
       sendJson(res, { songs })
     } catch (err) {
       console.error('[Search]', err)
@@ -199,7 +203,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
         const song = asObj(item.song)
         return (asNum(item.targetType) === 1 || (item.targetType == null && song.id != null))
           && /^[1-9]\d*$/.test(String(song.id ?? item.targetId ?? ''))
-      }).slice(0, 5)
+      }).slice(0, FEATURED_BATCH_SIZE)
       const missing = [...new Set(selected.filter(item => !asObj(item.song).id).map(item => String(item.targetId)))]
       const songs = new Map<string, Record<string, unknown>>()
       let detailFailed = false
@@ -231,6 +235,68 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
     } catch (err) {
       console.error('[Banner]', err)
       sendJson(res, { error: '网易云歌曲精选暂时无法加载', banners: [] }, 502)
+    }
+    return true
+  }
+
+  if (pn === '/api/netease/featured-songs') {
+    const exclude = url.searchParams.get('exclude') ?? ''
+    const seen = new Set(exclude.split(',', FEATURED_BATCH_SIZE))
+    const tracks: ReturnType<typeof mapSongRecord>[] = []
+    try {
+      const cookie = getCookie(ctx, 'netease')
+      // 网易探索推荐有时每次只返回一首，逐次取歌并限制单批请求量。
+      for (let attempt = 0; attempt < FEATURED_BATCH_SIZE && tracks.length < FEATURED_BATCH_SIZE; attempt++) {
+        const { status, body } = await call('personal_fm_mode', { mode: 'EXPLORE', limit: FEATURED_BATCH_SIZE, cookie })
+        if (res.destroyed) return true
+        if (status !== 200 || asNum(body.code) !== 200) throw new Error('网易云探索推荐暂时无法加载')
+        const songs = asArr(body.data)
+        if (!songs.length) break
+        for (const raw of songs) {
+          const track = mapSongRecord(raw)
+          const id = String(track.id)
+          if (!/^[1-9]\d*$/.test(id) || typeof track.name !== 'string' || !track.name.trim() || seen.has(id)) continue
+          seen.add(id)
+          tracks.push(track)
+          if (tracks.length === FEATURED_BATCH_SIZE) break
+        }
+      }
+      sendJson(res, { tracks, partial: false })
+    } catch (err) {
+      if (res.destroyed) return true
+      console.error('[FeaturedSongs]', err)
+      if (tracks.length) sendJson(res, { tracks, partial: true })
+      else sendJson(res, { error: '网易云歌曲精选暂时无法换一批' }, 502)
+    }
+    return true
+  }
+
+  if (pn === '/api/netease/listening-modes/tracks') {
+    const mode = url.searchParams.get('mode')
+    if (mode !== 'heartbeat' && mode !== 'roam') {
+      sendJson(res, { error: '未知的网易云听歌模式' }, 400)
+      return true
+    }
+    try {
+      const cookie = getCookie(ctx, 'netease')
+      const info = await requireLogin(res, ctx, sendJson)
+      if (!info?.userId || res.destroyed) return true
+      const current = () => !res.destroyed && getCookie(ctx, 'netease') === cookie
+      if (!current()) {
+        sendJson(res, { error: 'ACCOUNT_CHANGED' }, 409)
+        return true
+      }
+      const exclude = new Set((url.searchParams.get('exclude') ?? '').split(',', 64))
+      const result = mode === 'heartbeat'
+        ? await neteaseHeartbeatTracks(info.userId, cookie, exclude, current)
+        : await neteaseRoamTracks(cookie, exclude, current)
+      if (current()) sendJson(res, result)
+      else if (!res.destroyed) sendJson(res, { error: 'ACCOUNT_CHANGED' }, 409)
+    } catch (err) {
+      if (!res.destroyed) {
+        console.error('[NeteaseListeningModes]', err)
+        sendJson(res, { error: '网易云听歌模式暂时无法加载' }, 502)
+      }
     }
     return true
   }
@@ -991,7 +1057,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
       let finalMessage = ''
       let success = false
 
-      const detail = await call('playlist_detail', { id: String(pid), s: 0, cookie })
+      const detail = await call('playlist_detail', { id: String(pid), s: 0, n: 0, cookie })
       const target = asObj(asObj(detail.body).playlist)
       if (String(asObj(target.creator).userId) !== String(info.userId) || target.subscribed === true || asNum(target.specialType) !== 0) {
         sendJson(res, { error: 'PLAYLIST_NOT_WRITABLE' }, 409)
@@ -1061,7 +1127,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
         return true
       }
       const pid = String(body.pid)
-      const detail = await call('playlist_detail', { id: pid, s: 0, cookie, timestamp: Date.now() })
+      const detail = await call('playlist_detail', { id: pid, s: 0, n: 0, cookie, timestamp: Date.now() })
       const target = asObj(asObj(detail.body).playlist)
       if (String(asObj(target.creator).userId) !== String(info.userId) || target.subscribed === true || asNum(target.specialType) !== 0) {
         sendJson(res, { error: 'PLAYLIST_NOT_WRITABLE' }, 409)
@@ -1349,7 +1415,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
       return true
     }
     try {
-      const detail = await call('playlist_detail', { id, s: 0, cookie: getCookie(ctx, 'netease'), timestamp: Date.now() })
+      const detail = await call('playlist_detail', { id, s: 0, n: 0, cookie: getCookie(ctx, 'netease'), timestamp: Date.now() })
       const pl = asObj(asObj(detail.body).playlist)
       if (!pl.id || !Array.isArray(pl.trackIds)) throw new Error('INVALID_PLAYLIST_DETAIL')
       const trackIds = asArr(pl.trackIds).map((track) => asStr(asObj(track).id)).filter(Boolean)
@@ -1391,7 +1457,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
       // 1) playlist_detail:meta + 完整 trackIds(快,不受 500 限制)
       if (has('playlist_detail')) {
         try {
-          const detail = await call('playlist_detail', { id, s: 0, cookie, timestamp: Date.now() })
+          const detail = await call('playlist_detail', { id, s: 0, n: 0, cookie, timestamp: Date.now() })
           const pl = asObj(asObj(detail.body).playlist)
           playlistMeta = {
             id: pl.id || id,

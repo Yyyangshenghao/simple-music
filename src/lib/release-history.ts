@@ -20,11 +20,13 @@ const releaseNotes = import.meta.glob<string>('../../docs/release-notes-*.md', {
   eager: true,
 })
 
-function compareVersions(left: string, right: string): number {
-  const a = left.split('.').map(Number)
-  const b = right.split('.').map(Number)
+/** 只比较主.次.修订，预发后缀（如 3.0.0-beta.1）按同号正式版处理。 */
+export function compareVersions(left: string, right: string): number {
+  const parts = (value: string) => value.replace(/^v/i, '').split(/[-+]/)[0].split('.').map((n) => Number(n) || 0)
+  const a = parts(left)
+  const b = parts(right)
   for (let i = 0; i < 3; i++) {
-    if (a[i] !== b[i]) return a[i] - b[i]
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) - (b[i] ?? 0)
   }
   return 0
 }
@@ -54,35 +56,42 @@ function parseChange(text: string): ReleaseChange {
   return { type, description: text }
 }
 
-export function buildReleaseHistory(notes: Record<string, string>, currentVersion: string): ReleaseHistoryEntry[] {
+/** 把一份发行说明 Markdown 解析成版本条目；没有可展示的改动时返回 null。 */
+export function parseReleaseNotes(markdown: string, version: string): ReleaseHistoryEntry | null {
+  const updates: string[] = []
+  const compatibility: string[] = []
+  let section: string[] | null = null
+  for (const line of markdown.split(/\r?\n/)) {
+    const heading = line.match(/^##\s+(.+?)\s*$/)?.[1]
+    if (heading) {
+      section = heading === '更新日志' || heading === '主要变化'
+        ? updates
+        : heading === '兼容说明' ? compatibility : null
+      continue
+    }
+    if (!section) continue
+    const bullet = line.match(/^\s*[-*]\s+(.+)$/)?.[1]
+    if (bullet) section.push(plainText(bullet))
+    else if (/^\s+\S/.test(line) && section.length > 0) {
+      section[section.length - 1] += ` ${plainText(line)}`
+    }
+  }
+  return updates.length > 0 ? { version, updates: updates.map(parseChange), compatibility } : null
+}
+
+export function buildReleaseHistory(notes: Record<string, string>, currentVersion: string, sinceVersion?: string): ReleaseHistoryEntry[] {
   const entries: ReleaseHistoryEntry[] = []
   for (const [path, markdown] of Object.entries(notes)) {
     const version = path.match(/release-notes-(\d+\.\d+\.\d+)\.md$/)?.[1]
     if (!version || compareVersions(version, currentVersion) > 0) continue
-
-    const updates: string[] = []
-    const compatibility: string[] = []
-    let section: string[] | null = null
-    for (const line of markdown.split(/\r?\n/)) {
-      const heading = line.match(/^##\s+(.+?)\s*$/)?.[1]
-      if (heading) {
-        section = heading === '更新日志' || heading === '主要变化'
-          ? updates
-          : heading === '兼容说明' ? compatibility : null
-        continue
-      }
-      if (!section) continue
-      const bullet = line.match(/^\s*[-*]\s+(.+)$/)?.[1]
-      if (bullet) section.push(plainText(bullet))
-      else if (/^\s+\S/.test(line) && section.length > 0) {
-        section[section.length - 1] += ` ${plainText(line)}`
-      }
-    }
-    if (updates.length > 0) entries.push({ version, updates: updates.map(parseChange), compatibility })
+    if (sinceVersion && compareVersions(version, sinceVersion) <= 0) continue
+    const entry = parseReleaseNotes(markdown, version)
+    if (entry) entries.push(entry)
   }
   return entries.sort((a, b) => compareVersions(b.version, a.version))
 }
 
-export function getReleaseHistory(currentVersion: string): ReleaseHistoryEntry[] {
-  return buildReleaseHistory(releaseNotes, currentVersion)
+/** 本机打包的发行说明：currentVersion 及更早；给 sinceVersion 时只取 (sinceVersion, currentVersion] 之间的版本。 */
+export function getReleaseHistory(currentVersion: string, sinceVersion?: string): ReleaseHistoryEntry[] {
+  return buildReleaseHistory(releaseNotes, currentVersion, sinceVersion)
 }

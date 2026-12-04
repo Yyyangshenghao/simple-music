@@ -119,10 +119,10 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* 应用歌单 / 平台歌单切换：分段胶囊，选中项抬起。 */
-.tabs { display: flex; gap: 2px; margin-bottom: 14px; padding: 3px; border-radius: var(--sm-radius-pill); background: var(--sm-fill-subtle); }
+.tabs { display: flex; gap: 2px; margin-bottom: 14px; padding: 3px; border-radius: var(--sm-radius-pill); background: var(--ctl-surface); box-shadow: var(--ctl-ring); }
 .tabs button { flex: 1; height: 30px; border: 0; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-secondary); font: inherit; font-size: 12.5px; cursor: pointer; transition: background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out); }
 .tabs button:hover { color: var(--sm-text-primary); }
-.tabs button[aria-selected='true'] { background: var(--sm-bg-elevated); color: var(--sm-text-primary); font-weight: 600; box-shadow: 0 1px 4px -1px color-mix(in srgb, black 30%, transparent); }
+.tabs button[aria-selected='true'] { background: var(--ctl-active-bg); color: var(--ctl-active-text); font-weight: 600; box-shadow: var(--ctl-active-ring); }
 .tabs button:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sm-accent) 45%, transparent); }
 
 /* 新建网易云歌单的公开开关：说明随开关切换。 */

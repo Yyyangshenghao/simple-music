@@ -51,8 +51,8 @@ describe('快捷键设置持久化', () => {
   })
   it('升级完整旧默认组合，但保留自定义和主动清除的配置', () => {
     vi.stubGlobal('window', { desktop: { platform: 'darwin' } })
-    const oldGlobal = defaultShortcuts('global').filter((item) => item.action !== 'settings' && item.action !== 'game-mode').map((item) => ({ ...item, accelerator: item.action === 'mini-player' ? 'CommandOrControl+Alt+M' : item.accelerator.replace('+Shift', '') }))
-    const oldLocal = defaultShortcuts('local').filter((item) => item.action !== 'settings' && item.action !== 'game-mode').map((item) => ({ ...item, accelerator: item.action === 'mini-player' ? 'CommandOrControl+Shift+M' : item.accelerator }))
+    const oldGlobal = defaultShortcuts('global').filter((item) => !['settings', 'game-mode', 'notch'].includes(item.action)).map((item) => ({ ...item, accelerator: item.action === 'mini-player' ? 'CommandOrControl+Alt+M' : item.accelerator.replace('+Shift', '') }))
+    const oldLocal = defaultShortcuts('local').filter((item) => !['settings', 'game-mode', 'notch'].includes(item.action)).map((item) => ({ ...item, accelerator: item.action === 'mini-player' ? 'CommandOrControl+Shift+M' : item.accelerator }))
     const getItem = vi.fn(() => JSON.stringify({ hotkeys: oldGlobal, localHotkeys: oldLocal }))
     vi.stubGlobal('localStorage', { getItem })
     useSettingsStore.getState().loadFromLocal()
@@ -72,7 +72,10 @@ describe('快捷键设置持久化', () => {
     expect(useSettingsStore.getState().hotkeys).toEqual(defaultShortcuts('global'))
     getItem.mockReturnValue(JSON.stringify({ hotkeys: [], localHotkeys: [], globalHotkeysEnabled: false, mediaKeysEnabled: false }))
     useSettingsStore.getState().loadFromLocal()
-    expect(useSettingsStore.getState().hotkeys).toEqual([{ action: 'game-mode', accelerator: 'Control+Alt+Shift+G' }])
+    expect(useSettingsStore.getState().hotkeys).toEqual([
+      { action: 'notch', accelerator: 'Control+Alt+Shift+N' },
+      { action: 'game-mode', accelerator: 'Control+Alt+Shift+G' }
+    ])
     expect(useSettingsStore.getState().localHotkeys).toEqual([{ action: 'settings', accelerator: 'Control+,' }])
     expect(useSettingsStore.getState().globalHotkeysEnabled).toBe(false)
     expect(useSettingsStore.getState().mediaKeysEnabled).toBe(false)
@@ -81,9 +84,10 @@ describe('快捷键设置持久化', () => {
     vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ localHotkeys: [], hotkeys: [{ action: 'next', accelerator: 'F8' }] }) })
     useSettingsStore.getState().loadFromLocal()
     expect(useSettingsStore.getState().hotkeys).toContainEqual({ action: 'game-mode', accelerator: expect.stringMatching(/\+Alt\+Shift\+G$/) })
-    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ localHotkeys: [], hotkeys: [{ action: 'game-mode', accelerator: '' }] }) })
+    expect(useSettingsStore.getState().hotkeys).toContainEqual({ action: 'notch', accelerator: expect.stringMatching(/\+Alt\+Shift\+N$/) })
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ localHotkeys: [], hotkeys: [{ action: 'game-mode', accelerator: '' }, { action: 'notch', accelerator: '' }] }) })
     useSettingsStore.getState().loadFromLocal()
-    expect(useSettingsStore.getState().hotkeys).toEqual([{ action: 'game-mode', accelerator: '' }])
+    expect(useSettingsStore.getState().hotkeys).toEqual([{ action: 'game-mode', accelerator: '' }, { action: 'notch', accelerator: '' }])
   })
   it('编辑、清除与开关跨重启保留，恢复默认不改变其他设置', () => {
     let saved = ''
@@ -141,13 +145,26 @@ describe('界面动效预设', () => {
       expect(useSettingsStore.getState().performance).not.toHaveProperty('reduceMotion')
     }
   })
-  it.each([true, false])('所有预设都保留独立的减少透明度选择 %s', (reduceTransparency) => {
+  it.each(['plain', 'liquid'] as const)('所有预设都保留独立的界面风格 %s', (surfaceStyle) => {
     vi.stubGlobal('localStorage', { setItem: vi.fn() })
-    useSettingsStore.getState().setPerformance({ reduceTransparency })
+    useSettingsStore.getState().setSurfaceStyle(surfaceStyle)
     for (const preset of ['standard', 'simple', 'minimal'] as const) {
       useSettingsStore.getState().applyPerformancePreset(preset)
-      expect(useSettingsStore.getState().performance.reduceTransparency).toBe(reduceTransparency)
+      expect(useSettingsStore.getState().surfaceStyle).toBe(surfaceStyle)
     }
+  })
+
+  it.each([
+    [{ performance: { reduceTransparency: true } }, 'plain'],
+    [{ performance: { reduceTransparency: false } }, 'frosted'],
+    [{}, 'frosted'],
+    [{ surfaceStyle: 'liquid', performance: { reduceTransparency: true } }, 'liquid'],
+    [{ surfaceStyle: 'bogus' }, 'frosted'],
+  ] as const)('旧减少透明度迁为界面风格 %j → %s', (stored, expected) => {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(stored), setItem: vi.fn() })
+    useSettingsStore.getState().loadFromLocal()
+    expect(useSettingsStore.getState().surfaceStyle).toBe(expected)
+    expect(useSettingsStore.getState().performance).not.toHaveProperty('reduceTransparency')
   })
 
 

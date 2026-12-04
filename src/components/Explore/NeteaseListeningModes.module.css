@@ -1,0 +1,17 @@
+/* 听歌模式卡片没有封面，用固定配色的插画（ListeningModeArt）。 */
+.art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+.eq { display: grid; place-items: center; width: 22px; height: 22px; }
+.eq > span i { background: #fff; }
+
+.spinner {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 720ms linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }

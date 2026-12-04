@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from '@astryxdesign/core/Button'
 import { useProviderStore } from '../../stores/providers'
 import { resolveContentProvider } from '../../lib/content-provider-preference'
 import { supportsPlatformPlaylists } from '../../lib/platform-playlists'
@@ -45,7 +46,7 @@ export function AddToPlaylistDialog({ contextLabel, sources, allowPlatform = tru
     {target === 'app' ? <AppPlaylistPicker key="app" {...props} />
       : unavailable || !platformSource ? <>
         <p className={nameStyles.empty} role="status">{unavailable}</p>
-        <div className={nameStyles.actions}><button type="button" className={nameStyles.ghost} onClick={props.onClose}>取消</button></div>
+        <div className={nameStyles.actions}><Button label="取消" variant="ghost" size="lg" onClick={props.onClose} /></div>
       </>
         : <PlatformPlaylistPicker key={platformSource} source={platformSource} loadTracks={props.loadTracks} onClose={props.onClose} onDone={props.onDone} />}
   </NameDialog>

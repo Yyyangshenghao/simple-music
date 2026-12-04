@@ -93,13 +93,14 @@ export function TrackRow({ track, index, expandedCaption = false, onPlay, disabl
 
   return (
     <div
+      data-glide-item
       className={`${styles.row}${expandedCaption && display?.caption ? ` ${styles.rowWithCaption}` : ''}${isCurrent ? ` ${styles.rowActive}` : ''} no-drag`}
       onContextMenu={(e) => {
         e.preventDefault()
         useTrackActionsStore.getState().openMenu(track, { x: e.clientX, y: e.clientY, width: 0, height: 0 })
       }}
     >
-      <button type="button" className={styles.playArea} onClick={onPlay} disabled={disabled} title={statusLabel}>
+      <button type="button" className={styles.playArea} onClick={onPlay} disabled={disabled} title={statusLabel} data-status={statusLabel ? '' : undefined}>
         {index !== undefined && (
           isCurrent
             ? <EqIndicator paused={!isPlaying} />

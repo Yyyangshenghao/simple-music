@@ -98,6 +98,65 @@ export interface TrayPlaybackState {
   canSkip: boolean
   volume: number
   desktopLyrics: boolean
+  /** 右键点击托盘弹出小播放器、左键打开主窗口；关闭时沿用原生菜单。 */
+  trayPlayer?: boolean
+  /** 以下字段只供托盘小播放器展示，变化时不重建原生菜单。 */
+  coverUrl?: string
+  /** 封面主色 hex。 */
+  accent?: string
+  /** 进度快照（秒），播放中由弹窗按 positionAt 自行推算。 */
+  position?: number
+  /** 快照时刻（Date.now()）。 */
+  positionAt?: number
+  /** 总时长（秒）。 */
+  duration?: number
+  /** 当前曲目可红心（音源支持且已登录）。 */
+  likeable?: boolean
+  liked?: boolean
+  /** 界面风格，小播放器的播放键随之换样式，与播放栏一致。 */
+  surfaceStyle?: 'plain' | 'frosted' | 'liquid'
+  /** 游戏模式状态，由主进程补充给小播放器，渲染层无需上报。 */
+  gameMode?: boolean
+  /** 灵动岛开关；开启时主进程显示刘海窗口（游戏模式同样显示）。 */
+  notch?: boolean
+  /** 迷你播放条开关，供托盘菜单与小播放器显示勾选状态。 */
+  miniPlayer?: boolean
+  /** 刘海外观，拍平成基础类型，托盘状态逐字段比对去重。 */
+  notchLyrics?: NotchLyricsPosition
+  notchLyricWidth?: number
+  notchSpectrum?: boolean
+}
+
+/** 收起态刘海里歌词放在哪一侧；off 只是收起态不显示，展开面板仍显示两句。 */
+export type NotchLyricsPosition = 'right' | 'left' | 'off'
+
+export interface NotchAppearance {
+  lyrics: NotchLyricsPosition
+  /** 收起态歌词区宽度（DIP）。 */
+  lyricWidth: number
+  /** 是否显示跳动的频谱条。 */
+  spectrum: boolean
+}
+
+/** 灵动岛歌词：只在当前曲目歌词已就绪时带正文，空串表示没有可显示的歌词。 */
+export interface NotchLyricsPayload {
+  trackKey: string | null
+  lineIndex: number
+  line: string
+  nextLine: string
+  /** 本句时长（毫秒），长句在窄翅膀里按进度横向滚动。 */
+  lineDurationMs: number
+  wordLine?: WordLyricLine
+  /** 本句已播放毫秒数快照（含歌词偏移），刘海按收到时刻外推。 */
+  clock: { elapsedMs: number; playing: boolean; rate: number }
+}
+
+/** 刘海窗口布局：notch 贴合实体刘海，island 为无刘海屏幕顶部的浮岛。 */
+export interface NotchLayout {
+  mode: 'notch' | 'island'
+  /** 刘海模式为实体刘海尺寸；浮岛模式为收起态胶囊尺寸（DIP）。 */
+  notchWidth: number
+  notchHeight: number
 }
 
 /** 登录窗口返回的 cookie 头（由渲染层转发给 server 的 /api/login/cookie）。 */
@@ -272,6 +331,10 @@ export interface IpcChannels {
   'game-mode:get-state': { req: void; res: GameModeState }
   'game-mode:set-state': { req: GameModeState; res: GameModeState }
   'tray:update-playback': { req: TrayPlaybackState; res: OkResult }
+  /** 单向 send：播放运行时向刘海窗口推送频谱。 */
+  'notch:spectrum': { req: number[]; res: void }
+  /** 单向 send：播放运行时向刘海窗口推送当前歌词与时钟快照。 */
+  'notch:lyrics': { req: NotchLyricsPayload; res: void }
   'window:show': { req: void; res: void }
   'window:minimize': { req: void; res: void }
   'window:toggle-fullscreen': { req: void; res: void }
@@ -359,10 +422,26 @@ export interface OverlayChannels {
   'overlay:miniplayer-close': { req: void; res: OkResult }
   'overlay:miniplayer-focus-main': { req: void; res: OkResult }
   'overlay:miniplayer-add-to-playlist': { req: Track; res: OkResult }
+  'overlay:tray-player-control': { req: { action: string; value?: number }; res: OkResult }
+  'overlay:tray-player-open-main': { req: void; res: OkResult }
+  'overlay:tray-player-hide': { req: void; res: OkResult }
+  'overlay:notch-control': { req: { action: string; value?: number }; res: OkResult }
+  'overlay:notch-open-main': { req: void; res: OkResult }
+  'overlay:notch-set-hit-bounds': { req: HotBounds | null; res: OkResult }
 }
 
 export interface OverlayEvents {
   'overlay:lyrics-state': LyricsPayload
   'overlay:wallpaper-state': WallpaperPayload
   'overlay:miniplayer-state': MiniPlayerPayload
+  'overlay:tray-player-state': TrayPlaybackState
+  /** 每次弹出时发送，用于重放入场动效。 */
+  'overlay:tray-player-shown': { placement: 'below' | 'above' }
+  'overlay:notch-state': TrayPlaybackState
+  'overlay:notch-layout': NotchLayout
+  /** 光标进出刘海热区，由主进程轮询判定。 */
+  'overlay:notch-hover': boolean
+  /** 0–1 的若干段频谱，约 20fps。 */
+  'overlay:notch-spectrum': number[]
+  'overlay:notch-lyrics': NotchLyricsPayload
 }

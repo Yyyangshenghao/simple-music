@@ -129,3 +129,33 @@ it('人工候选按片头片尾的时长偏差继续区分分数', () => {
   expect(ranked[0].track.id).toBe('closer')
   expect(ranked[0].score).toBeGreaterThan(ranked[1].score)
 })
+
+describe('投稿标签核对歌手', () => {
+  const daoxiang = song({ id: 'dx', name: '稻香', duration: 223_000 })
+  const other = song({ id: 'dx-other', name: '稻香', artist: '其他歌手', artists: [{ id: 2, name: '其他歌手' }], duration: 223_500 })
+  const tagged = (title: string, tags: string[], overrides: Partial<Track> = {}) => video(title, { duration: 223_000, bilibiliTags: tags, ...overrides })
+
+  it('标题只有歌名时，同名多歌手里选标签里的那位', () => {
+    expect(selectBilibiliSongMatch(video('“回到最初的美好吧~”—《稻香》', { duration: 223_000 }), [daoxiang, other])).toBeNull()
+    expect(selectBilibiliSongMatch(tagged('“回到最初的美好吧~”—《稻香》', ['高音质', '治愈', '周杰伦']), [daoxiang, other]))
+      .toMatchObject({ track: { id: 'dx' }, score: 90 })
+  })
+
+  it('宣传尾句不是歌手时，用标签里的候选歌手认出', () => {
+    const later = song({ id: 'hl', name: '后来', artist: '刘若英', artists: [{ id: 3, name: '刘若英' }], duration: 223_000 })
+    expect(selectBilibiliSongMatch(tagged('在百万豪装录音棚大声听刘若英《后来》', ['音响', '刘若英']), [later])).toMatchObject({ track: { id: 'hl' } })
+  })
+
+  it('标签都对不上候选歌手时不靠标签猜', () => {
+    expect(selectBilibiliSongMatch(tagged('《稻香》', ['高音质', '音乐']), [daoxiang, other])).toBeNull()
+  })
+
+  it('标题明写的歌手优先于标签里的其他歌手', () => {
+    expect(selectBilibiliSongMatch(tagged('周杰伦《稻香》', ['其他歌手', '周杰伦']), [daoxiang, other])).toMatchObject({ track: { id: 'dx' }, score: 100 })
+  })
+
+  it('翻唱、演奏、教学视频的标签不拿来认原唱', () => {
+    expect(selectBilibiliSongMatch(tagged('《稻香》吉他指弹', ['周杰伦']), [daoxiang, other])).toBeNull()
+    expect(selectBilibiliSongMatch(tagged('《稻香》', ['周杰伦', '翻唱']), [daoxiang, other])).toBeNull()
+  })
+})

@@ -1,7 +1,8 @@
 import { BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
 import { sendPlaybackEvent } from './playback-host'
-import { resolveRendererUrl, hideMainWindow, focusMainWindow, getMainWindow, isInAppUrl } from './window-manager'
+import { resolveRendererUrl, hideMainWindow, focusMainWindow, isInAppUrl, sendMainWindowEvent } from './window-manager'
+import { getGameMode, setGameMode } from './game-mode'
 import { openExternalSafely } from './safe-open'
 import { createLyricsNativeBackdrop } from './lyrics-native-backdrop'
 import { preventLyricsActivation } from './macos-lyrics-window'
@@ -55,7 +56,7 @@ let miniPlayerWidth = MINI_PLAYER_DEFAULT_WIDTH
 let miniPlayerPopoverOpen = false
 
 /** 悬浮窗同样挂着 preload 桥,导航离开入口页就等于把桥交给外部页面:与主窗口用同一套防护。 */
-function hardenOverlayWindow(win: BrowserWindow): void {
+export function hardenOverlayWindow(win: BrowserWindow): void {
   win.webContents.setWindowOpenHandler(({ url }) => {
     openExternalSafely(url)
     return { action: 'deny' }
@@ -65,6 +66,15 @@ function hardenOverlayWindow(win: BrowserWindow): void {
     event.preventDefault()
     openExternalSafely(url)
   })
+}
+
+/** 游戏模式下主窗口已释放：收起迷你条不把主窗口拉回来，留在游戏模式。 */
+function restoreMainUnlessGaming(): void {
+  if (!getGameMode().enabled) focusMainWindow()
+}
+
+export function isMiniPlayerOpen(): boolean {
+  return !!miniPlayerWindow && !miniPlayerWindow.isDestroyed()
 }
 
 function miniPlayerHeight(): number {
@@ -580,7 +590,7 @@ function createMiniPlayerWindow(): BrowserWindow {
     miniPlayerWindow = null
     resetMiniPlayerPopover()
     notifyRendererMiniOff()
-    focusMainWindow()
+    restoreMainUnlessGaming()
   })
   win.on('moved', rememberMiniPlayerBounds)
   win.loadURL(resolveRendererUrl('overlays/mini-player/mini-player.html')).catch((e) =>
@@ -621,24 +631,24 @@ export function setMiniPlayerEnabled(enabled: boolean, width?: number): OkResult
     hideMainWindow()
   } else {
     closeMiniPlayerWindow()
-    focusMainWindow()
+    restoreMainUnlessGaming()
   }
   return { ok: true }
 }
 
-/** 游戏模式临时收起迷你条，保留用户开关，退出时可恢复。 */
-export function suspendMiniPlayer(): boolean {
-  const enabled = !!miniPlayerWindow && !miniPlayerWindow.isDestroyed()
-  closeMiniPlayerWindow()
-  return enabled
-}
-
-/** 迷你条“回到大播放器”：恢复主窗口 + 关闭迷你条 + 同步设置开关。 */
+/** 迷你条关闭按钮：收起迷你条并同步设置开关；游戏模式下不恢复主窗口。 */
 export function returnFromMiniPlayer(): OkResult {
   closeMiniPlayerWindow()
   notifyRendererMiniOff()
-  focusMainWindow()
+  restoreMainUnlessGaming()
   return { ok: true }
+}
+
+/** 点击封面“回到大播放器”是明确要主窗口：游戏模式下先退出游戏模式。 */
+export function openMainFromMiniPlayer(): OkResult {
+  const mode = getGameMode()
+  if (mode.enabled) setGameMode({ ...mode, enabled: false }, false)
+  return returnFromMiniPlayer()
 }
 
 /** 仅迷你条可请求主窗口收藏；独立播放宿主不消费界面浮层动作。 */
@@ -652,10 +662,12 @@ export function addToPlaylistFromMiniPlayer(event: IpcMainInvokeEvent, track: Tr
     || !String(track.id).trim() || typeof track.name !== 'string' || !track.name.trim()) {
     return { ok: false, error: 'NO_TRACK' }
   }
-  const main = getMainWindow()
-  if (!main || main.isDestroyed()) return { ok: false, error: 'NO_MAIN_WINDOW' }
-  main.webContents.send('miniplayer:add-to-playlist', track)
-  return returnFromMiniPlayer()
+  // 选歌单需要主窗口：游戏模式下先退出，主窗口重建后待加载完成再投递。
+  const mode = getGameMode()
+  if (mode.enabled) setGameMode({ ...mode, enabled: false }, false)
+  const result = returnFromMiniPlayer()
+  sendMainWindowEvent('miniplayer:add-to-playlist', track)
+  return result
 }
 
 /** 显式退居托盘入口：关闭迷你条、保持主窗口隐藏并继续后台播放。 */

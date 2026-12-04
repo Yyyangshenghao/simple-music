@@ -412,9 +412,11 @@ export async function fetchQishuiArtist(id: string, fetchImpl = defaultFetch) {
   }
 }
 
-export async function fetchQishuiArtistSongs(id: string, fetchImpl = defaultFetch) {
+type TrackSearch = (keyword: string, limit: number) => Promise<Record<string, unknown>[]>
+
+export async function fetchQishuiArtistSongs(id: string, fetchImpl = defaultFetch, search: TrackSearch = (keyword, limit) => searchQishuiTracks(keyword, limit, fetchImpl)) {
   const { artist, tracks } = await fetchQishuiArtist(id, fetchImpl)
-  const found = await searchQishuiTracks(String(artist.name), 50, fetchImpl).catch(() => [])
+  const found = await search(String(artist.name), 50).catch(() => [])
   const byArtist = found.filter(track => (track.artists as Array<{ id: string }>).some(item => item.id === id))
   return mapTracksById([...tracks, ...byArtist])
 }

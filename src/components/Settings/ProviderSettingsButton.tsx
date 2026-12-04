@@ -64,15 +64,13 @@ export function ProviderSettingsButton({ label, disabled = false, children }: { 
 
   useEffect(() => {
     if (!visible) return
-    // 面板里的下拉选项渲染在 body 上，点选项不算点外部。
     const inside = (target: EventTarget | null) => target instanceof Node && (
-      !!trigger.current?.contains(target) || !!panel.current?.contains(target)
-      || (target instanceof Element && !!target.closest('[role="listbox"]')))
+      !!trigger.current?.contains(target) || !!panel.current?.contains(target))
     const outside = (event: PointerEvent) => { if (!inside(event.target)) setOpen(false) }
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return
       // 面板内下拉开着时 Esc 先收下拉。
-      if (document.querySelector('[role="listbox"]')) return
+      if (panel.current?.querySelector('[data-glide-select]:popover-open')) return
       close()
     }
     const viewport = (event: Event) => {

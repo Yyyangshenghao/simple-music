@@ -7,7 +7,9 @@ import {
   findEquivalentTrack,
   matchBestTrack,
   normalizeMatchText,
+  MANUAL_MATCH_THRESHOLD,
   scoreTrackMatch,
+  TRACK_MATCH_THRESHOLD,
   TrackMatchMismatchError,
 } from './track-match'
 
@@ -182,6 +184,23 @@ describe('track match', () => {
     expect(search).toHaveBeenCalledTimes(3)
   })
 
+  it('同一首歌同时找等价曲目时同关键词只搜一次；单个调用方中止不影响其他调用方', async () => {
+    const matched = track({ source: 'qq', provider: 'qq', id: 'q-shared' })
+    let release!: (value: Track[]) => void
+    const search = vi.spyOn(providerFor('qq').catalog, 'searchTracks').mockImplementation(() => new Promise(resolve => { release = resolve }))
+    const aborted = new AbortController()
+    const first = findEquivalentTrack(track(), 'qq', aborted.signal, 1000)
+    const second = findEquivalentTrack(track(), 'qq', undefined, 1000)
+    const third = findEquivalentTrack(track(), 'qq', undefined, 1000)
+    await vi.waitFor(() => expect(search).toHaveBeenCalledOnce())
+    aborted.abort()
+    release([matched])
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(second).resolves.toMatchObject({ track: { id: 'q-shared' } })
+    await expect(third).resolves.toMatchObject({ track: { id: 'q-shared' } })
+    expect(search).toHaveBeenCalledOnce()
+  })
+
   it('出现达标候选即停止降级搜索；任何一级失败都抛出且不写负缓存', async () => {
     const weak = track({ source: 'qq', provider: 'qq', id: 'q-weak', album: undefined, duration: 271_000 })
     const search = vi.spyOn(providerFor('qq').catalog, 'searchTracks').mockResolvedValueOnce([weak])
@@ -223,7 +242,7 @@ describe('track match', () => {
     const account = vi.spyOn(providerFor('qq').catalog, 'searchTracks').mockResolvedValue([])
     const getByIds = vi.spyOn(providerFor('qq').catalog, 'getTracksByIds')
     await expect(findEquivalentTrack(track(), 'qq', undefined, 1000, false, false, 'guest')).resolves.toMatchObject({ track: { id: 'q-guest' } })
-    expect(guest).toHaveBeenCalledWith('qq', '晴天 周杰伦', undefined)
+    expect(guest).toHaveBeenCalledWith('qq', '晴天 周杰伦')
     await expect(findEquivalentTrack(track(), 'qq', undefined, 1001)).resolves.toBeNull()
     expect(account.mock.calls).toEqual([['晴天 周杰伦'], ['晴天']])
     await expect(findEquivalentTrack(track(), 'qq', undefined, 1002, false, false, 'guest')).resolves.toMatchObject({ track: { id: 'q-guest' } })
@@ -307,5 +326,38 @@ describe('哔哩哔哩视频候选', () => {
   it('时长差超过 3 秒或版本不同不算同一首', () => {
     expect(matchBestTrack(origin, [video('晴天', ['周杰伦', 'UP'], 317_000)])).toBeNull()
     expect(matchBestTrack(origin, [video('晴天_纯伴奏', ['UP'], 269_000)])).toBeNull()
+  })
+})
+
+describe('取词与手动搜索的宽严档', () => {
+  const origin = { provider: 'qq', source: 'qq', type: 'song', id: 1, name: '晴天', artist: '周杰伦', artists: [{ id: null, name: '周杰伦' }], duration: 269_000 } as Track
+  const candidate = (extra: Partial<Track>) => ({ ...origin, provider: 'netease', source: 'netease', id: 2, ...extra }) as Track
+
+  it('时长差 6 秒：播放兜底拒绝，自动取词接受', () => {
+    const other = candidate({ duration: 275_000 })
+    expect(scoreTrackMatch(origin, other)).toBeNull()
+    expect(scoreTrackMatch(origin, other, 'lyrics')).toBeGreaterThanOrEqual(TRACK_MATCH_THRESHOLD)
+    expect(scoreTrackMatch(origin, candidate({ duration: 294_000 }), 'lyrics')).toBeNull()
+  })
+
+  it('自动取词：重制版视同原版，连写署名互相包含算同一歌手；现场版仍拒绝', () => {
+    expect(scoreTrackMatch(origin, candidate({ name: '晴天 (Remastered)' }), 'lyrics')).toBeGreaterThanOrEqual(TRACK_MATCH_THRESHOLD)
+    expect(scoreTrackMatch(origin, candidate({ name: '晴天 (Remastered)' }))).toBeNull()
+    expect(scoreTrackMatch(origin, candidate({ artist: '周杰伦Jay Chou', artists: [{ id: null, name: '周杰伦Jay Chou' }] }), 'lyrics')).toBeGreaterThanOrEqual(TRACK_MATCH_THRESHOLD)
+    expect(scoreTrackMatch(origin, candidate({ name: '晴天 (Live)' }), 'lyrics')).toBeNull()
+    expect(scoreTrackMatch(origin, candidate({ artist: '某位歌手', artists: [{ id: null, name: '某位歌手' }] }), 'lyrics')).toBeNull()
+  })
+
+  it('手动搜索：歌名包含即可入选，歌手对上的排前，用户写了版本词则必须一致', () => {
+    const search = { ...origin, lyricSearchVersionTitle: '原曲', duration: 200_000 } as Track
+    const sameArtist = scoreTrackMatch(search, candidate({ name: '晴天 (电影版)' }), 'manual')!
+    const otherArtist = scoreTrackMatch(search, candidate({ artist: '翻唱者', artists: [{ id: null, name: '翻唱者' }] }), 'manual')!
+    expect(sameArtist).toBeGreaterThanOrEqual(MANUAL_MATCH_THRESHOLD)
+    expect(otherArtist).toBeGreaterThanOrEqual(MANUAL_MATCH_THRESHOLD)
+    expect(sameArtist).toBeGreaterThan(otherArtist)
+    expect(scoreTrackMatch(search, candidate({ name: '稻香' }), 'manual')).toBeNull()
+    expect(scoreTrackMatch(search, candidate({ name: '晴天 (原唱 周杰伦)', artist: '翻唱者', artists: [{ id: null, name: '翻唱者' }] }), 'manual')!).toBeLessThan(otherArtist)
+    expect(scoreTrackMatch(origin, candidate({ name: '晴天 (原唱 周杰伦)' }))).toBeNull()
+    expect(scoreTrackMatch({ ...search, name: '晴天 (Live)' } as Track, candidate({}), 'manual')).toBeNull()
   })
 })

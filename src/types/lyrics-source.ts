@@ -31,19 +31,43 @@ export interface LyricSourceCandidate {
   matchedArtist?: string
   translationOrigin?: LyricOrigin
   romajiOrigin?: LyricOrigin
+  /** 手动搜索时该来源的全部搜索结果（仅网易云、QQ），`hitId` 是当前预览的那条。 */
+  hits?: LyricSearchHit[]
+  hitId?: string
 }
 
+/** 手动搜索结果列表里的一首歌：只含展示字段，取词用的完整曲目留在播放宿主。 */
+export interface LyricSearchHit {
+  id: string
+  name: string
+  artist: string
+  durationMs?: number
+  /** 按歌词搜索时命中的歌词片段。 */
+  snippet?: string
+}
+
+/** 手动搜索能列出多条结果、也能按歌词片段搜索的来源。 */
+export const LYRIC_HIT_ORIGINS = ['netease', 'qq'] as const
+export type LyricHitOrigin = typeof LYRIC_HIT_ORIGINS[number]
+export const LYRIC_SEARCH_HIT_LIMIT = 10
+
 export const LYRIC_SEARCH_MAX_LENGTH = 120
-export interface LyricSearchInput { name: string; artist: string }
+/** `mode: 'lyric'` 时 name 是一句歌词片段，artist 为空。 */
+export interface LyricSearchInput { name: string; artist: string; mode?: 'lyric' }
 
 export function normalizeLyricSearch(value: unknown): LyricSearchInput | undefined {
   if (!value || typeof value !== 'object') return undefined
-  const { name, artist } = value as Partial<LyricSearchInput>
-  if (typeof name !== 'string' || typeof artist !== 'string') return undefined
+  const { name, artist, mode } = value as Partial<LyricSearchInput>
+  if (typeof name !== 'string' || typeof artist !== 'string' || (mode !== undefined && mode !== 'lyric')) return undefined
   const title = name.trim()
-  const singer = artist.trim()
-  if (!title || !singer || title.length > LYRIC_SEARCH_MAX_LENGTH || singer.length > LYRIC_SEARCH_MAX_LENGTH) return undefined
-  return { name: title, artist: singer }
+  const singer = mode === 'lyric' ? '' : artist.trim()
+  // 歌手可留空：只按歌名搜索，结果按时长排序。
+  if (!title || title.length > LYRIC_SEARCH_MAX_LENGTH || singer.length > LYRIC_SEARCH_MAX_LENGTH) return undefined
+  return mode === 'lyric' ? { name: title, artist: '', mode } : { name: title, artist: singer }
+}
+
+export function sameLyricSearch(a: LyricSearchInput | null | undefined, b: LyricSearchInput | null | undefined): boolean {
+  return (a?.name ?? null) === (b?.name ?? null) && (a?.artist ?? null) === (b?.artist ?? null) && a?.mode === b?.mode
 }
 
 export interface RememberedLyricSource {
@@ -64,6 +88,8 @@ export const LYRIC_SOURCE_LABELS: Record<LyricOrigin | 'auto' | 'origin', string
 export interface LyricSourceActions {
   testSource(origin: LyricPrioritySource, sample: string): Promise<void>
   queryCandidates(trackKey: string, token: string, origin?: LyricOrigin, search?: LyricSearchInput | null): Promise<void>
+  /** 预览手动搜索结果中的某一条；之后选择该来源即使用这一条。 */
+  selectHit(trackKey: string, token: string, origin: LyricHitOrigin, hitId: string): Promise<void>
   cancelSelection(token: string): void
   chooseSource(trackKey: string, token: string, origin: LyricOrigin | 'auto', remember: boolean): Promise<{ saved: boolean; offsetReset: boolean }>
 }

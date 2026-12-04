@@ -32,6 +32,8 @@ import { ThemeModePicker } from '../components/Settings/ThemeModePicker'
 import { WallpaperEnginePicker } from '../components/Settings/WallpaperEnginePicker'
 import { SettingsSearch } from '../components/Settings/SettingsSearch'
 import { KaraokeModelSettings } from '../components/Settings/KaraokeModelSettings'
+import { SettingsSegmented } from '../components/Settings/SettingsSegmented'
+import { Button } from '@astryxdesign/core/Button'
 import { listProviders } from '../providers/registry'
 import { useProviderStore } from '../stores/providers'
 import { useAppleMusicConnection } from '../stores/apple-music-connection'
@@ -57,7 +59,8 @@ import { ACCENT_PRESETS, accentTokensFor } from '../lib/theme-tone'
 import { isFallbackOnlyProvider, isGuestLoginProvider, type ProviderId } from '../providers/types'
 import { useQrLoginDialog } from '../components/Settings/QrLoginDialog'
 import type { AppBackgroundKind, PerformanceFlags, WallpaperSelection } from '../types/domain'
-import type { MiniPlayerAppearance, SystemFontFamily } from '../types/ipc'
+import type { MiniPlayerAppearance, NotchLyricsPosition, SystemFontFamily } from '../types/ipc'
+import { DEFAULT_NOTCH_APPEARANCE, NOTCH_PANEL } from '../lib/notch-layout'
 import { version as appVersion } from '../../package.json'
 import { EffectPreview, type PreviewEffect } from '../components/Settings/EffectPreview'
 import styles from './SettingsPage.module.css'
@@ -169,19 +172,14 @@ function WindowCloseSettings() {
       <p className={styles.groupHint}>选择点击关闭按钮时的行为。最小化到托盘会继续播放，退出应用会停止播放。</p>
       <div data-setting-row className={styles.row}>
         <span className={styles.rowLabel}>关闭时</span>
-        <div className={styles.segControl} role="group" aria-label="关闭窗口方式">
-          {(['ask', 'tray', 'quit'] as const).map((value) => (
-            <button key={value} type="button" className={`${styles.seg} ${initialized && behavior === value ? styles.segActive : ''}`}
-              disabled={!initialized || pending} aria-pressed={initialized && behavior === value} onClick={() => void configure(value)}>
-              {{ ask: '每次询问', tray: '最小化到托盘', quit: '退出应用' }[value]}
-            </button>
-          ))}
-        </div>
+        <SettingsSegmented label="关闭窗口方式" value={initialized ? behavior : null} disabled={!initialized || pending}
+          options={[{ value: 'ask', label: '每次询问' }, { value: 'tray', label: '最小化到托盘' }, { value: 'quit', label: '退出应用' }] as const}
+          onChange={(value) => void configure(value)} />
       </div>
       {!initialized && !error && <p className={styles.groupHint} role="status">正在读取关闭方式…</p>}
       {error && <div data-setting-row className={styles.row}>
         <span className={styles.rowLabel} role="alert">{error}</span>
-        <button type="button" className={`${styles.action} no-drag`} disabled={pending} onClick={() => void refresh()}>重新读取</button>
+        <Button label="重新读取" variant="secondary" size="sm" className="no-drag" isDisabled={pending} onClick={() => void refresh()} />
       </div>}
     </section>
   )
@@ -315,6 +313,12 @@ function FontPairSetting({
   )
 }
 
+const NOTCH_LYRICS_POSITIONS: { value: NotchLyricsPosition; label: string }[] = [
+  { value: 'right', label: '右侧' },
+  { value: 'left', label: '左侧' },
+  { value: 'off', label: '不显示' }
+]
+
 const MINI_PLAYER_TINTS: { value: MiniPlayerAppearance['tint']; label: string }[] = [
   { value: 'cover', label: '跟随封面' },
   { value: 'dark', label: '深色' },
@@ -375,7 +379,7 @@ function ControlMotionGroup() {
           <Switch checked={enabled} onChange={(value) => setPerformance(controlMotionFlags(value))} aria-label="控件动效" aria-describedby={partial ? 'settings-control-motion-status' : undefined} />
         </div>
       </div>
-      <div id="settings-control-motion-detail" className={styles.controlDetail} data-expanded={open} aria-hidden={!open} {...(open ? {} : { inert: '' })}>
+      <div id="settings-control-motion-detail" className={styles.controlDetail} data-expanded={open} aria-hidden={!open} {...(open ? {} : { inert: true })}>
         <div className={styles.controlDetailInner}>
           <div className={styles.effectGrid}>
             {CONTROL_EFFECTS.map(effect => <EffectSwitchRow key={effect.key} effect={effect} />)}
@@ -511,15 +515,7 @@ function BackgroundSettings() {
       </h3>
       <div data-setting-row className={styles.row}>
         <span className={styles.rowLabel}>背景类型</span>
-        <div className={styles.segControl} role="group" aria-label="背景类型">
-          {BACKGROUND_KINDS.map(({ value, label }) => <button
-            key={value}
-            type="button"
-            className={`${styles.seg} no-drag ${view === value ? styles.segActive : ''}`}
-            aria-pressed={view === value}
-            onClick={() => selectView(value)}
-          >{label}</button>)}
-        </div>
+        <SettingsSegmented label="背景类型" value={view} options={BACKGROUND_KINDS} onChange={selectView} />
       </div>
 
       {(view === 'fluid' || view === 'video' || view === 'wallpaper') && <BackgroundSwitchRow
@@ -535,15 +531,9 @@ function BackgroundSettings() {
             流体配色
             <InfoButton label="流体配色" text="跟随封面时切歌按封面主色变化；自定义配色只改变背景，界面强调色仍跟随封面。" />
           </span>
-          <div className={styles.segControl} role="group" aria-label="流体配色">
-            {(['cover', 'custom'] as const).map(source => <button
-              key={source}
-              type="button"
-              className={`${styles.seg} no-drag ${background.fluidPalette === source ? styles.segActive : ''}`}
-              aria-pressed={background.fluidPalette === source}
-              onClick={() => update({ fluidPalette: source })}
-            >{source === 'cover' ? '跟随封面' : '自定义'}</button>)}
-          </div>
+          <SettingsSegmented label="流体配色" value={background.fluidPalette}
+            options={[{ value: 'cover', label: '跟随封面' }, { value: 'custom', label: '自定义' }] as const}
+            onChange={(fluidPalette) => update({ fluidPalette })} />
         </div>
         {background.fluidPalette === 'custom' && <div data-setting-row className={styles.row}>
           <span className={styles.rowLabel}>主色 / 副色 / 点缀</span>
@@ -570,10 +560,9 @@ function BackgroundSettings() {
           <span className={`${styles.rowLabel} ${styles.backgroundFile}`} title={media?.name ?? (view === 'image' ? '支持 jpg、png、webp、gif、avif' : '支持 mp4、webm、mov')}>
             {media ? media.name : view === 'image' ? '尚未选择图片' : '尚未选择视频'}
           </span>
-          {media && <button type="button" className={`${styles.action} no-drag`} onClick={() => clearMedia(view)}>移除</button>}
-          <button type="button" className={`${styles.action} no-drag`} disabled={!canImport || importing} onClick={() => void importMedia()}>
-            {importing ? '导入中…' : media ? '更换' : view === 'image' ? '选择图片' : '选择视频'}
-          </button>
+          {media && <Button label="移除" variant="secondary" size="sm" className="no-drag" onClick={() => clearMedia(view)} />}
+          <Button label={media ? '更换' : view === 'image' ? '选择图片' : '选择视频'} variant="secondary" size="sm" className="no-drag" isLoading={importing}
+            isDisabled={!canImport || importing} onClick={() => void importMedia()} />
         </div>
         {media && <>
           <SliderRow label="模糊" min={0} max={MEDIA_BLUR_MAX} step={1} value={background.mediaBlur} defaultValue={DEFAULT_BACKGROUND.mediaBlur}
@@ -589,13 +578,9 @@ function BackgroundSettings() {
           <span className={`${styles.rowLabel} ${styles.backgroundFile}`} title={background.wallpaper?.title ?? '从 Steam 订阅的 Wallpaper Engine 壁纸中选择'}>
             {background.wallpaper ? background.wallpaper.title : '尚未选择壁纸'}
           </span>
-          {background.wallpaper && <button type="button" className={`${styles.action} no-drag`} onClick={() => setWallpaper(null)}>移除</button>}
-          <button
-            type="button"
-            className={`${styles.action} no-drag`}
-            aria-expanded={wallpaperPickerOpen}
-            onClick={() => setWallpaperPickerOpen(value => !value)}
-          >{wallpaperPickerOpen ? '收起' : background.wallpaper ? '更换壁纸' : '选择壁纸'}</button>
+          {background.wallpaper && <Button label="移除" variant="secondary" size="sm" className="no-drag" onClick={() => setWallpaper(null)} />}
+          <Button label={wallpaperPickerOpen ? '收起' : background.wallpaper ? '更换壁纸' : '选择壁纸'} variant="secondary" size="sm" className="no-drag"
+            aria-expanded={wallpaperPickerOpen} onClick={() => setWallpaperPickerOpen(value => !value)} />
         </div>
         {wallpaperPickerOpen && <WallpaperEnginePicker selected={background.wallpaper} />}
         {background.wallpaper && <>
@@ -609,30 +594,17 @@ function BackgroundSettings() {
                 帧率
                 <InfoButton label="场景壁纸帧率" text="限制场景壁纸的渲染帧率。24 帧更省电，30 帧足够顺滑，60 帧适合带视差或快速动画的壁纸；窗口隐藏或节能档时停帧，失焦是否停帧取决于「失焦时暂停」。" />
               </span>
-              <div className={styles.segControl} role="group" aria-label="场景壁纸帧率">
-                {WALLPAPER_SCENE_FPS.map(fps => <button
-                  key={fps}
-                  type="button"
-                  className={`${styles.seg} no-drag ${wallpaperScene.fps === fps ? styles.segActive : ''}`}
-                  aria-pressed={wallpaperScene.fps === fps}
-                  onClick={() => updateScene({ fps })}
-                >{fps}</button>)}
-              </div>
+              <SettingsSegmented label="场景壁纸帧率" value={wallpaperScene.fps}
+                options={WALLPAPER_SCENE_FPS.map((fps) => ({ value: fps, label: String(fps) }))}
+                onChange={(fps) => updateScene({ fps })} />
             </div>
             <div data-setting-row className={styles.row}>
               <span className={styles.rowLabel}>
                 画质
                 <InfoButton label="场景壁纸画质" text="流畅：降低内部渲染分辨率，并减少粒子与后处理；均衡：默认档，按实测帧率自动降级；精细：提高渲染分辨率并开抗锯齿，更吃显存。" />
               </span>
-              <div className={styles.segControl} role="group" aria-label="场景壁纸画质">
-                {WALLPAPER_SCENE_QUALITIES.map(item => <button
-                  key={item.value}
-                  type="button"
-                  className={`${styles.seg} no-drag ${wallpaperScene.quality === item.value ? styles.segActive : ''}`}
-                  aria-pressed={wallpaperScene.quality === item.value}
-                  onClick={() => updateScene({ quality: item.value })}
-                >{item.label}</button>)}
-              </div>
+              <SettingsSegmented label="场景壁纸画质" value={wallpaperScene.quality} options={WALLPAPER_SCENE_QUALITIES}
+                onChange={(quality) => updateScene({ quality })} />
             </div>
             <BackgroundSwitchRow
               label="场景脚本"
@@ -778,6 +750,20 @@ export function SettingsPage() {
   const settingsCacheRequest = useNavigationStore((s) => s.settingsCacheRequest)
   const settingsKaraokeRequest = useNavigationStore((s) => s.settingsKaraokeRequest)
   const settingsLyricsRequest = useNavigationStore((s) => s.settingsLyricsRequest)
+  // 从顶部进入时首帧只挂首屏的「音乐」分区，其余下一帧再挂，切到设置不在一帧里排版整页；
+  // 要恢复滚动位置或带跳转请求进入时整页一起挂，免得落点跳动。
+  const [restMounted, setRestMounted] = useState(() => {
+    // 没有帧循环（服务端渲染）时无从补挂，整页直出。
+    if (typeof requestAnimationFrame === 'undefined') return true
+    const nav = useNavigationStore.getState()
+    return savedSettingsScrollTop > 0 || !!(nav.settingsLyricsRequest || nav.settingsCacheRequest)
+      || (nav.lastAction === 'pop' && nav.future[0] === 'release-history')
+  })
+  useEffect(() => {
+    if (restMounted) return
+    const frame = requestAnimationFrame(() => setRestMounted(true))
+    return () => cancelAnimationFrame(frame)
+  }, [restMounted])
   /** 刚挂载的这一轮为 true：带着跳转请求进入时直接落位，不从顶部或旧位置滚过去。 */
   const enteringRef = useRef(true)
   const stopFollowRef = useRef<(() => void) | null>(null)
@@ -984,6 +970,8 @@ export function SettingsPage() {
   const setContentGutter = useSettingsStore((s) => s.setContentGutter)
   const contentLayout = useSettingsStore((s) => s.contentLayout)
   const setContentLayout = useSettingsStore((s) => s.setContentLayout)
+  const surfaceStyle = useSettingsStore((s) => s.surfaceStyle)
+  const setSurfaceStyle = useSettingsStore((s) => s.setSurfaceStyle)
   const fontFamily = useSettingsStore((s) => s.fontFamily)
   const setFontFamily = useSettingsStore((s) => s.setFontFamily)
   const fontFamilyCjk = useSettingsStore((s) => s.fontFamilyCjk)
@@ -1128,6 +1116,12 @@ export function SettingsPage() {
   const backgroundKind = useBackgroundStore((s) => s.kind)
   const miniPlayerAppearance = useSettingsStore((s) => s.miniPlayerAppearance)
   const setMiniPlayerAppearance = useSettingsStore((s) => s.setMiniPlayerAppearance)
+  const trayPlayerEnabled = useSettingsStore((s) => s.trayPlayerEnabled)
+  const setTrayPlayerEnabled = useSettingsStore((s) => s.setTrayPlayerEnabled)
+  const notchEnabled = useSettingsStore((s) => s.notchEnabled)
+  const setNotchEnabled = useSettingsStore((s) => s.setNotchEnabled)
+  const notchAppearance = useSettingsStore((s) => s.notchAppearance)
+  const setNotchAppearance = useSettingsStore((s) => s.setNotchAppearance)
 
   const updateInfo = useUpdateStore((s) => s.info)
   const checking = useUpdateStore((s) => s.checking)
@@ -1149,7 +1143,7 @@ export function SettingsPage() {
         : '尚未检查'
 
   return (
-    <div className={`${styles.page} ${pageScroll.viewport}`} ref={pageRef}>
+    <div className={`${styles.page} ${pageScroll.viewport}`} ref={pageRef} data-astryx-theme="neutral">
       <div className={styles.shell}>
         <header className={styles.hero}>
           <h1 className={styles.title}>设置</h1>
@@ -1178,7 +1172,7 @@ export function SettingsPage() {
                     transition={springSnappy}
                   >{label}</motion.button>
                   {items.length > 0 && <div id={`settings-subnav-${id}`} className={styles.subNav} data-expanded={expandedSection === id}
-                    aria-hidden={expandedSection !== id} {...(expandedSection !== id ? { inert: '' } : {})}>
+                    aria-hidden={expandedSection !== id} {...(expandedSection !== id ? { inert: true } : {})}>
                     <div className={styles.subNavInner} aria-label={`${label}分组`}>
                     <BranchLines items={items} active={activeSection === id ? activeDetail : ''} />
                     {items.map(item => <button key={item.id} type="button"
@@ -1192,7 +1186,7 @@ export function SettingsPage() {
               ))}
             </div>
             <div className={styles.compactSubNav} data-expanded={expandedSection === activeSection} aria-hidden={expandedSection !== activeSection}
-              {...(expandedSection !== activeSection ? { inert: '' } : {})}>
+              {...(expandedSection !== activeSection ? { inert: true } : {})}>
               <div className={styles.compactSubNavInner} aria-label="当前分类分组">
               {settingsTabs.find(section => section.id === activeSection)!.items.map(item => <button
                 key={item.id} type="button" className={styles.subTab}
@@ -1214,19 +1208,8 @@ export function SettingsPage() {
                   </h3>
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>来源标识</span>
-                    <div className={styles.segControl}>
-                      {(['always', 'dynamic', 'hidden'] as const).map((mode) => (
-                        <motion.button
-                          key={mode}
-                          className={`${styles.seg} no-drag ${sourceBadgeMode === mode ? styles.segActive : ''}`}
-                          onClick={() => setSourceBadgeMode(mode)}
-                          whileTap={tapScale}
-                          transition={springSnappy}
-                        >
-                          {{ always: '常显', dynamic: '动态', hidden: '隐藏' }[mode]}
-                        </motion.button>
-                      ))}
-                    </div>
+                    <SettingsSegmented label="来源标识" value={sourceBadgeMode} onChange={setSourceBadgeMode}
+                      options={[{ value: 'always', label: '常显' }, { value: 'dynamic', label: '动态' }, { value: 'hidden', label: '隐藏' }] as const} />
                     <span className={styles.rowValue}>
                       {sourceBadgeMode === 'dynamic' ? '悬停或聚焦时显示' : sourceBadgeMode === 'hidden' ? '隐藏内容中的来源角标' : '始终显示'}
                     </span>
@@ -1415,20 +1398,11 @@ export function SettingsPage() {
                   </div>
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>音质偏好</span>
-                    <div className={styles.segControl}>
-                      {(['standard', 'higher', 'exhigh', 'lossless', 'max'] as AudioQuality[]).map((q) => (
-                        <motion.button
-                          key={q}
-                          className={`${styles.seg} no-drag ${audioQuality === q ? styles.segActive : ''}`}
-                          onClick={() => setAudioQuality(q)}
-                          whileTap={tapScale}
-                          transition={springSnappy}
-                          title={q === 'max' ? '按每首歌实际可得的最高音质播放(母带/Hi-Res/无损…逐级回退)' : undefined}
-                        >
-                          {{ standard: '标准', higher: '高品质', exhigh: '极高', lossless: '无损', max: '最高' }[q]}
-                        </motion.button>
-                      ))}
-                    </div>
+                    <SettingsSegmented<typeof audioQuality> label="音质偏好" value={audioQuality} onChange={setAudioQuality} options={[
+                      { value: 'standard', label: '标准' }, { value: 'higher', label: '高品质' }, { value: 'exhigh', label: '极高' },
+                      { value: 'lossless', label: '无损' },
+                      { value: 'max', label: '最高', title: '按每首歌实际可得的最高音质播放(母带/Hi-Res/无损…逐级回退)' },
+                    ]} />
                   </div>
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>取消红心前确认</span>
@@ -1438,6 +1412,7 @@ export function SettingsPage() {
                 <KaraokeModelSettings />
               </div>
             </section>
+            {restMounted && <>
             <section id="settings-section-visual" className={styles.settingsSection} aria-labelledby="settings-heading-visual">
               <SectionHeading section={SETTINGS_TABS[1]} />
               <div className={`${styles.settingsGrid} ${styles.visualGrid}`}>
@@ -1455,15 +1430,8 @@ export function SettingsPage() {
                         页面布局
                         <InfoButton label="页面布局" text="内容延展会移除栏目外框，让音乐内容铺开。" />
                       </span>
-                      <div className={styles.segControl} role="group" aria-label="页面布局">
-                        {(['framed', 'full'] as const).map(layout => <button
-                          key={layout}
-                          type="button"
-                          className={`${styles.seg} no-drag ${contentLayout === layout ? styles.segActive : ''}`}
-                          aria-pressed={contentLayout === layout}
-                          onClick={() => setContentLayout(layout)}
-                        >{layout === 'framed' ? '保留边框' : '内容延展'}</button>)}
-                      </div>
+                      <SettingsSegmented label="页面布局" value={contentLayout} onChange={setContentLayout}
+                        options={[{ value: 'framed', label: '保留边框' }, { value: 'full', label: '内容延展' }] as const} />
                     </div>
                     {contentLayout === 'full' && <SliderRow
                       label="左右留白"
@@ -1472,15 +1440,12 @@ export function SettingsPage() {
                       onChange={setContentGutter}
                     />}
                     <div data-setting-row className={styles.row}>
-                      <span className={styles.rowLabel}>减少透明度</span>
-                      <div className={styles.rowControls}>
-                        <InfoButton label="减少透明度" text="使用更实的面板底色，关闭毛玻璃的背景模糊和折射，方便阅读。切换动效预设不会改变这一项。" />
-                        <Switch
-                          checked={performance.reduceTransparency}
-                          onChange={(v) => setPerformance({ reduceTransparency: v })}
-                          aria-label="减少透明度"
-                        />
-                      </div>
+                      <span className={styles.rowLabel}>
+                        界面风格
+                        <InfoButton label="界面风格" text="面板、菜单和弹窗一起切换。简单使用实底、不模糊，最省性能。" />
+                      </span>
+                      <SettingsSegmented label="界面风格" value={surfaceStyle} onChange={setSurfaceStyle}
+                        options={[{ value: 'plain', label: '简单' }, { value: 'frosted', label: '毛玻璃' }, { value: 'liquid', label: '流体玻璃' }] as const} />
                     </div>
                   </section>
 
@@ -1500,9 +1465,7 @@ export function SettingsPage() {
                         {fontsLoading ? '正在读取系统字体…' : fontsError ? '读取失败' : ''}
                       </span>
                       {fontsError && (
-                        <button type="button" className={`${styles.action} no-drag`} onClick={() => void loadSystemFonts()}>
-                          重试
-                        </button>
+                        <Button label="重试" variant="secondary" size="sm" className="no-drag" onClick={() => void loadSystemFonts()} />
                       )}
                     </div>
                     <FontPairSetting
@@ -1548,18 +1511,8 @@ export function SettingsPage() {
                     />
                     <div data-setting-row className={styles.row}>
                       <span className={styles.rowLabel}>色调</span>
-                      <div className={styles.segControl}>
-                        {MINI_PLAYER_TINTS.map((t) => (
-                          <button
-                            key={t.value}
-                            type="button"
-                            className={`${styles.seg} ${miniPlayerAppearance.tint === t.value ? styles.segActive : ''}`}
-                            onClick={() => setMiniPlayerAppearance({ tint: t.value })}
-                          >
-                            {t.label}
-                          </button>
-                        ))}
-                      </div>
+                      <SettingsSegmented label="迷你播放条色调" value={miniPlayerAppearance.tint} options={MINI_PLAYER_TINTS}
+                        onChange={(tint) => setMiniPlayerAppearance({ tint })} />
                     </div>
                     <div data-setting-row className={styles.row}>
                       <span className={styles.rowLabel}>显示底边进度条</span>
@@ -1577,35 +1530,57 @@ export function SettingsPage() {
                         aria-label="加宽后显示歌词"
                       />
                     </div>
+                    <BackgroundSwitchRow
+                      label="托盘小播放器"
+                      hint="右键点击托盘图标弹出带封面的播放控件，左键直接打开主窗口。关闭后恢复原生托盘菜单。"
+                      checked={trayPlayerEnabled}
+                      onChange={setTrayPlayerEnabled}
+                    />
+                    <BackgroundSwitchRow
+                      label="灵动岛"
+                      hint="在刘海两侧显示封面、歌词与频谱，悬停展开播放控制。没有刘海的屏幕在顶部居中显示。"
+                      checked={notchEnabled}
+                      onChange={setNotchEnabled}
+                    />
+                    {/* 灵动岛外观：开关关闭时禁用但保留位置，避免切换时布局跳动。 */}
+                    <div data-setting-row className={styles.row}>
+                      <span className={styles.rowLabel}>灵动岛歌词</span>
+                      <SettingsSegmented label="灵动岛歌词位置" value={notchAppearance.lyrics} options={NOTCH_LYRICS_POSITIONS}
+                        disabled={!notchEnabled} onChange={(lyrics) => setNotchAppearance({ lyrics })} />
+                    </div>
+                    <SliderRow
+                      label="灵动岛歌词宽度"
+                      min={NOTCH_PANEL.lyricWidthMin}
+                      max={NOTCH_PANEL.lyricWidthMax}
+                      step={4}
+                      value={notchAppearance.lyricWidth}
+                      defaultValue={DEFAULT_NOTCH_APPEARANCE.lyricWidth}
+                      format={(v) => `${Math.round(v)}px`}
+                      unit="px"
+                      disabled={!notchEnabled || notchAppearance.lyrics === 'off'}
+                      onChange={(v) => setNotchAppearance({ lyricWidth: v })}
+                    />
+                    <div data-setting-row className={styles.row}>
+                      <span className={styles.rowLabel}>灵动岛频谱</span>
+                      <Switch checked={notchAppearance.spectrum} disabled={!notchEnabled}
+                        onChange={(spectrum) => setNotchAppearance({ spectrum })} aria-label="灵动岛频谱" />
+                    </div>
                   </section>
                 </div>
                 <div className={styles.visualColumn}>
                   <section id="settings-detail-motion" className={styles.group}>
                     <h3 className={styles.groupTitle}>
                       动效
-                      <InfoButton label="动效预设" text="标准保留完整动效；简单模式静止背景、直接显示说明；极简模式关闭全部动效，包括歌词显示里的两项。预设只是一次性批量设置各项，之后每项独立调整，不会互相压制；减少透明度不受影响。" />
+                      <InfoButton label="动效预设" text="标准保留完整动效；简单模式静止背景、直接显示说明；极简模式关闭全部动效，包括歌词显示里的两项。预设只是一次性批量设置各项，之后每项独立调整，不会互相压制；界面风格不受影响。" />
                     </h3>
                     <div className={styles.effectPresetOptions}>
-                      <div className={`${styles.segControl} ${styles.effectPresetControl}`} role="group" aria-label="动效预设">
-                        {(Object.keys(PERFORMANCE_PRESET_LABELS) as PerformancePreset[]).map((id) => (
-                          <motion.button
-                            key={id}
-                            className={`${styles.seg} no-drag ${activePerformancePreset === id ? styles.segActive : ''}`}
-                            aria-pressed={activePerformancePreset === id}
-                            onClick={() => applyPerformancePreset(id)}
-                            whileTap={tapScale}
-                            transition={springSnappy}
-                          >
-                            {PERFORMANCE_PRESET_LABELS[id]}
-                          </motion.button>
-                        ))}
-                        <span
-                          className={`${styles.seg} ${styles.segCustom} ${activePerformancePreset === null ? styles.segActive : ''}`}
-                          title="单独调整开关后，组合不再对应预设，改动仍会保存"
-                        >
-                          自定义
-                        </span>
-                      </div>
+                      <SettingsSegmented<PerformancePreset | 'custom'> label="动效预设" fill className={styles.effectPresetControl}
+                        value={activePerformancePreset ?? 'custom'}
+                        onChange={(id) => { if (id !== 'custom') applyPerformancePreset(id) }}
+                        options={[
+                          ...(Object.keys(PERFORMANCE_PRESET_LABELS) as PerformancePreset[]).map((id) => ({ value: id, label: PERFORMANCE_PRESET_LABELS[id] })),
+                          { value: 'custom', label: '自定义', passive: true, title: '单独调整开关后，组合不再对应预设，改动仍会保存' },
+                        ]} />
                     </div>
                     {eco && <p className={styles.groupHint}>当前为节能档，背景流体与音频辉光暂不生效；原设置已保留。</p>}
                     <div className={styles.effectGrid}>
@@ -1619,7 +1594,7 @@ export function SettingsPage() {
                         游戏模式
                         <InfoButton label="游戏模式" text="收起主窗口、壁纸与迷你条，音乐继续播放。可通过托盘或已启用的全局快捷键控制，从托盘退出并恢复。" />
                       </h3>
-                      <button type="button" className={`${styles.action} no-drag`} onClick={() => void useGameModeStore.getState().configure({ enabled: true })}>进入游戏模式</button>
+                      <Button label="进入游戏模式" variant="secondary" size="sm" className="no-drag" onClick={() => void useGameModeStore.getState().configure({ enabled: true })} />
                     </div>
                   </section>
                 </div>
@@ -1646,9 +1621,7 @@ export function SettingsPage() {
                       {fontsLoading ? '正在读取系统字体…' : fontsError ? '读取失败' : ''}
                     </span>
                     {fontsError && (
-                      <button type="button" className={`${styles.action} no-drag`} onClick={() => void loadSystemFonts()}>
-                        重试
-                      </button>
+                      <Button label="重试" variant="secondary" size="sm" className="no-drag" onClick={() => void loadSystemFonts()} />
                     )}
                   </div>
                   <FontPairSetting
@@ -1692,7 +1665,7 @@ export function SettingsPage() {
                   <div data-setting-row className={`${styles.row} ${styles.pathRow}`}>
                     <span className={styles.rowLabel}>下载目录</span>
                     <span className={`${styles.rowValue} ${styles.pathValue}`} title={downloadDir}>{downloadDir || '在下载队列中选择'}</span>
-                    <button className={`${styles.storageAction} no-drag`} onClick={() => useTaskCenterStore.getState().show('download')}>管理下载</button>
+                    <Button label="管理下载" variant="secondary" size="sm" className="no-drag" onClick={() => useTaskCenterStore.getState().show('download')} />
                   </div>
                 </section>
                 <section id="settings-detail-player-cache" className={`${styles.group} ${styles.storageShared}`}>
@@ -1703,25 +1676,14 @@ export function SettingsPage() {
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>已用空间</span>
                     <span className={styles.rowValue}>{audioCache ? formatCacheSize(audioCache.bytes) : '—'}</span>
-                    <button className={`${styles.storageAction} no-drag`} disabled={clearingCache || !(audioCache?.temporaryFiles || audioCache?.unmanagedFiles)} onClick={() => void handleClearAudioCache()}>
-                      {clearingCache ? '处理中…' : '清理缓存'}
-                    </button>
+                    <Button label="清理缓存" variant="secondary" size="sm" className="no-drag" isLoading={clearingCache}
+                      isDisabled={clearingCache || !(audioCache?.temporaryFiles || audioCache?.unmanagedFiles)} onClick={() => void handleClearAudioCache()} />
                   </div>
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>空间上限</span>
-                    <div className={styles.segControl}>
-                      {CACHE_LIMIT_PRESETS_GB.map((gb) => (
-                        <motion.button
-                          key={gb}
-                          className={`${styles.seg} no-drag ${cacheConfig?.limitBytes === gb * 1024 ** 3 ? styles.segActive : ''}`}
-                          onClick={() => void postCacheConfig({ limitBytes: gb * 1024 ** 3 })}
-                          whileTap={tapScale}
-                          transition={springSnappy}
-                        >
-                          {gb} GB
-                        </motion.button>
-                      ))}
-                    </div>
+                    <SettingsSegmented label="缓存空间上限" value={cacheConfig ? cacheConfig.limitBytes / 1024 ** 3 : null}
+                      options={CACHE_LIMIT_PRESETS_GB.map((gb) => ({ value: gb, label: `${gb} GB` }))}
+                      onChange={(gb) => void postCacheConfig({ limitBytes: gb * 1024 ** 3 })} />
                   </div>
                   <div data-setting-row className={`${styles.row} ${styles.pathRow}`}>
                     <span className={styles.rowLabel}>缓存位置</span>
@@ -1729,14 +1691,10 @@ export function SettingsPage() {
                       {cacheConfig?.dir ?? '—'}
                     </span>
                     {!!window.desktop?.selectDirectory && (
-                      <button className={`${styles.storageAction} no-drag`} disabled={!cacheConfig} onClick={() => void handlePickCacheDir()}>
-                        更改
-                      </button>
+                      <Button label="更改" variant="secondary" size="sm" className="no-drag" isDisabled={!cacheConfig} onClick={() => void handlePickCacheDir()} />
                     )}
                     {cacheConfig && cacheConfig.dir !== cacheConfig.defaultDir && (
-                      <button className={`${styles.storageAction} ${styles.actionQuiet} no-drag`} onClick={() => void postCacheConfig({ dir: '' })}>
-                        恢复默认
-                      </button>
+                      <Button label="恢复默认" variant="ghost" size="sm" className="no-drag" onClick={() => void postCacheConfig({ dir: '' })} />
                     )}
                   </div>
                 </section>
@@ -1763,33 +1721,28 @@ export function SettingsPage() {
                   </div>
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>{updateStatusText}</span>
+                    <span className={styles.rowActions}>
+                    {updateInfo?.updateAvailable && (
+                      <Button label="更新内容" variant="ghost" size="sm" className="no-drag" onClick={() => useUpdateStore.getState().openNotes('preview')} />
+                    )}
                     {ready ? (
-                      <button className={`${styles.action} ${styles.actionPrimary} no-drag`} disabled={installing} onClick={() => void installUpdate()}>
-                        {installing ? '正在安装…' : '重启并安装'}
-                      </button>
+                      <Button label="重启并安装" variant="primary" size="sm" className="no-drag" isLoading={installing} isDisabled={installing} onClick={() => void installUpdate()} />
                     ) : downloading ? (
                       <span className={styles.rowValue}>{job?.progress ?? 0}%</span>
                     ) : updateInfo?.updateAvailable ? (
                       supportsInAppUpdate() ? (
-                        <button className={`${styles.action} ${styles.actionPrimary} no-drag`} onClick={() => void startDownload()}>
-                          下载更新
-                        </button>
+                        <Button label="下载更新" variant="primary" size="sm" className="no-drag" onClick={() => void startDownload()} />
                       ) : (
-                        <a className={`${styles.action} ${styles.actionPrimary} no-drag`} href={updateInfo.release.htmlUrl} target="_blank" rel="noopener noreferrer">
-                          前往下载
-                        </a>
+                        <Button label="前往下载" variant="primary" size="sm" className="no-drag" href={updateInfo.release.htmlUrl} target="_blank" rel="noopener noreferrer" />
                       )
                     ) : (
-                      <button className={`${styles.action} no-drag`} disabled={checking} onClick={() => void checkForUpdate()}>
-                        检查更新
-                      </button>
+                      <Button label="检查更新" variant="secondary" size="sm" className="no-drag" isLoading={checking} isDisabled={checking} onClick={() => void checkForUpdate()} />
                     )}
+                    </span>
                   </div>
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>更新日志</span>
-                    <button type="button" className={`${styles.action} ${styles.actionQuiet} no-drag`} aria-label="查看更新日志" onClick={() => useNavigationStore.getState().navigateTo('release-history')}>
-                      查看
-                    </button>
+                    <Button label="查看" variant="ghost" size="sm" className="no-drag" aria-label="查看更新日志" onClick={() => useNavigationStore.getState().navigateTo('release-history')} />
                   </div>
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>开源项目</span>
@@ -1809,6 +1762,7 @@ export function SettingsPage() {
                 </section>
               </div>
             </section>
+            </>}
           </div>
         </div>
       </div>

@@ -46,7 +46,6 @@ export function initDesktopLyricsSync(): () => void {
     const fx = useVisualStore.getState().fx
     const settings = useSettingsStore.getState()
     const game = useGameModeStore.getState()
-    const gameEnabled = game.enabled
     const enabled = fx.desktopLyrics
     const size = fx.desktopLyricsSize
     const fontFamily = fx.desktopLyricsFontFamily || settings.fontFamily
@@ -54,13 +53,14 @@ export function initDesktopLyricsSync(): () => void {
     const { desktopLyricsColor: color, desktopLyricsOpacity: opacity, desktopLyricsClickThrough: clickThrough,
       desktopLyricsShowTranslation: showTranslation, desktopLyricsBackgroundOpacity: backgroundOpacity,
       desktopLyricsShowRoma: showRoma } = fx
-    const highlight = !gameEnabled && fx.desktopLyricsHighlight
+    // 游戏模式不再降级：桌面歌词与平时外观一致。
+    const highlight = fx.desktopLyricsHighlight
     const platform = desktop.platform
-    const backgroundStyle = gameEnabled || (platform && platform !== 'darwin' && platform !== 'win32') ? 'dark' : fx.desktopLyricsBackgroundStyle
-    const autoWidth = !gameEnabled && fx.desktopLyricsAutoWidth
-    const lineMode = gameEnabled ? 'single' : fx.desktopLyricsLineMode
+    const backgroundStyle = platform && platform !== 'darwin' && platform !== 'win32' ? 'dark' : fx.desktopLyricsBackgroundStyle
+    const autoWidth = fx.desktopLyricsAutoWidth
+    const lineMode = fx.desktopLyricsLineMode
     const lineMotion = settings.performance.lyricsLineMotion
-    const wordByWord = !gameEnabled && fx.desktopLyricsWordByWord
+    const wordByWord = fx.desktopLyricsWordByWord
     if (sizeFromWindow !== null && size !== sizeFromWindow) sizeFromWindow = null
     const currentKey = currentTrack ? `${currentTrack.source}:${String(currentTrack.id)}` : null
     const matching = !!currentKey && currentKey === trackKey

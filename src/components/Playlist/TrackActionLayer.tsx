@@ -87,7 +87,7 @@ function QuickAddDialog({ track, onClose }: { track: Track; onClose(): void }) {
 
 function TrackContextMenu({ track, anchor, onClose }: { track: Track; anchor: PopoverAnchor; onClose(): void }) {
   return <Floating anchor={anchor} label={`歌曲操作：${track.name}`} onClose={onClose}>
-    <div className={styles.menu} role="menu">
+    <div className={styles.menu} role="menu" data-glide-list>
       <button type="button" role="menuitem" onClick={() => useTrackActionsStore.getState().openQuickAdd(track, anchor)}>
         <PlusIcon />加入歌单…
       </button>

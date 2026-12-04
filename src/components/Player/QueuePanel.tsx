@@ -250,6 +250,7 @@ export function QueuePanel({ align = 'end' }: { align?: 'start' | 'end' }) {
                     return (
                       <div
                         className={styles.row}
+                        data-glide-item
                         data-queue-key={trackKeyOf(t)}
                         data-queue-row={i}
                         data-current={isCurrent}

@@ -193,7 +193,7 @@ function AppleCharts({ session, available, initialKind }: { session: string; ava
       </div>
     </div>
     {!available ? <p className={`${layout.group} ${styles.status}`}>连接并启用 Apple Music 后浏览榜单</p> : <>
-      <section className={`${layout.group} ${styles.group}`} aria-label={labels[kind]}>
+      <section className={`${layout.group} ${styles.group}`} aria-label={labels[kind]} data-glide-list>
         <div className={styles.groupHeading}>
           <h2>{labels[kind]}</h2>
           {kind === 'songs' && !!page?.tracks.length

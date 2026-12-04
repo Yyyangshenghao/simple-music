@@ -14,6 +14,16 @@ afterEach(() => {
 })
 
 describe('api.url', () => {
+  it('多端口时同一地址固定落到同一端口，不同地址分散到各端口；本地地址判断认得所有端口', () => {
+    vi.stubGlobal('window', { desktop: { serverPort: 40000, serverPorts: [40000, 40001, 40002], serverToken: 'tok' } })
+    const urls = Array.from({ length: 30 }, (_, i) => api.url('/api/lyric', { id: i }))
+    expect(api.url('/api/lyric', { id: 7 })).toBe(urls[7])
+    const ports = new Set(urls.map(url => new URL(url).port))
+    expect(ports).toEqual(new Set(['40000', '40001', '40002']))
+    for (const url of urls) expect(isLocalApiUrl(url)).toBe(true)
+    expect(isLocalApiUrl('http://127.0.0.1:40003/api/x')).toBe(false)
+  })
+
   it('builds absolute url with injected port', () => {
     stubPort(40000)
     expect(api.url('/api/search', { keywords: 'hi', limit: 5 })).toBe(

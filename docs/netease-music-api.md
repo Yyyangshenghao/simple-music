@@ -30,7 +30,9 @@
 | 路由 | 用途 | 关键参数 | NCM 接口 | 返回要点 | 状态 |
 |---|---|---|---|---|---|
 | `GET /api/discover/home` | 发现页聚合(未登录返回 starter 模式空态) | — | `personalized`(推荐歌单)+ `dj_hot`(热门播客)+ `recommend_resource`(私人推荐歌单)+ `recommend_songs`(每日推荐)并发 | `{ loggedIn, user, dailySongs, playlists, podcasts }` | 已用 |
-| `GET /api/netease/banner` | 首页 Banner | — | `banner`(`type:0`) | 取前 5 条,`track` 字段随行内嵌歌曲信息 | 已用 |
+| `GET /api/netease/banner` | 歌曲精选首批 | — | `banner`(`type:0`) | 筛选歌曲目标后取至多 5 首，补齐缺失详情 | 已用 |
+| `GET /api/netease/featured-songs` | 歌曲精选换一批及首批补位 | `exclude`（当前歌曲 ID，逗号分隔） | `personal_fm_mode`（`EXPLORE`） | 最多请求 5 次，返回至多 5 首新歌及部分失败状态 | 已用 |
+| `GET /api/netease/listening-modes/tracks` | 心动模式和私人漫游起播及补货 | `mode`（`heartbeat` 或 `roam`），`exclude`（近期歌曲 ID） | 心动走红心歌单和 `playmode_intelligence_list`，漫游走 `personal_fm_mode`（`DEFAULT`） | 需登录，返回 `tracks`，红心歌单为空时给出 `noLikes` | 已用 |
 | `GET /api/netease/recommend/playlists` | 探索页 Stack 池子 | `page`(0=个性化推荐,≥1=歌单广场热门分页) | `page===0`:`personalized`;`page>=1`:`top_playlist`(`order:'hot'`,`offset:(page-1)*30`) | `{ playlists }`,支持无限翻页(page≥1 走广场分页) | 已用 |
 | `GET /api/netease/recommend/songs` | 每日推荐(dailySongs) | — | `recommend_songs` | 取 `data.dailySongs`,前 20 首 | 已用 |
 | `GET /api/netease/radar` | 私人雷达 | — | `playlist_detail`(固定歌单 id `3136952023` + 登录 cookie) | 未登录直接返回空;社区通行做法,非官方专属雷达接口 | 已用 |

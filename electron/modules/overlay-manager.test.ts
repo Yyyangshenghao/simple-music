@@ -80,7 +80,15 @@ vi.mock('./window-manager', () => ({
   resolveRendererUrl: () => 'file:///mini-player.html',
   hideMainWindow: harness.hideMainWindow,
   focusMainWindow: harness.focusMainWindow,
+  // 与真实实现一致：先拉起主窗口再投递事件。
+  sendMainWindowEvent: (channel: string, payload: unknown) => { harness.focusMainWindow(); harness.mainSend(channel, payload) },
   isInAppUrl: () => true
+}))
+
+const game = vi.hoisted(() => ({ enabled: false, setGameMode: vi.fn() }))
+vi.mock('./game-mode', () => ({
+  getGameMode: () => ({ enabled: game.enabled }),
+  setGameMode: (next: { enabled: boolean }) => { game.setGameMode(next); game.enabled = next.enabled }
 }))
 
 vi.mock('./playback-host', () => ({ sendPlaybackEvent: (...args: unknown[]) => { harness.mainSend(...args); return true } }))
@@ -142,7 +150,21 @@ describe('迷你条收藏只交由主窗口处理', () => {
     expect(harness.mainSend).toHaveBeenCalledWith('miniplayer:add-to-playlist', track)
     expect(harness.mainSend).not.toHaveBeenCalledWith('miniplayer:control', expect.objectContaining({ action: 'add-to-playlist' }))
     expect(win.close).toHaveBeenCalledOnce()
-    expect(harness.focusMainWindow).toHaveBeenCalledOnce()
+    expect(harness.focusMainWindow).toHaveBeenCalled()
+    expect(game.setGameMode).not.toHaveBeenCalled()
+  })
+
+  it('游戏模式下收藏先退出游戏模式再交给主窗口', () => {
+    const win = harness.instances[0]
+    game.enabled = true
+    try {
+      expect(addToPlaylistFromMiniPlayer(eventFor(win.webContents, win.webContents.mainFrame), track)).toEqual({ ok: true })
+      expect(game.setGameMode).toHaveBeenCalledWith({ enabled: false })
+      expect(harness.mainSend).toHaveBeenCalledWith('miniplayer:add-to-playlist', track)
+    } finally {
+      game.enabled = false
+      game.setGameMode.mockClear()
+    }
   })
 })
 

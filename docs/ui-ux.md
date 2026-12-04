@@ -11,7 +11,7 @@
 | 界面 | 用户任务与现有结构 | 实现入口 |
 |---|---|---|
 | 顶栏 | 主导航包含独立的「搜索」入口。各页面入口可在「设置 → 界面与窗口 → 顶部菜单」拖动排序、显示或隐藏，自动保存并可恢复默认。头像中的音源设置入口仍可打开设置。Windows/Linux 是无边框窗口，右侧让出 `--sm-caption-reserve`（三个自绘窗口按钮） | [TopBar](../src/components/Layout/TopBar.tsx)、[顶部菜单设置](../src/components/Settings/TopMenuSettings.tsx) |
-| 探索 | 浏览平台推荐、榜单与个人栏目；网易/QQ/酷狗可进入完整推荐歌单，网易有本周常听，汽水有听歌模式、主题歌单、本机继续听和应用歌单，听歌模式使用图文快捷入口和可搜索的场景网格，Apple 榜单可切换歌曲/专辑/歌单；保留封面堆叠与横排；现有栏目支持按音源独立开关和拖动排序（每日推荐、雷达与发现歌单仍合为“推荐与发现”，Apple 推荐与榜单精选为组合模块） | [ExplorePage](../src/pages/ExplorePage.tsx)、[完整歌单](../src/pages/ProviderPlaylistsPage.tsx)、[个人听歌栏目](../src/components/Explore/PersonalListeningSection.tsx)、[Apple 榜单](../src/pages/AppleChartPage.tsx) |
+| 探索 | 浏览平台推荐、榜单与个人栏目；网易/QQ/酷狗可进入完整推荐歌单，网易有心动模式、私人漫游、可连续换批的歌曲精选和本周常听，汽水有听歌模式、主题歌单、本机继续听和应用歌单，听歌模式使用图文快捷入口和可搜索的场景网格，Apple 榜单可切换歌曲/专辑/歌单；保留封面堆叠与横排；现有栏目支持按音源独立开关和拖动排序（每日推荐、雷达与发现歌单仍合为“推荐与发现”，Apple 推荐与榜单精选为组合模块） | [ExplorePage](../src/pages/ExplorePage.tsx)、[完整歌单](../src/pages/ProviderPlaylistsPage.tsx)、[个人听歌栏目](../src/components/Explore/PersonalListeningSection.tsx)、[Apple 榜单](../src/pages/AppleChartPage.tsx) |
 | 我的库 | 应用歌单、平台歌单、收藏、最近播放、离线、本地；应用歌单栏目内切换歌单与伴奏成品 | [LibraryPage](../src/pages/LibraryPage.tsx)、[LibraryTabs](../src/pages/LibraryTabs.tsx)、[CollectionKindSwitch](../src/pages/CollectionKindSwitch.tsx) |
 | 本地音乐 | 文件夹索引、歌曲/专辑切换、组内筛选播放与批量整理；专辑返回恢复滚动；移除文件夹明确原音乐文件保留 | `LibraryPage.tsx` 内的 `LocalMusicTab` |
 | 离线音乐 | 浏览播放器内已保存的离线音乐，筛选、排序、播放与多选管理，工具栏直达下载队列；与歌曲下载目录分开 | [OfflineMusicTab](../src/pages/OfflineMusicTab.tsx) |
@@ -21,7 +21,7 @@
 | 播放栏与播放队列 | 播放、进度、音量、伴奏、歌词和接下来播放的歌曲；哔哩哔哩在播放页、应用歌单与最近播放优先显示歌名和歌手；更多菜单承载相关播放设置 | [PlayerBar](../src/components/Player/PlayerBar.tsx)、[QueuePanel](../src/components/Player/QueuePanel.tsx)、[MoreMenu](../src/components/Player/MoreMenu.tsx) |
 | 伴奏版本面板 | 选择模型与成品版本、发起生成；等待入队回执期间保持忙态，运行与失败任务转交专门队列 | [AccompanimentPanel](../src/components/Player/AccompanimentPanel.tsx) |
 | 后台任务队列 | 头像旁按需出现入口，面板分下载与伴奏生成两区；入队不自动弹面板，两套后台调度保持独立 | [TaskBubble](../src/components/Layout/TaskBubble.tsx)、[TaskPanel](../src/components/Layout/TaskPanel.tsx)、[task-center](../src/stores/task-center.ts) |
-| 歌词与音乐舞台 | 普通歌词和动态样式，封面、字体、氛围与演出按场景组织 | [LyricsPanel](../src/components/Lyrics/LyricsPanel.tsx)、[歌词样式目录](../src/lib/lyric-style-catalog.ts) |
+| 歌词与音乐舞台 | 普通歌词使用封面虚化与氛围渐变，旋转流光用于跃字舞台。封面、字体、氛围与演出按场景组织 | [LyricsPanel](../src/components/Lyrics/LyricsPanel.tsx)、[歌词样式目录](../src/lib/lyric-style-catalog.ts) |
 | 歌词来源 | 自动匹配之外，可输入歌名和歌手手动查找，预览后应用；可选中原题和预览文字复制；下次仍使用时记住此曲的搜索信息 | [LyricsSourceDialog](../src/components/Lyrics/LyricsSourceDialog.tsx) |
 | 歌曲评论 | 网易/QQ 歌曲右键或播放栏更多菜单进入，只读热评与分页最新评论；标题与正文共用阅读列，返回保留歌曲列表上下文 | [SongCommentsPage](../src/pages/SongCommentsPage.tsx)、[TrackActionLayer](../src/components/Playlist/TrackActionLayer.tsx) |
 | 设置与关于 | 音源与播放、界面与窗口、歌词与特效、缓存与下载、快捷键、关于；当前是单列分组的连续长页，目录定位，窄窗口改横向分类；已启用音源旁的齿轮向左展开大面积设置面板，包含探索模块、只读实时探索预览与平台专属选项，停用保留配置 | [SettingsPage](../src/pages/SettingsPage.tsx)、[ReleaseHistoryPage](../src/pages/ReleaseHistoryPage.tsx) |
@@ -36,7 +36,7 @@
 | 模式 | 优先使用 | 现行范围与边界 |
 |---|---|---|
 | 库列表工具栏 | [LibraryToolbar](../src/components/ui/LibraryToolbar.tsx) | 伴奏、本地、离线；左侧主操作与数量，右侧搜索与辅助操作，窄窗口按组换行。伴奏/离线目录按钮位于设置左侧，本地音乐逐曲定位原文件。搜索默认放大镜，聚焦或有内容时展开，空内容失焦收起；支持清除、Esc 清空收起与输入法期间的 Esc 避让 |
-| 普通单选下拉 | [Select](../src/components/ui/Select.tsx) | 离线排序、伴奏版本、歌词测试曲与歌词来源管理；主题表面、选中勾选、禁用、开合动效、外部点击/Esc/父级滚动关闭；浮层使用 top layer 避让窗口及原生 dialog 裁剪。字体选择保留专用组件 |
+| 下拉选择 | [Select](../src/components/ui/Select.tsx) | 本地与离线排序、伴奏版本、Apple Music 地区、歌词测试曲与来源管理、系统字体；采用 Glide Select 的角落展开与滑动高亮。浮层使用 top layer，支持窗口边界避让、长列表和原生 dialog；字体保留搜索与字形预览 |
 | 普通操作与图标 | [ActionButton](../src/components/ui/ActionButton.tsx)、[ActionIcon](../src/components/ui/ActionIcon.tsx) | 当前库与任务等已接入区域；普通按钮 32px、紧凑 28px，保留主操作、危险、忙态和禁用语义。全应用尚未逐项迁移 |
 | 悬停提示 | [HoverTips](../src/components/ui/HoverTips.tsx) | 单一提示层、窗口避让、长内容换行、快速重入及状态变化更新。新控件显式用 `data-tip`，避免同时触发原生 `title` |
 | 平台详情内搜索 | [TrackSearch](../src/components/ui/TrackSearch.tsx) | 保留原有可展开行为；同为搜索并不意味着必须换成库工具栏 |
@@ -50,7 +50,7 @@
 
 ## 动效与主题的现状
 
-- 基础与玻璃表面使用 [tokens.css](../src/styles/tokens.css)，字体沿用用户设置。深浅主题、封面氛围与减少透明度都有现有路径，普通页面不另建配色体系。
+- 基础与玻璃表面使用 [tokens.css](../src/styles/tokens.css)，字体沿用用户设置。深浅主题、封面氛围与界面风格（简单/毛玻璃/流体玻璃）都有现有路径；界面风格只切换面板、菜单与弹窗，按钮保持各组件自己的样式，普通页面不另建配色体系。
 - 强调色经 [theme-tone.ts](../src/lib/theme-tone.ts) 和 [useAccentTheme](../src/hooks/useAccentTheme.ts) 生成静止、悬停、按下色；近期修复了主按钮反馈降低文字对比的问题。色彩函数的测试不等于所有玻璃背景、文字和图标已经通过对比验收。
 - [useMotion](../src/hooks/useMotion.ts) 读取独立开关：页面转场、平滑滚动、歌词换句，以及按压、悬停抬升、切换、指示器、滑杆、拖动、图标、弹层生长、队列动效。预设做批量设置，各开关不互相压制。
 - [useSystemReducedMotion](../src/hooks/useSystemReducedMotion.ts) 当前用于任务入口、任务面板和共用提示；共用按钮、播放队列等局部 CSS 也有系统偏好分支。其他区域需逐处查实现，不能宣称全应用已统一响应系统减少动态。

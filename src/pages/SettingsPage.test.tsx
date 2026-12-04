@@ -172,7 +172,7 @@ describe('关于应用的更新日志', () => {
     expect(about).toContain('尚未检查')
     expect(about).toContain('检查更新')
     expect(about).toContain('更新日志')
-    expect(about).toMatch(/<button[^>]*aria-label="查看更新日志"[^>]*>查看<\/button>/)
+    expect(about).toMatch(/<button[^>]*aria-label="查看更新日志"[^>]*>(?:<[^>]*>)*查看</)
     expect(about).not.toContain('<details')
     expect(about).not.toContain('v2.0.0')
   })
@@ -187,7 +187,7 @@ describe('关于应用的更新日志', () => {
     const about = html.slice(html.indexOf('<section id="settings-section-about"'))
     expect(about).toContain(checking ? '检查中…' : '发现新版本 v2.3.1')
     expect(about).toContain('下载更新')
-    expect(about).toMatch(/<button[^>]*aria-label="查看更新日志"[^>]*>查看<\/button>/)
+    expect(about).toMatch(/<button[^>]*aria-label="查看更新日志"[^>]*>(?:<[^>]*>)*查看</)
     expect(about).not.toContain('<details')
   })
 
@@ -205,7 +205,7 @@ describe('关于应用的更新日志', () => {
     const about = html.slice(html.indexOf('<section id="settings-section-about"'))
     expect(about).toContain('发现新版本 v2.7.0')
     expect(about).not.toContain('下载更新')
-    expect(about).toMatch(/<a[^>]*href="https:\/\/github\.com\/Yyyangshenghao\/simple-music\/releases\/tag\/v2\.7\.0"[^>]*>前往下载<\/a>/)
+    expect(about).toMatch(/<a[^>]*href="https:\/\/github\.com\/Yyyangshenghao\/simple-music\/releases\/tag\/v2\.7\.0"[^>]*>(?:<[^>]*>)*前往下载</)
   })
 })
 
@@ -242,7 +242,7 @@ describe('Windows/Linux 关闭方式设置', () => {
       useWindowCloseStore.setState({ behavior: 'tray', initialized: true })
       const html = visualMarkup()
       expect(html).toContain('关闭窗口方式')
-      expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>最小化到托盘<\/button>/)
+      expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*最小化到托盘</)
       expect(html).toContain('每次询问')
       expect(html).toContain('退出应用')
     }
@@ -251,9 +251,9 @@ describe('Windows/Linux 关闭方式设置', () => {
   it('读取未完成和保存期间禁用选项，读取失败提供重试', () => {
     window.desktop.platform = 'win32'
     expect(visualMarkup()).toContain('正在读取关闭方式…')
-    expect(visualMarkup()).toMatch(/<button[^>]*disabled=""[^>]*>每次询问<\/button>/)
+    expect(visualMarkup()).toMatch(/<button[^>]*aria-disabled="true"[^>]*>(?:<[^>]*>)*每次询问</)
     useWindowCloseStore.setState({ initialized: true, pending: true })
-    expect(visualMarkup()).toMatch(/<button[^>]*disabled=""[^>]*>每次询问<\/button>/)
+    expect(visualMarkup()).toMatch(/<button[^>]*aria-disabled="true"[^>]*>(?:<[^>]*>)*每次询问</)
     useWindowCloseStore.setState({ pending: false, error: '无法读取关闭方式，请重试。' })
     expect(visualMarkup()).toContain('重新读取')
   })
@@ -308,7 +308,7 @@ describe('动效设置的实际生效状态', () => {
     expect(effectSwitch(html, '控件动效')).not.toContain('aria-describedby=')
     expect(html).not.toContain('已开启')
   })
-  it('动效合为一张卡片，背景流动开关归应用背景，减少透明度归主题', () => {
+  it('动效合为一张卡片，背景流动开关归应用背景，界面风格归主题', () => {
     const html = visualMarkup()
     for (const title of ['可读性', '背景氛围', '交互反馈', '播放视觉', '单项动效']) {
       expect(html).not.toMatch(new RegExp(`<h3[^>]*>${title}`))
@@ -329,7 +329,8 @@ describe('动效设置的实际生效状态', () => {
     }
     for (const effect of ['bgFluidMotion', 'bgPointerMotion']) expect(background).toContain(`data-effect="${effect}"`)
     const appearance = html.slice(html.indexOf('id="settings-detail-appearance"'), html.indexOf('id="settings-detail-background"'))
-    expect(effectSwitch(appearance, '减少透明度')).toBeDefined()
+    expect(appearance).toContain('aria-label="界面风格"')
+    expect(appearance).not.toContain('减少透明度')
     expect(html).not.toContain('点击火花')
     expect(html).toContain('保留按钮与卡片的基本悬停、按压反馈。')
     expect(html.indexOf('游戏模式')).toBeGreaterThan(html.indexOf('音频辉光'))
@@ -346,20 +347,13 @@ describe('动效设置的实际生效状态', () => {
     expect(useSettingsStore.getState().performance.bgPointerMotion).toBe(true)
   })
 
-  it('独立透明度和 3D 歌词偏好不改变装饰预设匹配', () => {
+  it('界面风格不改变装饰预设匹配，也不暂停流体背景', () => {
     useSettingsStore.getState().applyPerformancePreset('standard')
-    useSettingsStore.setState((state) => ({ performance: { ...state.performance, reduceTransparency: true } }))
-    expect(visualMarkup()).toMatch(/<button[^>]*aria-pressed="true"[^>]*>标准<\/button>/)
-    useSettingsStore.setState((state) => ({ performance: { ...state.performance, reduceTransparency: false } }))
-    expect(visualMarkup()).toMatch(/<button[^>]*aria-pressed="true"[^>]*>标准<\/button>/)
-  })
-
-  it('减少透明度时流体背景仍可用', () => {
-    useSettingsStore.setState((state) => ({ performance: { ...state.performance, bgFluidMotion: true, reduceTransparency: true } }))
+    useSettingsStore.setState((state) => ({ surfaceStyle: 'plain', performance: { ...state.performance, bgFluidMotion: true } }))
     const html = visualMarkup()
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*标准</)
     expect(effectSwitch(html, '流体背景')).not.toContain('disabled=')
-    expect(effectSwitch(html, '背景鼠标跟随')).not.toContain('disabled=')
-    expect(html).not.toContain('已随减少透明度暂停')
+    useSettingsStore.setState({ surfaceStyle: 'frosted' })
   })
 
   it('节能档禁用背景流体和音频辉光，但不影响卡片开关', () => {
@@ -375,11 +369,11 @@ describe('动效设置的实际生效状态', () => {
 
   it('预设展示选择状态、各档范围与独立的 3D 歌词说明', () => {
     const html = visualMarkup()
-    expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>标准<\/button>/)
-    expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>简单模式<\/button>/)
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*标准</)
+    expect(html).toMatch(/<button[^>]*aria-checked="false"[^>]*>(?:<[^>]*>)*简单模式</)
     expect(html).toContain('极简模式关闭全部动效，包括歌词显示里的两项')
     expect(html).toContain('不会互相压制')
-    expect(html).toContain('减少透明度不受影响')
+    expect(html).toContain('界面风格不受影响')
   })
 })
 
@@ -403,8 +397,8 @@ describe('场景壁纸渲染设置', () => {
     expect(musicSwitch).not.toContain('disabled=')
     expect(musicSwitch).toContain('aria-checked="true"')
     expect(html).not.toContain('关闭场景脚本后不生效')
-    expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>60<\/button>/)
-    expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>精细<\/button>/)
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*60</)
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*精细</)
 
     useBackgroundStore.setState({
       kind: 'wallpaper',
@@ -488,10 +482,10 @@ describe('设置分类导航', () => {
     // 地址行常驻：非自定义模式只禁用不消失，切换模式不改变布局高度
     expect(html).toMatch(/<input[^>]*aria-label="代理地址"[^>]*disabled/)
     expect(html).toMatch(/<input[^>]*aria-label="Apple Music 代理地址"[^>]*disabled/)
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>自动检测/)
+    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>(?:<[^>]*>)*自动检测/)
     // 跟随系统也能检测：按钮可用；未改动时保存禁用
-    expect(html).toMatch(/<button(?![^>]*disabled)[^>]*>检测连接/)
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>保存/)
+    expect(html).toMatch(/<button(?![^>]*disabled)[^>]*>(?:<[^>]*>)*检测连接/)
+    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>(?:<[^>]*>)*保存/)
     expect(html).toContain('aria-label="连接检测结果"')
     for (const label of ['线路', '网易云音乐', 'QQ 音乐', 'Apple Music']) expect(html).toContain(label)
     // TUN 下应用绕不开代理：标题栏提供代理软件规则引导

@@ -39,24 +39,19 @@ describe('宿主持有迷你条同步，只推送实际展示的数据', () => {
     vi.unstubAllGlobals()
   })
 
-  it('游戏模式停止推送与进度计时，保留偏好，退出后重放最新状态', () => {
+  it('游戏模式下照常推送与进度计时，不自行开关窗口', () => {
     useGameModeStore.setState({ enabled: true })
-    stopSync = initMiniPlayerSync()
-    expect(update).not.toHaveBeenCalled()
-    expect(enable).not.toHaveBeenCalled()
-    expect(vi.getTimerCount()).toBe(0)
-    expect(useSettingsStore.getState().miniPlayerEnabled).toBe(true)
     usePlayerStore.setState({ currentTrack: track, position: 18 })
-    useGameModeStore.setState({ enabled: false })
+    stopSync = initMiniPlayerSync()
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ trackTitle: '第一首' }))
     expect(update).toHaveBeenLastCalledWith({ position: 18 })
     expect(vi.getTimerCount()).toBe(1)
     update.mockClear()
+    useGameModeStore.setState({ enabled: false })
     useGameModeStore.setState({ enabled: true })
-    vi.advanceTimersByTime(5000)
-    expect(update).not.toHaveBeenCalled()
-    expect(vi.getTimerCount()).toBe(0)
+    expect(vi.getTimerCount()).toBe(1)
     expect(enable).not.toHaveBeenCalled()
+    expect(useSettingsStore.getState().miniPlayerEnabled).toBe(true)
   })
 
   it('紧凑条和隐藏歌词不因换行或逐字进度推送', () => {

@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { api } from '../lib/api'
 import { useToastStore } from './toast'
 import type { LastUpdateInstall } from '../types/ipc'
+import { version as appVersion } from '../../package.json'
+import { compareVersions, getReleaseHistory } from '../lib/release-history'
 
 export interface UpdateAsset {
   name: string
@@ -19,6 +21,8 @@ export interface UpdateRelease {
   asset?: UpdateAsset | null
   summary: string
   notes: string[]
+  /** 发行说明原文（Markdown），备用线路下可能为空 */
+  body?: string
 }
 
 export interface UpdateInfo {
@@ -53,6 +57,8 @@ export interface DownloadJob {
 }
 
 const DISMISS_KEY = 'simplemusic-update-dismissed-version'
+/** 上次启动时的版本号：版本变大说明刚完成更新，启动后展示这段时间的改动。 */
+export const LAST_RUN_VERSION_KEY = 'simplemusic-last-run-version'
 const POLL_INTERVAL_MS = 800
 // 开着的应用也要能收到新版本：定时检查间隔、回到前台时的最短补查间隔，以及判断时机的心跳。
 // 心跳比较时间差而不是直接 setInterval(6h)，睡眠唤醒后也能按实际经过的时间补查。
@@ -68,6 +74,11 @@ interface UpdateStore {
   job: DownloadJob | null
   downloading: boolean
   installing: boolean
+  /** 更新内容弹窗：preview 是新版本的改动，installed 是刚更新完、从 installedFrom 之后的改动。 */
+  notesDialog: 'preview' | 'installed' | null
+  installedFrom: string
+  openNotes(mode: 'preview' | 'installed', from?: string): void
+  closeNotes(): void
   checkForUpdate(): Promise<void>
   startDownload(): Promise<void>
   installUpdate(): Promise<void>
@@ -91,6 +102,16 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
   job: null,
   downloading: false,
   installing: false,
+  notesDialog: null,
+  installedFrom: '',
+
+  openNotes(mode, from) {
+    set({ notesDialog: mode, ...(from !== undefined ? { installedFrom: from } : {}) })
+  },
+
+  closeNotes() {
+    set({ notesDialog: null })
+  },
 
   async checkForUpdate() {
     if (get().checking) return
@@ -187,6 +208,22 @@ export function lastUpdateInstallMessage(record: LastUpdateInstall | null | unde
   return '自动更新未完成，已打开安装包，请把 Simple Music 拖入"应用程序"完成更新'
 }
 
+/**
+ * 记下本次启动的版本，返回刚更新前的版本号；首次运行、版本未变或回退时返回空串。
+ * 旧版本没有记录时用 macOS 原地替换留下的 from 兜底。
+ */
+export function takeUpdatedFromVersion(currentVersion: string, fallbackFrom = ''): string {
+  let previous = ''
+  try {
+    previous = localStorage.getItem(LAST_RUN_VERSION_KEY) || ''
+    localStorage.setItem(LAST_RUN_VERSION_KEY, currentVersion)
+  } catch {
+    return ''
+  }
+  const from = previous || fallbackFrom
+  return from && compareVersions(currentVersion, from) > 0 ? from : ''
+}
+
 /** 启动时检查一次，之后定时检查，并在窗口回到前台时补查；返回停止函数。 */
 export function startUpdateAutoCheck(): () => void {
   const checkIfDue = (gap: number) => {
@@ -196,13 +233,17 @@ export function startUpdateAutoCheck(): () => void {
     if (document.visibilityState === 'visible') checkIfDue(FOCUS_CHECK_MIN_GAP_MS)
   }
   void useUpdateStore.getState().checkForUpdate()
-  void window.desktop
-    ?.takeLastUpdateInstall?.()
+  const takeInstall = window.desktop?.takeLastUpdateInstall?.() ?? Promise.resolve(null)
+  void takeInstall
+    .catch(() => null)
     .then((record) => {
-      const message = lastUpdateInstallMessage(record)
+      // 更新成功由「已更新」弹窗交代改动，不再另弹提示；失败仍提示用户手动完成。
+      let from = takeUpdatedFromVersion(appVersion, record?.ok ? record.from : '')
+      if (from && getReleaseHistory(appVersion, from).length === 0) from = ''
+      if (from) useUpdateStore.getState().openNotes('installed', from)
+      const message = from && record?.ok ? null : lastUpdateInstallMessage(record)
       if (message) useToastStore.getState().show(message)
     })
-    .catch(() => undefined)
   const tick = setInterval(() => checkIfDue(AUTO_CHECK_INTERVAL_MS), AUTO_CHECK_TICK_MS)
   window.addEventListener('focus', onForeground)
   document.addEventListener('visibilitychange', onForeground)

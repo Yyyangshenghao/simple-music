@@ -26,14 +26,23 @@ beforeEach(() => {
 afterEach(() => useProviderStore.setState(initial))
 
 describe('哔哩哔哩视频直达', () => {
-  it('游客可查看视频，多集视频说明首 P，沿用歌曲加入入口', () => {
+  it('游客可查看视频，多集视频按分 P 播放全部或查看列表，沿用歌曲加入入口', () => {
     h.result = { track, bvid, runtime: useProviderStore.getState().byId.bilibili, session: providerAccountSession('bilibili') }
     const html = renderToStaticMarkup(<BilibiliVideoPage input={bvid} />)
-    expect(html).toContain('播放音频')
-    expect(html).toContain('仅播放第 1P')
+    expect(html).toContain('播放全部')
+    expect(html).toContain('查看分 P')
+    expect(html).toContain('共 3 个分 P')
+    expect(html).not.toContain('播放音频')
     expect(html).toContain('UP 主')
     expect(html).toContain('aria-label="加入歌单"')
     expect(html).not.toContain('请先启用')
+  })
+
+  it('单 P 视频直接播放音频', () => {
+    h.result = { track: { ...track, videoPartCount: undefined }, bvid, runtime: useProviderStore.getState().byId.bilibili, session: providerAccountSession('bilibili') }
+    const html = renderToStaticMarkup(<BilibiliVideoPage input={bvid} />)
+    expect(html).toContain('播放音频')
+    expect(html).not.toContain('查看分 P')
   })
 
   it('启停变化首帧不保留旧视频，未启用时引导设置而非登录', () => {

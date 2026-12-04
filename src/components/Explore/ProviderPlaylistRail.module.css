@@ -7,7 +7,7 @@
   margin-bottom: 12px;
 }
 
-.header h3 { margin: 0; color: var(--sm-text-primary); font-size: 16px; }
+.header h3 { margin: 0; color: var(--sm-text-primary); font-size: 18px; font-weight: 700; }
 .header span { color: var(--sm-text-secondary); font-size: 10px; }
 
 .row {

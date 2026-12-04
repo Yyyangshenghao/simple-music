@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { Button } from '@astryxdesign/core/Button'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
@@ -52,7 +53,7 @@ function text(node: unknown): string {
   return text((node as ReactElement<any>).props?.children)
 }
 function button(node: unknown, label: string) {
-  return elements(node, element => element.type === 'button' && text(element) === label)[0]
+  return elements(node, element => (element.type === 'button' && text(element) === label) || (element.type === Button && element.props.label === label))[0]
 }
 
 beforeEach(() => {

@@ -7,11 +7,14 @@ import {
   KARAOKE_STEM_LIMIT_BYTES,
   clearKaraokeStems,
   ensureKaraokeModel,
+  ensureKaraokeRuntime,
   findKaraokeStem,
   karaokeModelFile,
   karaokeModelInfo,
   karaokeModelStatus,
   karaokeModelViews,
+  karaokeRuntimeFile,
+  karaokeRuntimeStatus,
   uninstallKaraokeModel,
   writeKaraokeStem,
   type KaraokeModelInfo,
@@ -73,6 +76,19 @@ export const karaokeRoutes: RouteHandler = async (req, res, url, ctx) => {
     }
     await clearKaraokeStems(ctx.userDataDir, model?.id)
     sendJson(res, { ok: true })
+    return true
+  }
+
+  // 浏览器分离引擎的运行库，原生 GPU 不可用时按需下载
+  if (pn === '/api/karaoke/runtime' && (req.method === 'GET' || req.method === 'POST')) {
+    sendJson(res, req.method === 'POST' ? await ensureKaraokeRuntime(ctx.userDataDir) : await karaokeRuntimeStatus(ctx.userDataDir))
+    return true
+  }
+
+  if (pn === '/api/karaoke/runtime/file' && req.method === 'GET') {
+    const file = await karaokeRuntimeFile(ctx.userDataDir)
+    if (!file) sendJson(res, { error: 'RUNTIME_NOT_READY' }, 404)
+    else serveFileWithRange(res, file.path, file.size, String(req.headers.range || ''), 'application/wasm')
     return true
   }
 

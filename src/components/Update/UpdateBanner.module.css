@@ -91,3 +91,17 @@
 }
 
 .dismissBtn:hover { color: var(--sm-text-primary); background: var(--sm-bg-overlay); }
+
+/* 次要入口：不与主操作抢层级，只用文字色。 */
+.notesBtn {
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--sm-radius-pill);
+  background: none;
+  color: var(--sm-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.notesBtn:hover { color: var(--sm-text-primary); background: var(--sm-bg-overlay); }

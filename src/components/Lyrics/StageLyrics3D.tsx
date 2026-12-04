@@ -11,13 +11,14 @@ import { StageGlassBackdrop } from './stage-glass-backdrop'
 import { frameBlend } from '../../lib/frame-blend'
 import { bandEnergiesFrom } from '../../lib/audio-energy'
 import { lyricPlaybackPosition } from '../../lib/lyric-playback-position'
-import { getDotSpriteTexture } from '../../lib/dot-texture'
+import { getDotSpriteTexture, releaseDotSpriteTexture } from '../../lib/dot-texture'
 import { lightLyricPalette, silverBlueLyricPalette, type LyricPalette } from '../../lib/lyric-palette'
 import {
   makeLyricMask,
   makeReadabilityTexture,
   makeGlowTexture,
   getSunBloomTexture,
+  releaseSunBloomTexture,
   invalidateLyricFontCache
 } from './stage-lyric-textures'
 import type { Lyrics3dDisplayMode, Lyrics3dStyle, WordLyricLine } from '../../types/domain'
@@ -69,6 +70,7 @@ function makeTextMaterial(mask: ReturnType<typeof makeLyricMask>, pal: LyricPale
   return new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: mask.texture },
+      uMaskScale: { value: mask.textureWidthRatio },
       uWordMap: { value: wordMap },
       uWordCount: { value: wordCount },
       uElapsed: { value: -1 },
@@ -101,6 +103,7 @@ function makeTextMaterial(mask: ReturnType<typeof makeLyricMask>, pal: LyricPale
     vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: /* glsl */ `
       uniform sampler2D uMap, uWordMap;
+      uniform float uMaskScale;
       uniform float uWordCount, uElapsed;
       uniform float uProgress, uTextMin, uTextMax, uOpacity, uPlaybackLight, uFeather, uSolar;
       uniform float uTime, uSweep, uSheen, uPrism, uGlitch;
@@ -109,18 +112,21 @@ function makeTextMaterial(mask: ReturnType<typeof makeLyricMask>, pal: LyricPale
       uniform sampler2D uBackdrop;
       uniform vec3 uBaseColor, uHiColor, uGlowColor, uSolarColor;
       varying vec2 vUv;
+      float sampleMask(vec2 uv) {
+        return texture2D(uMap, vec2((uv.x - 0.5) / uMaskScale + 0.5, uv.y)).a;
+      }
       void main(){
         vec2 uv = gl_FrontFacing ? vUv : vec2(1.0 - vUv.x, vUv.y);
         float slice = floor(uv.y * 36.0);
         float jitter = sin(slice * 17.1 + floor(uTime * 12.0) * 2.7) * uGlitch;
         uv.x += jitter;
-        float centerMask = texture2D(uMap, uv).a;
+        float centerMask = sampleMask(uv);
         float split = uPrism + uGlitch * 0.65;
         float leftMask = centerMask;
         float rightMask = centerMask;
         if (split > 0.00001) {
-          leftMask = texture2D(uMap, uv + vec2(split, 0.0)).a;
-          rightMask = texture2D(uMap, uv - vec2(split, 0.0)).a;
+          leftMask = sampleMask(uv + vec2(split, 0.0));
+          rightMask = sampleMask(uv - vec2(split, 0.0));
         }
         float mask = max(centerMask, max(leftMask, rightMask) * 0.65);
         if (mask < 0.01) discard;
@@ -159,10 +165,10 @@ function makeTextMaterial(mask: ReturnType<typeof makeLyricMask>, pal: LyricPale
         }
         if (uGlass > 0.5) {
           // 极细曲面边缘 + 真实场景折射，字面保持通透，不使用金属明暗分层。
-          float up = texture2D(uMap, uv + vec2(0.0,uBevel.y)).a;
-          float down = texture2D(uMap, uv - vec2(0.0,uBevel.y)).a;
-          float left = texture2D(uMap, uv - vec2(uBevel.x,0.0)).a;
-          float right = texture2D(uMap, uv + vec2(uBevel.x,0.0)).a;
+          float up = sampleMask(uv + vec2(0.0,uBevel.y));
+          float down = sampleMask(uv - vec2(0.0,uBevel.y));
+          float left = sampleMask(uv - vec2(uBevel.x,0.0));
+          float right = sampleMask(uv + vec2(uBevel.x,0.0));
           vec2 normal = vec2(left-right, down-up);
           float rim = clamp(length(normal),0.0,1.0);
           float height = clamp((uv.y-0.5)/max(0.01,uTextHeight)+0.5,0.0,1.0);
@@ -405,7 +411,7 @@ function buildLyricMesh(
     disposables.push(transMat)
     const transWorldW = WORLD_W * 0.72
     const transWorldH = transWorldW * MASK_ASPECT
-    const transGeo = new THREE.PlaneGeometry(transWorldW, transWorldH, 1, 1)
+    const transGeo = new THREE.PlaneGeometry(transWorldW * transMask.textureWidthRatio, transWorldH, 1, 1)
     disposables.push(transGeo)
     const transMesh = new THREE.Mesh(transGeo, transMat)
     transMesh.renderOrder = 43
@@ -548,7 +554,7 @@ function buildContextLyricMesh(
     color: lyricColor(pal.primary, '#d6f8ff', 0.38)
   })
   const width = WORLD_W * 0.86
-  const geometry = new THREE.PlaneGeometry(width, width * MASK_ASPECT, 1, 1)
+  const geometry = new THREE.PlaneGeometry(width * mask.textureWidthRatio, width * MASK_ASPECT, 1, 1)
   const mesh = new THREE.Mesh(geometry, material)
   mesh.renderOrder = 39
   const glowMaterial = new THREE.MeshBasicMaterial({
@@ -585,7 +591,7 @@ function buildContextLyricMesh(
       color: lyricColor(pal.highlight || pal.primary, '#d6f8ff', 0.44)
     })
     const transWidth = width * 0.7
-    const transGeometry = new THREE.PlaneGeometry(transWidth, transWidth * MASK_ASPECT, 1, 1)
+    const transGeometry = new THREE.PlaneGeometry(transWidth * transMask.textureWidthRatio, transWidth * MASK_ASPECT, 1, 1)
     const transMesh = new THREE.Mesh(transGeometry, transMaterial)
     transMesh.renderOrder = 39
     transMesh.position.set(0, -0.34, 0.004)
@@ -966,6 +972,8 @@ export function StageLyrics3D({ lightBackground = false, style: shownStyle }: { 
       contextRef.current.clear()
       for (const m of outgoingRef.current) disposeMesh(m)
       outgoingRef.current = []
+      releaseSunBloomTexture()
+      releaseDotSpriteTexture()
     },
     []
   )

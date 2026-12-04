@@ -5,9 +5,10 @@ import { useVisualStore } from '../../stores/visual'
 import { useSettingsStore } from '../../stores/settings'
 import { usePlayerStore } from '../../stores/player'
 import { solidBackgroundCss, useBackgroundStore } from '../../stores/background'
+import { useCurrentTrackCover } from '../../hooks/useTrackCover'
 import { useLightTheme } from '../../hooks/useLightTheme'
 import { useBackgroundInactive } from '../../hooks/useBackgroundInactive'
-import { gentleSpringValues } from '../../lib/motion-presets'
+import { gentleSpringValues, LYRICS_PANEL_FADE_MS } from '../../lib/motion-presets'
 import { api } from '../../lib/api'
 import {
   ensureWallpaperEngineWebToken,
@@ -31,6 +32,10 @@ interface AmbientBackgroundProps {
    * 重建 WebGL，返回列表时会闪一下底色并卡顿；保留住就能接着画。
    */
   covered?: boolean
+  /** 暂停流体、视频和场景壁纸，保留画布或视频节点供歌词转场使用。 */
+  paused?: boolean
+  ordinaryLyricsOpen?: boolean
+  pauseWhileScrolling?: boolean
 }
 
 export function backgroundFileUrl(id: string): string {
@@ -114,7 +119,7 @@ function VideoBackground({ src, blur, tone, paused, pauseOnBlur, onLuma }: { src
 }
 
 /** 全局背景层：流体（封面/自定义配色）、自定义图片、视频与静态底色。播放缓动的高频 state 隔离在本组件内。 */
-export function AmbientBackground({ hidden, covered = false }: AmbientBackgroundProps) {
+export function AmbientBackground({ hidden, covered = false, paused = false, ordinaryLyricsOpen = false, pauseWhileScrolling = false }: AmbientBackgroundProps) {
   const coverPalette = useAmbientStore((s) => s.palette)
   const background = useBackgroundStore()
   const light = useLightTheme()
@@ -124,6 +129,19 @@ export function AmbientBackground({ hidden, covered = false }: AmbientBackground
   const bgPointerMotion = useSettingsStore((s) => s.performance.bgPointerMotion)
   const playing = usePlayerStore((s) => s.status === 'playing')
   const fluidEnabled = !hidden && background.kind === 'fluid' && bgFluidMotion && performanceMode !== 'eco'
+  const backgroundPaused = covered || paused
+  const hasTrackCover = !!useCurrentTrackCover()
+  const opaqueLyricsOpen = fluidEnabled && ordinaryLyricsOpen && hasTrackCover
+  const [lyricsFadeDone, setLyricsFadeDone] = useState(false)
+  useEffect(() => {
+    if (!opaqueLyricsOpen) {
+      setLyricsFadeDone(false)
+      return
+    }
+    // 淡入期间仍看得到背景。多留两帧左右让合成器完成淡入，收起时立即恢复。
+    const timer = setTimeout(() => setLyricsFadeDone(true), LYRICS_PANEL_FADE_MS + 40)
+    return () => clearTimeout(timer)
+  }, [opaqueLyricsOpen])
 
   // 播放/暂停背景强度缓动：单弹簧 0↔1，避免流体参数跳变
   const playSpring = useSpring(playing ? 1 : 0, gentleSpringValues)
@@ -167,7 +185,7 @@ export function AmbientBackground({ hidden, covered = false }: AmbientBackground
         {media.kind === 'image'
           ? <img className={styles.media} style={mediaStyle(background.mediaBlur, tone.filter)} src={backgroundFileUrl(media.id)} crossOrigin="anonymous" alt="" aria-hidden="true" draggable={false}
             onLoad={(event) => { const next = sampleLuma(event.currentTarget); if (next) reportLuma(next) }} />
-          : <VideoBackground src={backgroundFileUrl(media.id)} blur={background.mediaBlur} tone={tone.filter} paused={performanceMode === 'eco' || covered} pauseOnBlur={background.pauseOnBlur} onLuma={reportLuma} />}
+          : <VideoBackground src={backgroundFileUrl(media.id)} blur={background.mediaBlur} tone={tone.filter} paused={performanceMode === 'eco' || backgroundPaused} pauseOnBlur={background.pauseOnBlur} onLuma={reportLuma} />}
         <div className={styles.mediaDim} style={{ opacity: tone.scrim }} aria-hidden="true" />
       </div>
     )
@@ -181,7 +199,7 @@ export function AmbientBackground({ hidden, covered = false }: AmbientBackground
       <div className={styles.background} data-background="wallpaper" data-covered={covered || undefined}>
         <LiftFilter id={liftFilterId} gamma={gamma} />
         {wallpaper.type === 'video'
-          ? <VideoBackground src={wallpaperEngineVideoUrl(wallpaper.id)} blur={background.mediaBlur} tone={tone.filter} paused={performanceMode === 'eco' || covered} pauseOnBlur={background.pauseOnBlur} onLuma={reportLuma} />
+          ? <VideoBackground src={wallpaperEngineVideoUrl(wallpaper.id)} blur={background.mediaBlur} tone={tone.filter} paused={performanceMode === 'eco' || backgroundPaused} pauseOnBlur={background.pauseOnBlur} onLuma={reportLuma} />
           : wallpaper.type === 'web'
             // 网页型壁纸整页在 iframe 里运行；token 放在路径段里，同目录资源才能一起加载。
             // 沙箱只给脚本与自身源，不能导航顶层窗口或弹窗；声音由 server 注入的脚本静音。
@@ -194,7 +212,7 @@ export function AmbientBackground({ hidden, covered = false }: AmbientBackground
                 ? <SceneWallpaper
                   id={wallpaper.id}
                   token={webToken}
-                  paused={performanceMode === 'eco' || covered}
+                  paused={performanceMode === 'eco' || backgroundPaused}
                   pauseOnBlur={background.pauseOnBlur}
                   scene={background.wallpaperScene}
                   previewUrl={wallpaper.hasPreview ? wallpaperEnginePreviewUrl(wallpaper.id) : null}
@@ -238,7 +256,8 @@ export function AmbientBackground({ hidden, covered = false }: AmbientBackground
             colors={palette}
             pointerInteraction={bgPointerMotion}
             pauseOnBlur={background.pauseOnBlur}
-            paused={covered}
+            paused={backgroundPaused || (opaqueLyricsOpen && lyricsFadeDone)}
+            pauseWhileScrolling={pauseWhileScrolling}
             mouseForce={12}
             cursorSize={80}
             resolution={performanceMode === 'balanced' ? 0.4 : 0.5}

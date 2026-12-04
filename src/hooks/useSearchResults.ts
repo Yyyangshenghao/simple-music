@@ -108,7 +108,9 @@ function search(keyword: string, mode: 'open' | 'retry' | 'refresh' = 'open') {
   (results, result) => ({ ...results, songs: { ...results.songs, [result.source]: result } }))
   run(catalog, entry.results.artists, source => providerFor(source).catalog.searchArtists(keyword),
     (results, result) => ({ ...results, artists: { ...results.artists, [result.source]: result } }))
-  run(catalog, entry.results.albums, source => providerFor(source).catalog.searchAlbums?.(keyword) ?? Promise.resolve([]),
+  run(sources, entry.results.albums, source => source === 'bilibili'
+    ? bilibiliService.searchVideoAlbums(keyword, controller.signal)
+    : providerFor(source).catalog.searchAlbums?.(keyword) ?? Promise.resolve([]),
     (results, result) => ({ ...results, albums: { ...results.albums, [result.source]: result } }))
   run(catalog, entry.results.playlists, source => providerFor(source).catalog.searchPlaylists?.(keyword) ?? Promise.resolve([]),
     (results, result) => ({ ...results, playlists: { ...results.playlists, [result.source]: result } }))

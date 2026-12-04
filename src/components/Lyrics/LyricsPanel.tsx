@@ -7,6 +7,8 @@ import { usePlayerStore } from '../../stores/player'
 import { useProviderStore } from '../../stores/providers'
 import { useSettingsStore } from '../../stores/settings'
 import { useLyricsSourceDialogStore } from '../../stores/lyrics-source-dialog'
+import { useShortcutStore } from '../../stores/shortcuts'
+import { shouldIgnoreShortcut } from '../../lib/shortcuts'
 import { useVisualStore } from '../../stores/visual'
 import { useLightTheme } from '../../hooks/useLightTheme'
 import { useMotion } from '../../hooks/useMotion'
@@ -23,7 +25,7 @@ import { useLyricStylesStore } from '../../stores/lyric-styles'
 import { LibraryTabs } from '../../pages/LibraryTabs'
 import styles from './LyricsPanel.module.css'
 import { LYRICS_COVER_PX, sizedImage } from '../../lib/image-size'
-import { gearPopoverTwist } from '../../lib/motion-presets'
+import { gearPopoverTwist, LYRICS_PANEL_FADE_MS } from '../../lib/motion-presets'
 import { LYRIC_FOLLOW_DURATION_MS, LYRIC_FOLLOW_EASING, lyricDistance, lyricFollowDelay } from '../../lib/lyric-follow'
 import { fitLyricTransition, lyricLineDwellSec, lyricLineInstantFill } from '../../lib/lyric-tempo'
 
@@ -55,7 +57,7 @@ function HeaderDock({ side, open, pinned, children }: { side: 'left' | 'right'; 
   const [introDone, setIntroDone] = useState(false)
   const [hovering, setHovering] = useState(false)
   const [focused, setFocused] = useState(false)
-  const leaveTimer = useRef<ReturnType<typeof setTimeout>>()
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const hidden = open && introDone && !hovering && !focused && !pinned
 
   // 每次打开重新走一遍「先露面再躲起」
@@ -326,6 +328,13 @@ function LayoutSlider({ label, value, min, max, step, format, onChange }: Layout
   )
 }
 
+/** 是否有别的层（弹窗、下拉、歌曲菜单、播放栏展开的菜单）会处理这次 Esc；主内容区里的展开状态不算。 */
+function escapeHandledElsewhere(): boolean {
+  if (document.querySelector('dialog[open], :popover-open, [data-track-action-layer]')) return true
+  const shell = document.querySelector('[data-app-shell]')
+  return Array.from(document.querySelectorAll('[aria-expanded="true"]')).some(element => !shell?.contains(element))
+}
+
 export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps) {
   // 跟随当前行的滚动属于换句的一部分，由「歌词换句动画」统一控制。
   const reducedMotion = !useMotion('lyricsLineMotion')
@@ -398,6 +407,19 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
     setSettingsPopOpen(false)
     setStylePickerOpen(false)
   }, [sourceDialogOpen])
+  // Esc 收起歌词页。捕获阶段监听（快捷键层会拦下冒泡并 preventDefault，故不看 defaultPrevented）；
+  // 本页浮层、弹窗或播放栏菜单打开时 Esc 只关它们，同一次按键不连带收起歌词。
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      if (useShortcutStore.getState().recording || shouldIgnoreShortcut(event.target)) return
+      if (settingsPopOpen || stylePickerOpen || sourceDialogOpen || escapeHandledElsewhere()) return
+      onClose()
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [open, settingsPopOpen, stylePickerOpen, sourceDialogOpen, onClose])
   // 点浮层与齿轮以外的地方或按 Esc 收起设置浮层；Esc 走捕获阶段，全局快捷键层会拦下冒泡的按键。
   const settingsAnchorRef = useRef<HTMLDivElement>(null)
   const settingsGearRef = useRef<HTMLButtonElement>(null)
@@ -418,7 +440,9 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
       if (!settingsAnchorRef.current?.contains(event.target as Node)) setSettingsPopOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSettingsPopOpen(false)
+      if (event.key === 'Escape' && !settingsPopRef.current?.querySelector('[data-glide-select]:popover-open')) {
+        setSettingsPopOpen(false)
+      }
     }
     window.addEventListener('pointerdown', onPointerDown, true)
     window.addEventListener('keydown', onKeyDown, true)
@@ -629,9 +653,9 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
   const immersive = controlsHidden && !stylePickerOpen && !settingsPopOpen && !sourceDialogOpen
 
   return (
-    <div className={`${styles.panel}${lowPower ? ` ${styles.lowPower}` : ''}${mode === 'lyrics' ? ` ${styles.listeningRoom}` : ''}${mode === 'lyrics' && playerStyle === 'dock' ? ` ${styles.dockPlayer}` : ''}${mode === '3d' && lightTheme ? ` ${styles.lightScene}` : ''}${view !== 'lyrics' && lyricStyleInfo(view).darkStage ? ` ${styles.darkStage}` : ''}${open ? ` ${styles.open}` : ''}${immersive ? ` ${styles.immersive}` : ''}${backdropOccluded ? ` ${styles.noBackdrop}` : ''}`} aria-hidden={!open}>
-      {/* Header：沉浸模式下淡出 */}
-      <div className={styles.header}>
+    <div style={{ '--lyrics-panel-fade': `${LYRICS_PANEL_FADE_MS}ms` } as React.CSSProperties} className={`${styles.panel}${lowPower ? ` ${styles.lowPower}` : ''}${mode === 'lyrics' ? ` ${styles.listeningRoom}` : ''}${mode === 'lyrics' && playerStyle === 'dock' ? ` ${styles.dockPlayer}` : ''}${mode === '3d' && lightTheme ? ` ${styles.lightScene}` : ''}${view !== 'lyrics' && lyricStyleInfo(view).darkStage ? ` ${styles.darkStage}` : ''}${open ? ` ${styles.open}` : ''}${immersive ? ` ${styles.immersive}` : ''}${backdropOccluded ? ` ${styles.noBackdrop}` : ''}`} data-playing={mode === 'lyrics' ? playing : undefined} aria-hidden={!open}>
+      {/* 关页后随正文卸载页头，停止隐藏的透镜贴图更新。 */}
+      {contentMounted && <div className={styles.header}>
         <HeaderDock side="left" open={open} pinned={false}>
           <button className={`${styles.closeBtn} no-drag`} onClick={onClose} aria-label="收起歌词" title="收起">
             <span className={styles.closeBtnIcon}><ChevronDown /></span>
@@ -677,7 +701,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
         </div>
         </HeaderDock>
 
-      </div>
+      </div>}
 
       {/* ===== 跃字模式 =====(与纯歌词共用封面虚化底与氛围霞光;收起后卸载) */}
       {mode === 'pop' && contentMounted && (
@@ -711,7 +735,6 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
 
           {/* 氛围霞光舞台：两团氛围色缓慢漂移，跟切歌变色 */}
           <div className={styles.auroraStage} aria-hidden="true" />
-          <div className={styles.flowStage} aria-hidden="true" />
 
           {/* Apple Music 式左右分栏:左侧封面+信息,右侧歌词 */}
           <div

@@ -44,6 +44,16 @@ export class TrackMatchMismatchError extends Error {
   }
 }
 
+/**
+ * 匹配宽严：playback 用于播放跨源兜底，放错歌代价最大，最严；
+ * lyrics 用于自动取词，时长容差放宽到 8 秒、重制版视同原版、歌手名互相包含也算对上，歌词时间轴另有校验；
+ * manual 用于用户手动输入歌名歌手搜索，结果会先预览再由用户确认，只要歌名对得上即可，歌手与时长只参与排序。
+ */
+export type TrackMatchProfile = 'playback' | 'lyrics' | 'manual'
+/** 手动搜索的达标线：歌名对上（含包含关系）即可进入候选。 */
+export const MANUAL_MATCH_THRESHOLD = 50
+const MANUAL_MAX_ALTERNATES = 5
+
 export interface TrackMatchResult extends ScoredTrack {
   /** 同样达到阈值、分数依次降低的其他候选。 */
   alternates?: ScoredTrack[]
@@ -67,7 +77,8 @@ const TITLE_VERSION_PATTERNS: Array<[string, RegExp]> = [
   ['live', /演唱会/giu],
   ['instrumental', /\binst\b|\boff ?vocal\b|纯音乐/giu],
   ['remix', /混音版/giu],
-  ['cover', /翻自|(?<![\p{L}\p{N}])[男女]声?版/giu],
+  // 「晴天 (原唱 周杰伦)」「[原唱: 周杰伦]」是翻唱者的标注。
+  ['cover', /翻自|原唱|(?<![\p{L}\p{N}])[男女]声?版/giu],
   ['speed', /\bsped ?up\b|\bslowed\b|\bnightcore\b|加速|减速|降速|升调|降调|倍速/giu],
   ['dj', /\bdj\b/giu],
   ['edit', /\bradio edit\b|\bextended\b|\bshort ver(?:sion)?\b|\btv (?:size|ver(?:sion)?)\b|剪辑版/giu],
@@ -91,17 +102,21 @@ function tagsIn(patterns: Array<[string, RegExp]>, value: string): string[] {
   return patterns.filter(([, pattern]) => matchesPattern(pattern, value)).map(([tag]) => tag)
 }
 
-function versionTagsOf(track: Track): Set<string> {
-  const videoTitle = track.source === 'bilibili' && typeof track.bilibiliLyricVersionTitle === 'string'
+function versionTagsOf(track: Track, profile: TrackMatchProfile = 'playback'): Set<string> {
+  // 手动搜索以用户输入的歌名为准，不再套用正在播放的标题或视频标题里的版本词。
+  const manual = profile === 'manual'
+  const videoTitle = !manual && track.source === 'bilibili' && typeof track.bilibiliLyricVersionTitle === 'string'
     ? track.bilibiliLyricVersionTitle : undefined
   const title = normalizeBrackets(videoTitle ?? track.name ?? '').toLocaleLowerCase()
-  const album = normalizeBrackets(track.album ?? '').toLocaleLowerCase()
-  const searchVersionTitle = typeof track.lyricSearchVersionTitle === 'string' ? normalizeBrackets(track.lyricSearchVersionTitle).toLocaleLowerCase() : ''
+  const album = manual ? '' : normalizeBrackets(track.album ?? '').toLocaleLowerCase()
+  const searchVersionTitle = !manual && typeof track.lyricSearchVersionTitle === 'string' ? normalizeBrackets(track.lyricSearchVersionTitle).toLocaleLowerCase() : ''
   const tags = new Set([
     ...tagsIn(TITLE_VERSION_PATTERNS, title), ...tagsIn(VERSION_PATTERNS, album),
     ...(searchVersionTitle ? tagsIn(TITLE_VERSION_PATTERNS, searchVersionTitle) : []),
   ])
   if (videoTitle && /[男女]声(?:完整)?版/u.test(title)) tags.add('cover')
+  // 重制只改母带，歌词与时间轴不变。
+  if (profile !== 'playback') tags.delete('remaster')
   return tags
 }
 
@@ -182,11 +197,13 @@ function artistAliasesOf(track: Track, names: string[]): Set<string> {
  * 艺人重合度（0–1）；无交集返回 null。真名一致优先；只能靠一侧别名对上另一侧真名时记为 viaAlias，
  * 别名可由上传者自行填写（网易云有翻唱账号把多位知名歌手填作别名），调用方须另加限制。
  */
-function artistMatch(origin: Track, candidate: Track): { value: number; viaAlias: boolean } | null {
+function artistMatch(origin: Track, candidate: Track, lenient = false): { value: number; viaAlias: boolean } | null {
   const originNames = artistNamesOf(origin)
   const candidateNames = artistNamesOf(candidate)
   const candidateSet = new Set(candidateNames)
-  const direct = originNames.filter((name) => candidateSet.has(name)).length
+  // 宽松模式下「周杰伦」与「周杰伦jaychou」这类连写署名互相包含也算同一人（至少两个字）。
+  const contains = (a: string, b: string) => lenient && [...a].length >= 2 && [...b].length >= 2 && (a.includes(b) || b.includes(a))
+  const direct = originNames.filter((name) => candidateSet.has(name) || candidateNames.some((other) => contains(name, other))).length
   let overlap = direct
   if (!direct) {
     const originAliases = artistAliasesOf(origin, originNames)
@@ -232,13 +249,41 @@ function digitsOf(value: string): string {
   return (value.match(/\d+/g) ?? []).join(',')
 }
 
-/** 时长差分档计分；超过 3 秒视为不同录音。 */
-function durationValue(diff: number): number | null {
+/** 时长差分档计分；播放超过 3 秒视为不同录音，取词放宽到 8 秒（不同平台的片头静音、淡出常差几秒）。 */
+function durationValue(diff: number, profile: TrackMatchProfile = 'playback'): number | null {
   if (diff <= 300) return 1
   if (diff <= 700) return 0.9
   if (diff <= 1500) return 0.75
   if (diff <= 3000) return 0.5
+  if (profile !== 'playback' && diff <= 8000) return 0.4
   return null
+}
+
+/** 用户手动搜索：歌名一致或互相包含就进候选；歌手、时长只用来排序，不一致也不排除。 */
+function scoreManualMatch(origin: Track, candidate: Track): number | null {
+  const originTitle = normalizeMatchText(origin.name ?? '')
+  const candidateTitle = normalizeMatchText(candidate.name ?? '')
+  if (!originTitle || !candidateTitle) return null
+  // 用户没写版本词时，优先原版但不排除；写了版本词则必须一致。
+  const originTags = versionTagsOf(origin, 'manual')
+  const candidateTags = versionTagsOf(candidate, 'manual')
+  if (originTags.size && !sameSet(originTags, candidateTags)) return null
+  const originBase = baseTitleOf(origin.name ?? '')
+  const candidateBase = baseTitleOf(candidate.name ?? '')
+  let title: number
+  if (originTitle === candidateTitle) title = 1
+  else if (originBase === candidateBase) title = 0.95
+  else if ([...originBase].length >= 2 && (candidateBase.includes(originBase) || originBase.includes(candidateBase))) title = 0.8
+  else if (similarity(originBase, candidateBase) >= 0.75) title = 0.7
+  else return null
+  const hasArtist = artistNamesOf(origin).length > 0
+  const artist = hasArtist ? artistMatch(origin, candidate, true)?.value ?? 0 : 0.6
+  const originDuration = Number(origin.duration ?? 0)
+  const candidateDuration = Number(candidate.duration ?? 0)
+  const duration = originDuration > 0 && candidateDuration > 0
+    ? Math.max(0, 1 - Math.abs(originDuration - candidateDuration) / 30_000) : 0.5
+  const versionPenalty = candidateTags.size && !originTags.size ? 15 : 0
+  return Math.round(100 * (title * 0.5 + artist * 0.35 + duration * 0.15)) - versionPenalty
 }
 
 /**
@@ -246,16 +291,17 @@ function durationValue(diff: number): number | null {
  * 标题、艺人、时长分项计分取平均，缺少的字段不计入；专辑一致只作加分。
  * 硬冲突：标题主体不同、版本标记不同、艺人无交集、时长相差超过 3 秒；只靠别名对上艺人时时长须相差 1.5 秒以内。
  */
-export function scoreTrackMatch(origin: Track, candidate: Track): number | null {
+export function scoreTrackMatch(origin: Track, candidate: Track, profile: TrackMatchProfile = 'playback'): number | null {
+  if (profile === 'manual') return scoreManualMatch(origin, candidate)
   const originTitle = normalizeMatchText(origin.name ?? '')
   const candidateTitle = normalizeMatchText(candidate.name ?? '')
   if (!originTitle || !candidateTitle) return null
-  if (!sameSet(versionTagsOf(origin), versionTagsOf(candidate))) return null
+  if (!sameSet(versionTagsOf(origin, profile), versionTagsOf(candidate, profile))) return null
 
   const originDuration = Number(origin.duration ?? 0)
   const candidateDuration = Number(candidate.duration ?? 0)
   const hasDurations = originDuration > 0 && candidateDuration > 0
-  const duration = hasDurations ? durationValue(Math.abs(originDuration - candidateDuration)) : undefined
+  const duration = hasDurations ? durationValue(Math.abs(originDuration - candidateDuration), profile) : undefined
   if (duration === null) return null
   const closeDuration = duration != null && duration >= 0.75
 
@@ -269,7 +315,7 @@ export function scoreTrackMatch(origin: Track, candidate: Track): number | null 
     && digitsOf(originBase) === digitsOf(candidateBase) && similarity(originBase, candidateBase) >= 0.9) title = 0.7
   else return null
 
-  const artistResult = artistMatch(origin, candidate)
+  const artistResult = artistMatch(origin, candidate, profile === 'lyrics')
   if (!artistResult || (artistResult.viaAlias && !closeDuration)) return null
   const artist = artistResult.value
 
@@ -288,7 +334,11 @@ export function scoreTrackMatch(origin: Track, candidate: Track): number | null 
   return Math.min(hasDurations ? 100 : NO_DURATION_MAX_SCORE, score)
 }
 
-function rankMatches(origin: Track, candidates: Track[]): ScoredTrack[] {
+export function matchThreshold(profile: TrackMatchProfile = 'playback'): number {
+  return profile === 'manual' ? MANUAL_MATCH_THRESHOLD : TRACK_MATCH_THRESHOLD
+}
+
+function rankMatches(origin: Track, candidates: Track[], profile: TrackMatchProfile = 'playback'): ScoredTrack[] {
   const seen = new Set<string>()
   const ranked: ScoredTrack[] = []
   for (const candidate of candidates) {
@@ -297,17 +347,22 @@ function rankMatches(origin: Track, candidates: Track[]): ScoredTrack[] {
     const key = candidate.source === 'bilibili' ? `${id}:${candidate.name ?? ''}` : id
     if (seen.has(key)) continue
     seen.add(key)
-    const score = scoreTrackMatch(origin, candidate)
-    if (score != null && score >= TRACK_MATCH_THRESHOLD) ranked.push({ track: candidate, score })
+    const score = scoreTrackMatch(origin, candidate, profile)
+    if (score != null && score >= matchThreshold(profile)) ranked.push({ track: candidate, score })
   }
   // 同分保持搜索结果的先后顺序。
   return ranked.sort((a, b) => b.score - a.score)
 }
 
-export function matchBestTrack(origin: Track, candidates: Track[]): TrackMatchResult | null {
-  const [best, ...rest] = rankMatches(origin, candidates)
+export function matchBestTrack(origin: Track, candidates: Track[], profile: TrackMatchProfile = 'playback'): TrackMatchResult | null {
+  const [best, ...rest] = rankMatches(origin, candidates, profile)
   if (!best) return null
-  return rest.length ? { ...best, alternates: rest.slice(0, MAX_ALTERNATES) } : best
+  return rest.length ? { ...best, alternates: rest.slice(0, profile === 'manual' ? MANUAL_MAX_ALTERNATES : MAX_ALTERNATES) } : best
+}
+
+/** 手动搜索带的是用户输入的歌名歌手；lyricSearchVersionTitle 只在手动搜索时设置。 */
+export function isManualLyricSearch(track: Track): boolean {
+  return typeof track.lyricSearchVersionTitle === 'string'
 }
 
 /** 分级搜索词：完整标题 + 歌手 → 去掉括注与 feat 的标题 + 主歌手 → 只搜标题。 */
@@ -315,6 +370,7 @@ export function matchSearchQueries(origin: Track): string[] {
   const name = String(origin.name ?? '').trim()
   if (!name) return []
   const title = searchTitleOf(name)
+  if (!String(origin.artist ?? '').trim()) return [...new Set([name, title])]
   return [...new Set([
     `${name} ${String(origin.artist ?? '').trim()}`.trim(),
     `${title} ${primaryArtistOf(origin)}`.trim(),
@@ -348,17 +404,35 @@ function writeArchive(archive: MatchCacheArchive): void {
   }
 }
 
-function originKey(track: Track, targetSource: ProviderId, guest: boolean): string {
+function originKey(track: Track, targetSource: ProviderId, guest: boolean, profile: TrackMatchProfile): string {
   // 游客匹配单独成键：只供歌词使用，不会被播放跨源兜底读到。
   const identity = typeof track.bilibiliLyricVersionTitle === 'string'
     ? `#lyrics:${JSON.stringify([track.name, track.artist, track.bilibiliLyricVersionTitle])}` : ''
-  return `${track.source}:${String(track.mid ?? track.id ?? '')}->${targetSource}${guest ? '#guest' : ''}${identity}`
+  // 取词的宽松结果单独成键，不能被播放兜底读到。
+  const loose = profile === 'lyrics' ? '#loose' : ''
+  return `${track.source}:${String(track.mid ?? track.id ?? '')}->${targetSource}${guest ? '#guest' : ''}${identity}${loose}`
 }
 
 /** 游客搜索为空的短期内存记录：不落盘（可能是上游限流），只避免同一首歌在几分钟内反复搜索。 */
 const GUEST_EMPTY_TTL_MS = 5 * 60 * 1000
 const MAX_GUEST_EMPTY = 200
 const guestEmpty = new Map<string, number>()
+
+/**
+ * 同一首歌切换时，歌词、音质、红心等会同时为它找等价曲目，各自搜索会对同一关键词并发数次。
+ * 进行中的同平台同关键词搜索只发一次，结束即释放（失败照常让下一次重试）；不随单个调用方中止，
+ * 调用方拿到结果后自行判断是否已中止。手动强制刷新不复用。
+ */
+const pendingSearches = new Map<string, Promise<Track[]>>()
+function sharedSearch(key: string, run: () => Promise<Track[]>, fresh = false): Promise<Track[]> {
+  const pending = fresh ? undefined : pendingSearches.get(key)
+  if (pending) return pending
+  const started = run()
+  const release = () => { if (pendingSearches.get(key) === started) pendingSearches.delete(key) }
+  started.then(release, release)
+  pendingSearches.set(key, started)
+  return started
+}
 
 function cacheableTrack(track: Track): Track {
   const { url: _url, pending: _pending, ...rest } = track
@@ -387,13 +461,15 @@ export async function findEquivalentTrack(
   now = Date.now(),
   strictMatch = false,
   forceRefresh = false,
-  scope: 'account' | 'guest' = 'account'
+  scope: 'account' | 'guest' = 'account',
+  purpose: 'playback' | 'lyrics' = 'playback'
 ): Promise<TrackMatchResult | null> {
   if (signal?.aborted) throw abortError()
   const guest = scope === 'guest' && (targetSource === 'netease' || targetSource === 'qq')
-  const manualLyrics = typeof origin.lyricSearchVersionTitle === 'string'
+  const manualLyrics = isManualLyricSearch(origin)
+  const profile: TrackMatchProfile = manualLyrics ? 'manual' : purpose
   const archive = manualLyrics ? emptyArchive() : readArchive()
-  const key = originKey(origin, targetSource, guest)
+  const key = originKey(origin, targetSource, guest, profile)
   const cached = archive.entries[key]
   const provider = providerFor(targetSource)
   // 旧负缓存没有记录是否存在错版本；严格查询重新取一次，避免将错配误报成未收录。
@@ -425,14 +501,16 @@ export async function findEquivalentTrack(
   let result: TrackMatchResult | null = null
   // 任何一级搜索失败都如实抛出且不写负缓存；能走到下一级说明前面还没有达标候选。
   for (const keyword of queries) {
-    const found = guest
-      ? await searchGuestTracks(targetSource as 'netease' | 'qq', keyword, signal)
-      : await provider.catalog.searchTracks(keyword)
+    if (signal?.aborted) throw abortError()
+    const found = await sharedSearch(`${guest ? 'guest' : 'account'}\n${targetSource}\n${keyword}`, () => guest
+      ? searchGuestTracks(targetSource as 'netease' | 'qq', keyword)
+      : provider.catalog.searchTracks(keyword), forceRefresh)
     if (signal?.aborted) throw abortError()
     candidates.push(...found)
     // 出现达标候选就停，未收录的歌才会用满各级搜索；同级的其他达标候选留作后备。
-    result = matchBestTrack(origin, candidates)
-    if (result) break
+    result = matchBestTrack(origin, candidates, profile)
+    // 手动搜索把各级结果都看完再挑，歌手对上的排在前面。
+    if (result && (!manualLyrics || result.score >= 90)) break
   }
   if (manualLyrics) {
     if (strictMatch && !result && candidates.length) throw new TrackMatchMismatchError()
@@ -461,6 +539,7 @@ export async function findEquivalentTrack(
 
 export function clearTrackMatchCache(): void {
   guestEmpty.clear()
+  pendingSearches.clear()
   if (typeof localStorage === 'undefined') return
   localStorage.removeItem(MATCH_CACHE_KEY)
 }

@@ -28,7 +28,7 @@ async function neteaseCollection(cookie: string, kind: 'playlist' | 'album', id:
     return asObj(response.body)
   }
   const state = async () => kind === 'playlist'
-    ? asObj((await request('playlist_detail', { id })).playlist).subscribed === true
+    ? asObj((await request('playlist_detail', { id, n: 0 })).playlist).subscribed === true
     : (await request('album_detail_dynamic', { id })).isSub === true
   if (await state() === subscribe) return subscribe
   // eapi 的 playlist_subscribe 会被风控拦成「操作过于频繁」，歌单改走 weapi。

@@ -46,7 +46,7 @@
   /* 纯歌词模式不整页上滑：面板淡入，封面从底部播放栏飞到舞台位置衔接。 */
   transform: none;
   opacity: 0;
-  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.42s;
+  transition: opacity var(--lyrics-panel-fade) cubic-bezier(0.22, 1, 0.36, 1), visibility 0s var(--lyrics-panel-fade);
   --lyric-inactive-color: rgba(var(--lyrics-ink-rgb), 0.48);
   --lyric-inactive-opacity: 1;
 }
@@ -78,8 +78,66 @@
   -webkit-backdrop-filter: none;
 }
 
-:global([data-reduce-transparency="1"]) .panel {
+:global([data-surface-style='plain']) .panel {
   background: var(--lyrics-solid-bg);
+}
+
+/* 风格化控件（--ctl-*，见 tokens.css）换成歌词墨色版：播放键与模式切换随界面风格，深浅舞台都看得清。
+   引用 --ctl-active-* 的令牌须与之声明在同一元素上，才会按当前风格取值。 */
+.panel {
+  --ctl-surface: rgba(var(--lyrics-ink-rgb), 0.06);
+  --ctl-ring: inset 0 0 0 1px rgba(var(--lyrics-ink-rgb), 0.1);
+  --ctl-active-bg: linear-gradient(rgba(255, 255, 255, 0.07), transparent), rgba(var(--lyrics-ink-rgb), 0.14);
+  --ctl-active-text: rgb(var(--lyrics-ink-rgb));
+  --ctl-active-ring:
+    inset 0 0 0 1px rgba(var(--lyrics-ink-rgb), 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.14),
+    0 4px 12px -4px rgba(0, 0, 0, 0.22);
+  --ctl-play-bg: var(--ctl-active-bg);
+  --ctl-play-ring: var(--ctl-active-ring);
+  --ctl-play-ink: rgb(var(--lyrics-ink-rgb));
+  --ctl-play-rim: none;
+  /* 页头收起钮与右缘圆钮：毛玻璃为带高光的玻璃片。 */
+  --ctl-btn-bg: linear-gradient(rgba(255, 255, 255, 0.07), transparent), rgba(var(--lyrics-ink-rgb), 0.1);
+  --ctl-btn-hover-bg: linear-gradient(rgba(255, 255, 255, 0.1), transparent), rgba(var(--lyrics-ink-rgb), 0.16);
+  --ctl-btn-on-bg: linear-gradient(rgba(255, 255, 255, 0.1), transparent), rgba(var(--lyrics-ink-rgb), 0.22);
+  --ctl-btn-ring:
+    inset 0 0 0 1px rgba(var(--lyrics-ink-rgb), 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 22px -12px rgba(0, 0, 0, calc(0.5 * var(--lyrics-shadow-strength)));
+  --ctl-btn-rim: none;
+}
+:global([data-surface-style='plain']) .panel {
+  --ctl-active-bg: rgb(var(--lyrics-ink-rgb));
+  --ctl-active-text: rgb(var(--lyrics-surface-rgb));
+  --ctl-active-ring: 0 1px 4px rgba(0, 0, 0, 0.12);
+  --ctl-play-ink: rgb(var(--lyrics-surface-rgb));
+  --ctl-btn-bg: rgba(var(--lyrics-ink-rgb), 0.14);
+  --ctl-btn-hover-bg: rgba(var(--lyrics-ink-rgb), 0.2);
+  --ctl-btn-on-bg: rgba(var(--lyrics-ink-rgb), 0.26);
+  --ctl-btn-ring: none;
+}
+:global([data-surface-style='liquid']) .panel {
+  --ctl-surface: transparent;
+  --ctl-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(var(--lyrics-ink-rgb), 0.14),
+    inset 0 0 0 1px rgba(var(--lyrics-ink-rgb), 0.06);
+  --ctl-active-bg: rgba(var(--lyrics-ink-rgb), 0.05);
+  --ctl-active-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(var(--lyrics-ink-rgb), 0.2),
+    inset 0 0 0 1px rgba(var(--lyrics-ink-rgb), 0.06),
+    0 4px 12px -6px rgba(0, 0, 0, 0.28);
+  --ctl-play-bg: transparent;
+  --ctl-play-ring: 0 4px 12px -6px rgba(0, 0, 0, 0.28);
+  --ctl-play-rim: block;
+  --ctl-btn-bg: rgba(var(--lyrics-ink-rgb), 0.06);
+  --ctl-btn-hover-bg: rgba(var(--lyrics-ink-rgb), 0.12);
+  --ctl-btn-on-bg: rgba(var(--lyrics-ink-rgb), 0.18);
+  --ctl-btn-ring: 0 8px 22px -12px rgba(0, 0, 0, calc(0.5 * var(--lyrics-shadow-strength)));
+  --ctl-btn-rim: block;
 }
 
 /* 歌词页跟随主题明暗；普通歌词用柔和封面色铺底。 */
@@ -175,10 +233,10 @@
 /* 收起按钮的通透玻璃：浅墨色底 + 毛玻璃 + 上亮下弱的渐变细边 + 浅投影，内部不加高光带（与我的库透镜同一取向）。 */
 .closeBtn {
   position: relative;
-  background: rgba(var(--lyrics-ink-rgb), 0.06);
+  background: var(--ctl-btn-bg);
   backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
-  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, calc(0.5 * var(--lyrics-shadow-strength)));
+  box-shadow: var(--ctl-btn-ring);
 }
 
 .closeBtn::before {
@@ -192,9 +250,8 @@
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
+  display: var(--ctl-btn-rim);
 }
-
-:global([data-reduce-transparency='1']) .closeBtn { background: rgba(var(--lyrics-ink-rgb), 0.14); }
 
 /* Header: close button + mode switch row */
 .header {
@@ -238,7 +295,7 @@
 
 .closeBtn:hover {
   grid-template-columns: 38px 1fr;
-  background: rgba(var(--lyrics-ink-rgb), 0.12);
+  background: var(--ctl-btn-hover-bg);
   color: rgb(var(--lyrics-ink-rgb));
 }
 
@@ -687,11 +744,7 @@
   z-index: 0;
 }
 
-.panel.open .auroraStage {
-  animation-play-state: running;
-}
-
-/* 背景流光：两团封面取色光斑围绕画面缓慢公转，只动 transform，不做模糊动画。 */
+/* 跃字舞台流光：两团封面取色光斑围绕画面缓慢公转，只动 transform。 */
 .flowStage {
   position: absolute;
   inset: -35%;
@@ -704,8 +757,26 @@
   animation-play-state: paused;
 }
 
-.panel.open .flowStage { animation-play-state: running; }
+/* 普通歌词暂停时保留光斑的位置，继续播放后接着漂移。 */
+.panel.open:not([data-playing='false']) :is(.auroraStage, .flowStage) {
+  animation-play-state: running;
+}
+
 .panel.lowPower .flowStage { display: none; }
+
+/* 大视口的普通歌词保留静态氛围色与文字动效，省去全屏背景取样和逐行模糊。 */
+:global(:where([data-large-render-viewport])) .panel.listeningRoom {
+  background: var(--lyrics-solid-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:global(:where([data-large-render-viewport])) .listeningRoom .auroraStage { animation: none; }
+
+:global(:where([data-large-render-viewport])) .listeningRoom .lyricsScroll [data-line] {
+  filter: none;
+  transition-property: background, opacity;
+}
 
 @keyframes flowOrbit {
   to { transform: rotate(360deg); }
@@ -759,7 +830,8 @@
 }
 
 /* 切到动态时右侧标签向右展开一小块（右内边距 16→28），给浮现的下箭头留位；歌词模式下两枚标签同宽。 */
-.modeTabs > button:nth-of-type(2)[aria-pressed='true'] {
+.modeTabs > button:nth-of-type(2)[aria-pressed='true'],
+.modeTabs [data-active]:nth-child(2) {
   padding-right: 28px;
   transition: background 150ms, color 150ms, padding 0.32s var(--sm-ease-out);
 }
@@ -772,7 +844,8 @@
   z-index: 3;
   margin-top: -6px;
   fill: none;
-  stroke: rgb(var(--lyrics-ink-rgb));
+  /* 箭头压在选中胶囊上，用选中文字色：简单风格的实色胶囊上也看得清。 */
+  stroke: var(--ctl-active-text);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -891,10 +964,10 @@
   padding: 0;
   border-radius: 50%;
   border: 0;
-  background: rgba(var(--lyrics-ink-rgb), 0.06);
+  background: var(--ctl-btn-bg);
   backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
-  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, calc(0.5 * var(--lyrics-shadow-strength)));
+  box-shadow: var(--ctl-btn-ring);
   color: rgba(var(--lyrics-ink-rgb), 0.62);
   cursor: pointer;
   display: flex;
@@ -917,20 +990,21 @@
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
+  display: var(--ctl-btn-rim);
 }
 
 .railBtn svg { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
 
 .railBtn:hover {
   color: rgb(var(--lyrics-ink-rgb));
-  background: rgba(var(--lyrics-ink-rgb), 0.12);
+  background: var(--ctl-btn-hover-bg);
 }
 
 .railBtn:active { transform: scale(0.94); }
 
 /* 开着的开关与展开中的齿轮抬一层底 */
 .railBtnActive {
-  background: rgba(var(--lyrics-ink-rgb), 0.18);
+  background: var(--ctl-btn-on-bg);
   color: rgb(var(--lyrics-ink-rgb));
 }
 
@@ -938,8 +1012,6 @@
 .railPopAnchor > .railBtn svg { transition: transform 0.2s cubic-bezier(0.4, 0, 1, 1); }
 .railPopAnchor > .railBtnActive svg { transform: rotate(-90deg); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 
-:global([data-reduce-transparency='1']) .railBtn { background: rgba(var(--lyrics-ink-rgb), 0.14); }
-:global([data-reduce-transparency='1']) .railBtnActive { background: rgba(var(--lyrics-ink-rgb), 0.24); }
 :global([data-icon-motion-off]) .railBtn svg { transition: none; transform: none !important; }
 
 .railBtn:focus-visible,
@@ -980,7 +1052,7 @@
   white-space: nowrap;
 }
 
-:global([data-reduce-transparency="1"]) .lyricsSettingsPop {
+:global([data-surface-style='plain']) .lyricsSettingsPop {
   background: rgb(var(--lyrics-surface-rgb));
 }
 

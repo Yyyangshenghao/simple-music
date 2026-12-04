@@ -30,4 +30,13 @@ describe('哔哩哔哩已识别身份展示', () => {
     expect(bilibiliTrackDisplay(matched, matched)).toBeUndefined()
     expect(bilibiliTrackDisplay({ ...video, videoTitle: '晴天' }, matched)?.caption).toBeUndefined()
   })
+
+  it('未识别时用投稿标签校正标题拆出的歌手', () => {
+    const show = (title: string, tags: string[]) => bilibiliTrackDisplay({ ...video, name: title, videoTitle: title, bilibiliTags: tags })?.artist
+    expect(show('在百万豪装录音棚大声听刘若英《后来》', ['音响', '刘若英'])).toBe('刘若英')
+    expect(show('林俊杰《起风了》神级现场！我曾将青春翻涌成她！', ['林俊杰', '起风了'])).toBe('林俊杰')
+    expect(show('【吴青峰】再听一次《起风了》，再唱一次青春的歌', ['吴青峰', '青春'])).toBe('吴青峰')
+    expect(show('周杰伦——《晴天》', ['直播', '录屏'])).toBe('周杰伦')
+    expect(show('《晴天》详细的指弹教学', ['周杰伦'])).toBe('UP 主 · 上传账号')
+  })
 })

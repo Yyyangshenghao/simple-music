@@ -3,11 +3,13 @@ import { matchedBilibiliTrack, trackCoverOf, useBilibiliCoverStore } from '../st
 import { bilibiliTrackDisplay } from './bilibili-track-display'
 import { stepPlayback } from './playback-controls'
 import { useSettingsStore } from '../stores/settings'
+import { sizedImage } from './image-size'
 import type { Track } from '../types/domain'
 
 /** 系统媒体集成:向 macOS 控制中心/媒体键/耳机线控暴露曲目信息与播放控制。 */
 
 const POSITION_SYNC_MS = 1000
+const MEDIA_ARTWORK_PX = 512
 
 function updateMetadata(track: Track | null): void {
   if (!track) {
@@ -21,7 +23,8 @@ function updateMetadata(track: Track | null): void {
     title: display?.name ?? track.name,
     artist: display?.artist ?? track.artist,
     album: matched?.album ?? (typeof track.album === 'string' ? track.album : undefined),
-    artwork: cover ? [{ src: cover }] : []
+    // 系统媒体面板只显示小图；原图（常见 3000px PNG）会在播放宿主主线程整张解码
+    artwork: cover ? [{ src: sizedImage(cover, MEDIA_ARTWORK_PX), sizes: `${MEDIA_ARTWORK_PX}x${MEDIA_ARTWORK_PX}` }] : []
   })
 }
 

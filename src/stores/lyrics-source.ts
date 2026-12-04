@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Track } from '../types/domain'
-import { LYRIC_ORIGINS, LYRIC_PRIORITY_SOURCES, normalizeLyricSearch, type LyricPrioritySource, type LyricSourceHealth, type LyricSourceProbe, type LyricOrigin, type LyricSourcePreference, type LyricSourceCandidate, type RememberedLyricSource, type LyricSourceActions, type LyricSearchInput } from '../types/lyrics-source'
+import { LYRIC_HIT_ORIGINS, LYRIC_ORIGINS, LYRIC_PRIORITY_SOURCES, normalizeLyricSearch, type LyricPrioritySource, type LyricSourceHealth, type LyricSourceProbe, type LyricOrigin, type LyricSourcePreference, type LyricSourceCandidate, type RememberedLyricSource, type LyricSourceActions, type LyricSearchInput } from '../types/lyrics-source'
 import { useToastStore } from './toast'
 
 export const LYRICS_SOURCE_STORAGE_KEY = 'simplemusic-lyrics-source-v1'
@@ -179,6 +179,10 @@ export const useLyricsSourceStore = create<LyricsSourceStore>((set, get) => ({
     if (!trackKey(key) || !validToken(token) || (requested !== undefined && !origin(requested))) throw new Error('无效的歌词查询')
     if (search != null && !normalized) throw new Error('请输入有效的歌名和歌手名')
     return runtime().queryCandidates(key, token, requested, search === null ? null : normalized)
+  },
+  async selectHit(key, token, requested, hitId) {
+    if (!trackKey(key) || !validToken(token) || !LYRIC_HIT_ORIGINS.includes(requested) || typeof hitId !== 'string' || !hitId || hitId.length > 600) throw new Error('无效的搜索结果')
+    return runtime().selectHit(key, token, requested, hitId)
   },
   cancelSelection(token) {
     if (!validToken(token)) throw new Error('无效的歌词选择会话')

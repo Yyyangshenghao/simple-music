@@ -8,7 +8,7 @@ import { TRACK_WINDOW, windowIndicesFor, windowSpan, buildQueue } from '../lib/l
 import type { Playlist, Track } from '../types/domain'
 import type { PlaylistDetailMeta } from '../lib/music-service'
 import { providerAccountSession } from '../lib/provider-account-session'
-import { isProviderId } from '../providers/types'
+import { isFallbackOnlyProvider, isProviderId } from '../providers/types'
 import { isProviderParticipating, useProviderStore } from '../stores/providers'
 import { useLikesStore } from '../stores/likes'
 
@@ -195,7 +195,7 @@ export function useLazyPlaylist(playlist: Playlist, initialTracks?: Track[]) {
   const service = serviceFor(playlist.source)
   const available = useProviderStore((state) =>
     !isProviderId(playlist.source)
-      || (state.byId[playlist.source].enabled && state.byId[playlist.source].auth === 'authenticated' && state.byId[playlist.source].playbackAvailable !== false)
+      || (state.byId[playlist.source].enabled && (state.byId[playlist.source].auth === 'authenticated' || isFallbackOnlyProvider(playlist.source)) && state.byId[playlist.source].playbackAvailable !== false)
   )
   const accountSession = useProviderStore(() => playlistAccountSession(playlist))
   useLikesStore((state) => isQQLikedPlaylist(playlist) ? state.qqMutationRevision : 0)

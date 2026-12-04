@@ -76,9 +76,9 @@ export function SearchHistory({ terms, onSelect, onRemove, onClear }: SearchHist
         </div>
         <button type="button" className={styles.clear} onClick={onClear}>清空</button>
       </div>
-      <div id={listId} ref={listRef} className={styles.terms}>
+      <div id={listId} ref={listRef} className={styles.terms} data-glide-list>
         {visibleTerms.map(term => (
-          <div className={styles.bubble} key={term}>
+          <div className={styles.bubble} key={term} data-glide-item>
             <button type="button" className={styles.term} title={term} onClick={() => onSelect(term)}>{term}</button>
             <button type="button" className={styles.remove} title={`删除：${term}`} aria-label={`删除搜索历史：${term}`} onClick={() => onRemove(term)}><CloseIcon size={12} /></button>
           </div>

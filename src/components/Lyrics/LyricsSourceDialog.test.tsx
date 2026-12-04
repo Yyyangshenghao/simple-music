@@ -37,6 +37,8 @@ vi.mock('../../hooks/useBilibiliTrackDisplay', async () => ({
   useBilibiliTrackDisplay: (await import('../../lib/bilibili-track-display')).bilibiliTrackDisplay,
 }))
 
+import { Button } from '@astryxdesign/core/Button'
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { LyricsSourceSelection } from './LyricsSourceDialog'
 import { BilibiliSongCandidates } from './BilibiliSongCandidates'
 
@@ -55,9 +57,11 @@ function render(playing: Track = track) {
   return LyricsSourceSelection({ track: playing })
 }
 function button(element: ReactElement, text: string) {
-  const result = elements(element, 'button').find((element) => element.props.children === text)
-  if (!result) throw new Error(`按钮不存在：${text}`)
-  return result
+  const native = elements(element, 'button').find((element) => element.props.children === text)
+  if (native) return native
+  const astryx = elements(element, Button).find((element) => element.props.label === text)
+  if (!astryx) throw new Error(`按钮不存在：${text}`)
+  return { props: { ...astryx.props, disabled: astryx.props.isDisabled } }
 }
 
 beforeEach(() => {
@@ -118,6 +122,21 @@ describe('歌词来源选择交互', () => {
     expect(elements(render(), 'button').find((button) => button.props['aria-label'] === '重新查找酷狗音乐')!.props.disabled).toBe(true)
   })
 
+  it('手动搜索中点到没有歌词的结果，只提示这一条，来源不变灰、不挪到失效组', () => {
+    h.state.sourceOrder = ['apple', 'netease', 'qq', 'amll', 'kugou']
+    const hits = [{ id: 'a', name: '快餐', artist: 'A' }, { id: 'b', name: '快餐', artist: 'B' }]
+    h.state.candidates = [candidate('qq'), { ...candidate('netease'), status: 'empty', message: '未找到本曲歌词', preview: [], hits, hitId: 'b' }, { ...candidate('qq'), origin: 'kugou', status: 'empty' }]
+    const rows = () => elements(render(), 'button').filter((button) => button.props.role === 'radio' && button.props.children.props?.origin && button.props.children.props.origin !== 'auto')
+    expect(rows().map((button) => button.props.children.props.origin)).toEqual(['netease', 'qq', 'kugou'])
+    const netease = rows()[0]
+    expect(netease.props['data-available']).toBe(true)
+    expect(netease.props.children.props.dim).toBe(false)
+    expect(elements(render(), 'span').some((span) => span.props.children === '这条结果没有歌词 · 2 条结果')).toBe(true)
+    expect(elements(render(), 'button').some((button) => button.props['aria-label'] === '重新查找网易云音乐')).toBe(false)
+    h.state.candidates[1] = { ...h.state.candidates[1], status: 'login', message: '需登录' }
+    expect(rows().find((button) => button.props.children.props.origin === 'netease')!.props.children.props.dim).toBe(true)
+  })
+
   it('预览只查询候选，按确认后才应用，并默认记住本首选择', async () => {
     let element = render()
     elements(element, 'button').find((button) => button.props.role === 'radio' && button.props.children.props.origin === 'qq')!.props.onClick()
@@ -169,7 +188,7 @@ describe('歌词来源选择交互', () => {
     h.state.requestedOrigin = 'qq'
     h.state.remembered = { 'netease:1': { origin: 'netease' } }
     let element = render()
-    elements(element, 'input')[0].props.onChange({ target: { checked: false } })
+    elements(element, CheckboxInput)[0].props.onChange(false)
     element = render()
     expect(elements(element, 'p').some((element) => Array.isArray(element.props.children) && element.props.children.includes('网易云音乐'))).toBe(true)
     expect(h.state.chooseSource).not.toHaveBeenCalled()

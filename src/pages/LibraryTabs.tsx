@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { cancelFrame, frame, motion, type MotionStyle, useMotionValue, useSpring, useTransform, useVelocity } from 'motion/react'
+import { cancelFrame, frame, motion, type MotionStyle, useMotionValue, useSpring, useTransform } from 'motion/react'
 import { liquidLensGrip, liquidLiftSpring, liquidPillSpring } from '../lib/motion-presets'
 import { useMotion } from '../hooks/useMotion'
+import { useMotionVelocity } from '../hooks/useMotionVelocity'
+import { useSettingsStore } from '../stores/settings'
 import { LiquidLensRenderer, lensOutline, lensRect, rasterizeTabStrip } from '../lib/liquid-lens'
 import styles from './LibraryPage.module.css'
 
@@ -13,6 +15,8 @@ const TRANSIT_LIFT_MS = 260
 const HOLD_LIFT_MS = 140
 /** 透镜放大倍数。 */
 const LENS_MAGNIFY = 1.08
+/** 新画布延后创建 WebGL 上下文的时长：页面或面板刚出现时 GPU 正忙，实测此时创建要 30–50ms，500ms 后约 2ms。 */
+const LENS_INIT_DELAY_MS = 500
 /** 静置与浮起时的斜面宽度、折射深度（占透镜高度）：静置斜面窄，只弯折边缘不碰文字；浮起后更厚。 */
 const REST_LENS = { bezel: 0.1, depth: 0.04 }
 const LIFT_LENS = { bezel: 0.22, depth: 0.09 }
@@ -34,14 +38,14 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   const rootRef = useRef<HTMLDivElement>(null)
   const gesture = useRef<{ pointer: number; start: number; startY: number; index: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
-  const holdTimer = useRef<number>()
-  const transitTimer = useRef<number>()
+  const holdTimer = useRef<number | undefined>(undefined)
+  const transitTimer = useRef<number | undefined>(undefined)
   const measured = useRef(false)
   const rootHeight = useRef(0)
   // 各标签相对轨道的偏移，挖空路径按它平移到标签自身坐标系。
   const tabOffsets = useRef<{ left: number; top: number }[]>([])
   const rimId = useId()
-  const syncHole = useRef<() => void>()
+  const syncHole = useRef<(() => void) | undefined>(undefined)
   const lastValue = useRef(value)
   const [ready, setReady] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -55,6 +59,9 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   // 父组件每次渲染都会新建 items，按内容签名触发标签贴图重画。
   const itemsKey = items.map(item => `${item.value}:${item.label}`).join('|')
   const reducedMotion = !useMotion('indicatorMotion')
+  // 玻璃透镜只属于「流体玻璃」风格；简单与毛玻璃下选中项是随风格（--ctl-*）的普通胶囊。
+  const surfaceStyle = useSettingsStore(s => s.surfaceStyle)
+  const lensOn = !reducedMotion && surfaceStyle === 'liquid'
 
   const targetX = useMotionValue(0)
   const targetWidth = useMotionValue(0)
@@ -68,7 +75,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   const lift = useSpring(liftTarget, liquidLiftSpring)
   const flowX = useSpring(flowXTarget, liquidLiftSpring)
   const flowY = useSpring(flowYTarget, liquidLiftSpring)
-  const velocity = useVelocity(x)
+  const velocity = useMotionVelocity(x)
   // 横移越快越拉长变扁，减速撞停时速度反向，形成液滴碰撞回弹。
   const stretch = useTransform(velocity, v => reducedMotion ? 0 : Math.min(Math.abs(v) / 2600, 0.3))
   const scaleX = useTransform(() => 1 + stretch.get() + lift.get() * 0.3)
@@ -102,10 +109,10 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   }
   function setLifted(on: boolean, byPress = false) {
     setHolding(on && byPress)
-    flowXTarget.set(on && byPress && !reducedMotion ? liquidLensGrip.x : 0)
-    flowYTarget.set(on && byPress && !reducedMotion ? liquidLensGrip.y : 0)
-    liftTarget.set(on && !reducedMotion ? 1 : 0)
-    if (reducedMotion) lift.jump(0)
+    flowXTarget.set(on && byPress && lensOn ? liquidLensGrip.x : 0)
+    flowYTarget.set(on && byPress && lensOn ? liquidLensGrip.y : 0)
+    liftTarget.set(on && lensOn ? 1 : 0)
+    if (!lensOn) lift.jump(0)
   }
   function nearest(clientX: number) {
     let index = 0
@@ -160,7 +167,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   }, [items, value, reducedMotion])
 
   useEffect(() => {
-    if (!reducedMotion) return
+    if (lensOn) return
     rest.set(0)
     window.clearTimeout(holdTimer.current)
     window.clearTimeout(transitTimer.current)
@@ -170,13 +177,13 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
     flowYTarget.set(0)
     flowX.jump(0)
     flowY.jump(0)
-  }, [reducedMotion])
+  }, [lensOn])
 
   // 点击/键盘切换：横移途中短暂浮起成透镜，落位后再沉回。
   useEffect(() => {
     if (lastValue.current === value) return
     lastValue.current = value
-    if (gesture.current || reducedMotion) return
+    if (gesture.current || !lensOn) return
     setLifted(true)
     window.clearTimeout(transitTimer.current)
     transitTimer.current = window.setTimeout(() => { if (!gesture.current) setLifted(false) }, TRANSIT_LIFT_MS)
@@ -188,7 +195,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   useEffect(() => {
     if (lastLabel.current === activeLabel) return
     lastLabel.current = activeLabel
-    if (gesture.current || reducedMotion) return
+    if (gesture.current || !lensOn) return
     setLifted(true)
     window.clearTimeout(transitTimer.current)
     transitTimer.current = window.setTimeout(() => { if (!gesture.current) setLifted(false) }, TRANSIT_LIFT_MS)
@@ -228,74 +235,97 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   useEffect(() => {
     const root = rootRef.current
     const canvas = canvasRef.current
-    if (!ready || reducedMotion || glFailed || !root || !canvas) return
-    if (rendererRef.current?.canvas !== canvas) {
-      const created = LiquidLensRenderer.create(canvas)
-      rendererRef.current = created ? { canvas, renderer: created } : null
-    }
-    const renderer = rendererRef.current?.renderer
-    if (!renderer) { setGlFailed(true); return }
-    rest.set(0)
-    let version = 0
-    let disposed = false
-    let lastPalette = ''
-    const paletteKey = () => {
-      const style = getComputedStyle(root)
-      return `${lensRef.current ? getComputedStyle(lensRef.current).color : '#fff'}|${style.getPropertyValue('--sm-bg-base')}|${style.backgroundColor}`
-    }
-    const draw = () => {
-      if (disposed || glass.get() < 0.01) return
-      const rect = lensRect(x.get(), width.get(), 3, rootHeight.current - 6, scaleX.get(), scaleY.get())
-      const l = lift.get()
-      renderer.render({
-        ...rect, magnify: magnify.get(),
-        bezel: rect.height * (REST_LENS.bezel + (LIFT_LENS.bezel - REST_LENS.bezel) * l),
-        depth: rect.height * (REST_LENS.depth + (LIFT_LENS.depth - REST_LENS.depth) * l),
-        flowX: flowX.get(), flowY: flowY.get(),
-      }, window.devicePixelRatio || 1)
-    }
-    const rebuild = async () => {
-      const current = ++version
-      const color = lensRef.current ? getComputedStyle(lensRef.current).color : '#fff'
-      lastPalette = paletteKey()
-      const strip = await rasterizeTabStrip(root, buttons(), color, (window.devicePixelRatio || 1) * LENS_MAGNIFY)
-      if (disposed || current !== version || !strip) return
-      renderer.setStrip(strip.canvas, strip.width, strip.height, strip.backdrop)
-      rest.set(1)
-      draw()
-    }
-    const schedule = () => frame.render(draw)
-    const stops = [x, width, scaleX, scaleY, glass, flowX, flowY].map(value => value.on('change', schedule))
-    // 尺寸连续变化（如标签展开）时等它停下再重画贴图，不逐帧栅格化
-    let resizeTimer: number | undefined
-    const resize = new ResizeObserver(() => {
-      window.clearTimeout(resizeTimer)
-      resizeTimer = window.setTimeout(() => void rebuild(), 90)
-    })
-    resize.observe(root)
-    // 文字色和底色共同决定色散合成；主题变化时同步更新，避免浅底黑字留下暗边。
-    const theme = new MutationObserver(() => {
-      if (paletteKey() !== lastPalette) void rebuild()
-    })
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent', 'style'] })
-    const onLost = (event: Event) => { event.preventDefault(); setGlFailed(true) }
-    canvas.addEventListener('webglcontextlost', onLost)
-    void rebuild()
-    void document.fonts?.ready.then(() => void rebuild())
-    return () => {
-      disposed = true
+    if (!ready || !lensOn || glFailed || !root || !canvas) return
+    const setup = (): (() => void) | undefined => {
+      if (rendererRef.current?.canvas !== canvas) {
+        const created = LiquidLensRenderer.create(canvas)
+        rendererRef.current = created ? { canvas, renderer: created } : null
+      }
+      const renderer = rendererRef.current?.renderer
+      if (!renderer) { setGlFailed(true); return }
       rest.set(0)
-      stops.forEach(stop => stop())
-      cancelFrame(draw)
-      window.clearTimeout(resizeTimer)
-      resize.disconnect()
-      theme.disconnect()
-      canvas.removeEventListener('webglcontextlost', onLost)
+      let version = 0
+      let disposed = false
+      let lastPalette = ''
+      const paletteKey = () => {
+        const style = getComputedStyle(root)
+        return `${lensRef.current ? getComputedStyle(lensRef.current).color : '#fff'}|${style.getPropertyValue('--sm-bg-base')}|${style.backgroundColor}`
+      }
+      const draw = () => {
+        if (disposed || glass.get() < 0.01) return
+        const rect = lensRect(x.get(), width.get(), 3, rootHeight.current - 6, scaleX.get(), scaleY.get())
+        const l = lift.get()
+        renderer.render({
+          ...rect, magnify: magnify.get(),
+          bezel: rect.height * (REST_LENS.bezel + (LIFT_LENS.bezel - REST_LENS.bezel) * l),
+          depth: rect.height * (REST_LENS.depth + (LIFT_LENS.depth - REST_LENS.depth) * l),
+          flowX: flowX.get(), flowY: flowY.get(),
+        }, window.devicePixelRatio || 1)
+      }
+      const rebuild = async () => {
+        if (disposed) return
+        const current = ++version
+        const color = lensRef.current ? getComputedStyle(lensRef.current).color : '#fff'
+        lastPalette = paletteKey()
+        const strip = await rasterizeTabStrip(root, buttons(), color, (window.devicePixelRatio || 1) * LENS_MAGNIFY)
+        if (!strip) return
+        if (!disposed && current === version) renderer.setStrip(strip.canvas, strip.width, strip.height, strip.backdrop)
+        // 贴图已上传到 GPU（或已过期），立即释放离屏画布的位图。
+        strip.canvas.width = 0
+        strip.canvas.height = 0
+        if (disposed || current !== version) return
+        rest.set(1)
+        draw()
+      }
+      const schedule = () => frame.render(draw)
+      const stops = [x, width, scaleX, scaleY, glass, flowX, flowY].map(value => value.on('change', schedule))
+      // 尺寸连续变化（如标签展开）时等它停下再重画贴图，不逐帧栅格化
+      let resizeTimer: number | undefined
+      const resize = new ResizeObserver(() => {
+        window.clearTimeout(resizeTimer)
+        resizeTimer = window.setTimeout(() => void rebuild(), 90)
+      })
+      resize.observe(root)
+      // 文字色和底色共同决定色散合成；主题变化时同步更新，避免浅底黑字留下暗边。
+      // 根节点 style 在切歌时会被氛围色补间连续改写，取色要强制整页样式重算，等变动停下再比对一次。
+      let themeTimer: number | undefined
+      const theme = new MutationObserver(() => {
+        window.clearTimeout(themeTimer)
+        themeTimer = window.setTimeout(() => { if (!disposed && paletteKey() !== lastPalette) void rebuild() }, 120)
+      })
+      theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent', 'style'] })
+      const onLost = (event: Event) => { event.preventDefault(); setGlFailed(true) }
+      canvas.addEventListener('webglcontextlost', onLost)
+      void rebuild()
+      void document.fonts?.ready.then(() => void rebuild())
+      return () => {
+        disposed = true
+        rest.set(0)
+        stops.forEach(stop => stop())
+        cancelFrame(draw)
+        window.clearTimeout(resizeTimer)
+        window.clearTimeout(themeTimer)
+        resize.disconnect()
+        theme.disconnect()
+        canvas.removeEventListener('webglcontextlost', onLost)
+        // effect 重跑仍复用原画布；只有画布真正卸载才释放其 WebGL 上下文。
+        queueMicrotask(() => {
+          if (canvasRef.current === canvas) return
+          if (rendererRef.current?.canvas === canvas) rendererRef.current = null
+          renderer.dispose()
+        })
+      }
     }
-  }, [ready, reducedMotion, glFailed, itemsKey])
+    // 已有上下文的画布直接复用；新画布等出现动画过去再建 WebGL 上下文，避免在 GPU 最忙时同步等待。
+    // 透镜就绪前选中底板照常显示，就绪后渐显。
+    if (rendererRef.current?.canvas === canvas) return setup()
+    let cleanup: (() => void) | undefined
+    const timer = window.setTimeout(() => { cleanup = setup() }, LENS_INIT_DELAY_MS)
+    return () => { window.clearTimeout(timer); cleanup?.() }
+  }, [ready, lensOn, glFailed, itemsKey])
 
   // WebGL 不可用时 DOM 副本同步渲染，可直接作为静置玻璃。
-  useEffect(() => { if (glFailed && !reducedMotion) rest.set(1) }, [glFailed, reducedMotion])
+  useEffect(() => { if (glFailed && lensOn) rest.set(1) }, [glFailed, lensOn])
 
   const activeIndex = items.findIndex(item => item.value === value)
   const content = (item: TabItem<T>) => <>
@@ -331,7 +361,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
         window.clearTimeout(holdTimer.current)
         current.moved = true; setDragging(true); setLifted(true, true)
       }
-      if (!reducedMotion && liftTarget.get() > 0) {
+      if (lensOn && liftTarget.get() > 0) {
         const root = event.currentTarget
         const lag = event.clientX - root.getBoundingClientRect().left + root.scrollLeft - x.get() - width.get() / 2
         flowXTarget.set(Math.max(-1, Math.min(1, liquidLensGrip.x + lag / liquidLensGrip.travel)))
@@ -378,7 +408,13 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
         buttons()[next]?.focus()
       }}
     >{content(item)}</button>)}
-    {ready && !reducedMotion && <motion.span
+    {/* 无透镜时胶囊内叠一层选中色的标签副本：拖动经过的标签在实色/玻璃胶囊上也看得清。 */}
+    {ready && !lensOn && <motion.span className={styles.tabPillInk} aria-hidden="true" style={{ x, width, scaleX, scaleY }}>
+      <motion.span className={styles.tabLensCopy} style={{ x: lensCopyX, scaleX: lensCopyScaleX, scaleY: lensCopyScaleY, transformOrigin: lensCopyOrigin }}>
+        {items.map(item => <span key={item.value} data-active={item.value === value || undefined} className={`${styles.subTab}${tabClassName ? ` ${tabClassName}` : ''}`}>{content(item)}</span>)}
+      </motion.span>
+    </motion.span>}
+    {ready && lensOn && <motion.span
       ref={lensRef}
       className={styles.tabLens}
       aria-hidden="true"
@@ -391,7 +427,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
         </motion.span>}
       </motion.span>
       <svg className={styles.tabLensRim} width="100%" height="100%">
-        <defs><linearGradient id={rimId} x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+        <defs><linearGradient id={rimId} x1="0.3" y1="0" x2="0.7" y2="1" gradientUnits="objectBoundingBox">
           <stop offset="0" stopColor="white" stopOpacity="0.5" />
           <stop offset="0.45" stopColor="white" stopOpacity="0.06" />
           <stop offset="1" stopColor="white" stopOpacity="0.2" />

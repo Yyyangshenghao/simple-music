@@ -2,6 +2,7 @@ import { usePlayerStore } from '../stores/player'
 import { stepPlayback } from './playback-controls'
 import { useSettingsStore } from '../stores/settings'
 import { useVisualStore } from '../stores/visual'
+import { runShortcutAction } from './shortcut-actions'
 
 let stopDesktopControls: (() => void) | undefined
 
@@ -36,9 +37,21 @@ export function initDesktopPlaybackControls(): () => void {
       case 'volume-down':
         player.setVolume(Math.max(0, player.volume - 0.05))
         break
+      case 'like':
+        // 与红心快捷键同一路径：不支持时提示，取消红心按设置弹确认。
+        runShortcutAction('like')
+        break
       case 'desktop-lyrics': {
         const visual = useVisualStore.getState()
         visual.updateFx({ desktopLyrics: !visual.fx.desktopLyrics })
+        break
+      }
+      case 'mini-player':
+        runShortcutAction('mini-player')
+        break
+      case 'notch': {
+        const settings = useSettingsStore.getState()
+        settings.setNotchEnabled(!settings.notchEnabled)
         break
       }
       case 'sync-off':

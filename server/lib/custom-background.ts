@@ -33,8 +33,8 @@ const ID_PATTERN = new RegExp(`^[a-f0-9]{32}\\.(${CUSTOM_BACKGROUND_EXTENSIONS.j
 
 export class CustomBackgroundError extends Error {}
 
-/** 背景图长边上限：原图多大，界面就按多大解码并上传 GPU（10000×5625 约 225MB），4K 足够铺满屏幕。 */
-export const BACKGROUND_IMAGE_MAX_EDGE = 3840
+/** 背景图长边上限：原图多大，界面就按多大解码并上传 GPU（10000×5625 约 225MB）；背景叠了模糊与压暗，1920 看不出差别。 */
+export const BACKGROUND_IMAGE_MAX_EDGE = 1920
 
 /** 按原格式编码的缩小图；返回 null 表示不需要缩小或无法处理，保留原文件。 */
 export type BackgroundImageShrinker = (sourcePath: string, maxEdge: number) => Promise<Buffer | null>

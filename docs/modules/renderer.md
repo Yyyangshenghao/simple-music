@@ -88,13 +88,13 @@ Windows/Linux 的关闭确认使用紧凑的主题 `<dialog>`：单选缩回托�
 - `desktop-playback-controls.ts` — 宿主持有托盘与迷你条的共用命令订阅；上下首保留刷歌分发，`sync-off` 只落回设置。
 - `global-shortcuts.ts` — 宿主持有全局热键注册和原生菜单命令，设置/录入变化时同步；丢弃旧注册回复，停止后解除订阅与绑定，界面重新挂载不重新注册。
 - `lyrics-loader.ts` — 宿主持有歌词请求；原曲与实际曲按来源/ID 去重，保留原曲归属与实际歌词来源。切歌、参与平台及相关账号会话变化时取消旧请求，过期成功/失败不回写；账号交换中失效的活跃请求降为空词并结束加载。本地 LRC 取消信号透传本地 API；网易逐字音译沿用同时间轴的 `yromalrc` 优先及旧 `romalrc` 补位规则。
-- `lyrics-clock.ts` — 播放进度与歌词偏移驱动行/逐字进度；普通音频不创建定时器，MusicKit 仅 playing 时使用 50ms 连续时钟，暂停/拖动即时定位。游戏纯播放取消位置订阅，保留桌面歌词时降低到 250ms；停止时释放订阅和时钟，不创建或销毁音频引擎。
+- `lyrics-clock.ts` — 播放进度与歌词偏移驱动行/逐字进度；普通音频不创建定时器，MusicKit 仅 playing 时使用 50ms 连续时钟，暂停/拖动即时定位。游戏模式在桌面歌词、迷你条、刘海都没开时取消位置订阅，否则照常走时；停止时释放订阅和时钟，不创建或销毁音频引擎。
 - `lyric-service.ts` — 歌词来源与播放平台分开：网易/QQ 先看 `lyricsPlatformSources`（设置页每个来源一个开关，关闭后账号与游客都不用），已登录且参与播放用账号，否则按 `lyricsGuestSources`（无界面，重新启用平台时恢复）以游客查询（请求带 `guest=1`，失败不触发账号失效）；Apple 只用账号。游客搜索只发送“歌名 歌手”关键词。
 - `lyrics-fetch.ts` — 提供各来源原生歌词解析及旧版兼容补全链；现行顺序选择由 `lyrics-loader.ts` 经 `lyrics-source-query.ts` 逐项查询，QQ 原生支持 QRC、AMLL 的 QQ 映射支持 MID 与数字 ID，酷狗按歌名/歌手/时长查 KRC；匹配校验歌手、录音版本、ISRC、曲长及逐字结束时间。补全沿用宿主会话与账号守卫，保留偏移；游客与账号结果分开缓存；本地已有歌词不自动跨平台替换，没有本地歌词时只用标签身份（`localTagged`）匹配。
-- `desktop-lyrics-sync.ts` — 宿主持有桌面歌词开关、外观、逐字时钟与原生字号/锁定/关闭回写；高频仅发送单字段时钟，关闭或游戏模式停逐字同步。拖框回传后普通更新省略字号，用户改字号及游戏确认序号重配仍发送完整配置；停止后旧事件和迟到失败提示失效，原生窗口由主进程关闭且保留开启偏好。
+- `desktop-lyrics-sync.ts` — 宿主持有桌面歌词开关、外观、逐字时钟与原生字号/锁定/关闭回写；高频仅发送单字段时钟，关闭时停逐字同步，游戏模式外观不降级。拖框回传后普通更新省略字号，用户改字号及游戏确认序号重配仍发送完整配置；停止后旧事件和迟到失败提示失效，原生窗口由主进程关闭且保留开启偏好。
 - `wallpaper-sync.ts` — 宿主持有完整 Fx 参数同步；游戏中暂停，每次退出/确认补发最新快照。React 卸载不停止推送，重挂不重发，停止解除 store 订阅并接住迟到 IPC 失败；不改变主进程壁纸开关与恢复职责。
-- `ambient-palette-sync.ts` — 宿主持有当前封面的 Image/Canvas 采样与平均亮度，保留游戏/刷歌暂停、普通切页和同封面不重取规则；取消图片并丢弃旧回调，无封面或失败回退默认值。React 卸载不停止生产，停止运行时解除订阅并保留末态，不运行 CSS 补间计时器。
-- `mini-player-sync.ts` — 宿主持有迷你条状态、返回快捷键、1Hz 进度及拖宽回写；游戏模式暂停推送且保留偏好；冷偏好由运行时在初值查询先完成时恢复一次，停止后取消所有订阅和计时。歌词和封面氛围色由运行时生产，CSS 颜色补间仍由 App hooks 管理。
+- `ambient-palette-sync.ts` — 宿主持有当前封面的 Image/Canvas 采样与平均亮度，保留刷歌暂停、普通切页和同封面不重取规则，游戏模式只在迷你条或刘海开着时取色；取消图片并丢弃旧回调，无封面或失败回退默认值。React 卸载不停止生产，停止运行时解除订阅并保留末态，不运行 CSS 补间计时器。
+- `mini-player-sync.ts` — 宿主持有迷你条状态、返回快捷键、1Hz 进度及拖宽回写；游戏模式下照常推送；冷偏好由运行时在初值查询先完成时恢复一次（游戏模式同样恢复），停止后取消所有订阅和计时。歌词和封面氛围色由运行时生产，CSS 颜色补间仍由 App hooks 管理。
 - `game-mode-sync.ts` — 宿主持有游戏模式广播与初值查询；先订阅后读取，确认初值后才允许恢复迷你窗口，丢弃迟到初值及停止后的事件。
 - `apple-music-playback.ts` / `apple-audio-spectrum.ts` — Apple Music 播放命令与后台状态同步；按系统权限尝试采集只读音轨供可视化使用，采集失败不阻断播放。
 - `playback-resolver.ts` / `track-match.ts` / `track-preload.ts` — 多平台候选解析、保守同曲匹配和相邻曲目预加载。歌词游客匹配用独立缓存键（`#guest`），播放跨源兜底读不到；游客搜索为空时不写负缓存。
@@ -174,9 +174,9 @@ Windows/Linux 的关闭确认使用紧凑的主题 `<dialog>`：单选缩回托�
 
 顶栏 `TaskBubble` 按需从头像旁浮现，`TaskPanel` 分下载与伴奏两区展示进度、等待及终态记录，支持暂停开始新任务、取消、重试和目录管理；`task-center` 的面板与已读状态只属于主窗口，入队与恢复不会自动弹面板。两队列收尾且无失败时，查看结果后关闭或 90 秒无人查看会收起入口。伴奏完成记录由后台内存保留至本次运行结束，上限 50 条；关闭面板、最小化或卸载 App 不停止下载。未完成任务通过 schema 1 的 `simplemusic-download-queue` 保存，重启后在面板等待手动继续；完成/失败历史仅在当前运行保留。首次下载目录沿用旧缓存配置，再独立保存；改下载目录只影响新任务，完整缓存可直接导出为可读文件名和真实音频扩展名。恢复是任务级重试，不是字节断点续传；文件已导出但成功响应丢失时，重试可能另存一个同名副本，原文件不覆盖。存储不可用时面板显示恢复风险，持续失败不能保证退出后的任务保留。设置将歌曲下载和播放器离线音频分别展示，清理缓存不删除导出文件。
 
-页面:`ExplorePage`(当前内容平台的原生推荐)、`LibraryPage`(应用歌单、在线歌单/收藏、最近播放、已下载、本地音乐)、`AppPlaylistPage`(独立歌单编辑与跨源播放)、`RoamPage`、`ShuangePage`、`ToplistPage`、`AppleChartPage`、`ArtistPage`、`ArtistSongsPage`、`SearchPage`、`SettingsPage` 与 `ReleaseHistoryPage`。`GlobalContentProviderDock` 在布局层统一控制探索与我的库。已下载列出下载目录中的歌曲文件与下载记录(`server/lib/download-library.ts`)，独立于在线平台登录态，支持按标题、艺人或专辑搜索、按保存时间/标题/艺人排序、播放当前筛选列表与逐曲删除；删除把文件移到废纸篓，同一文件被多首记录共用时只移除记录，在系统里直接删掉的文件下次读列表时自动剔除。“更多”菜单提供追加队列和进入多选，复用框选、Shift 连选、鼠标全选/退出与吸顶操作栏；已下载的网易/QQ 歌曲追加队列无需登录，不改变当前播放。批量删除先确认，按所选记录快照逐项删除，`savedAt` 不匹配时服务端拒绝；取消、选区变化或退出多选停止后续请求，完成后回查列表，失败项保留供重试。组件按域分目录:`Layout/`(WindowChrome、TopBar、AppShell 转场与背景层)、`Player/`、`Lyrics/`(LyricsPanel、StageLyrics 3D 舞台、KtvLine 逐字、DesktopLyrics)、`Explore/`、`Playlist/`、`Roam/`、`Shuange/`、`Search/`、`Shelf/`、`Visualizer/`、`Update/`、`ui/`。
+页面:`ExplorePage`(当前内容平台的原生推荐)、`LibraryPage`(应用歌单、在线歌单/收藏、最近播放、已下载、本地音乐)、`AppPlaylistPage`(独立歌单编辑与跨源播放)、`RoamPage`、`ShuangePage`、`ToplistPage`、`AppleChartPage`、`ArtistPage`、`ArtistSongsPage`、`SearchPage`、`SettingsPage` 与 `ReleaseHistoryPage`。`GlobalContentProviderDock` 在布局层统一控制探索与我的库。已下载列出下载目录中的歌曲文件与下载记录(`server/lib/download-library.ts`)，独立于在线平台登录态，支持按标题、艺人或专辑搜索、按保存时间/标题/艺人排序、播放当前筛选列表与逐曲删除；删除把文件移到废纸篓，同一文件被多首记录共用时只移除记录，在系统里直接删掉的文件下次读列表时自动剔除。“更多”菜单提供追加队列和进入多选，复用框选、Shift 连选、鼠标全选/退出与吸顶操作栏；已下载的网易/QQ 歌曲追加队列无需登录，不改变当前播放。批量删除先确认，按所选记录快照逐项删除，`savedAt` 不匹配时服务端拒绝；取消、选区变化或退出多选停止后续请求，完成后回查列表，失败项保留供重试。组件按域分目录:`Layout/`(WindowChrome、TopBar、AppShell 转场与背景层)、`Player/`、`Lyrics/`(LyricsPanel、StageLyrics 3D 舞台、KtvLine 逐字、DesktopLyrics)、`Explore/`、`Playlist/`、`Roam/`、`Shuange/`、`Search/`、`Visualizer/`、`Update/`、`ui/`。
 
-样式:CSS Modules 与组件同目录;设计 token 全部在 `src/styles/tokens.css`(`--sm-*` 基础、`--glass-*` 玻璃层级、`--ambient-*` 氛围色、`--audio-energy`)；氛围色与音频能量变量经 `@property` 注册，其余使用普通 CSS 自定义属性。`reduce-transparency` 开关(见 settings store)经 `App.tsx` 写 `data-reduce-transparency` 属性,tokens.css 内对应分支把玻璃 blur 降为纯色底、流体背景退化为静态霞光。
+样式:CSS Modules 与组件同目录;设计 token 全部在 `src/styles/tokens.css`(`--sm-*` 基础、`--glass-*` 玻璃层级、`--ambient-*` 氛围色、`--audio-energy`)；氛围色与音频能量变量经 `@property` 注册，其余使用普通 CSS 自定义属性。界面风格 `surfaceStyle`(`plain`/`frosted`/`liquid`,见 settings store)经 `App.tsx` 写根节点 `data-surface-style`,tokens.css 按属性切换 `--glass-*` 面板与 `--surface-btn-*` 按钮表面;只切换面板、菜单与弹窗的 `--glass-*`,按钮保持各组件自己的样式。简单风格去掉全部背景模糊。
 
 我的库的本地、离线和最近播放列表复用 `VirtualList`，仅渲染可视区及 overscan；曲目行固定 56px，库列表步长为 58px（含 2px 间距）。筛选、排序与播放队列派生值复用，点击下标始终对应完整筛选结果。播放进度订阅集中在滑轨子组件，音量订阅集中在音量组，避免频繁唤醒封面、队列和菜单。播放持久化只缓存当前不可变队列与随机顺序的序列化结果，保持原 schema、断点恢复及配额不足的占位降级。
 
@@ -190,7 +190,7 @@ Windows/Linux 的关闭确认使用紧凑的主题 `<dialog>`：单选缩回托�
 - 全屏 WebGL(LiquidEther / Visualizer Scene)同屏只跑一个。
 - 异步加载要用会话计数 ref 丢弃过期响应(参考 `ProviderRecommendationSection.sessionRef`)。
 - `Track.duration` 单位是毫秒(见根 CLAUDE.md 关键约定)。
-- 在线平台只接受 `ProviderId`(`netease`/`qq`/`apple`/`kugou`/`bilibili`/`qishui`)，本地音乐是 `MusicSource` 另加的一种值；新增分支不能把 `local` 落进网易兜底。`bilibili` 是默认关闭的无账号音源，在“音源与账户”里与其他平台同列启用；开启后，聚合搜索可按哔哩哔哩筛选音乐区视频并点播原视频音频。跨源兜底时固定排在最后，内容平台切换、我的库和歌词来源不包含哔哩哔哩。顺序里有兜底平台时解析器把试听片段推到最后，先找完整音频；B 站音频不写播放缓存。Apple Music 受保护音频不进入普通跨源直链或离线缓存，歌词匹配是独立流程。
+- 在线平台只接受 `ProviderId`(`netease`/`qq`/`apple`/`kugou`/`bilibili`/`qishui`)，本地音乐是 `MusicSource` 另加的一种值；新增分支不能把 `local` 落进网易兜底。`bilibili` 是默认关闭的无账号音源，在“音源与账户”里与其他平台同列启用；开启后，聚合搜索可按哔哩哔哩筛选音乐区视频并点播原视频音频。跨源兜底时固定排在最后，内容平台切换、我的库和歌词来源不包含哔哩哔哩。顺序里有兜底平台时解析器把试听片段推到最后，先找完整音频；B 站音频不写播放缓存。Apple Music 受保护音频不进入普通跨源直链或离线缓存，歌词匹配是独立流程。B 站取词分两层：封面与歌名展示只用严格识别（`bilibili-song-identity`，时长 ±3 秒、唯一候选）；取歌词在严格识别认不出时改用多平台评分（`bilibili-lyric-pick`，参考 Lyricify/LDDC：歌名、歌手、时长分档相加，时长 8 秒内，标签歌手、多平台收录、搜索排名加分，分不开时取前几名歌词与标题摘句/简介/评论核对），选出的身份只在内存里供取词，不写封面存档。演奏、鼓谱、翻唱、现场等非原唱视频不取原曲歌词。改动后跑 `npm run eval:bilibili`，配错须为 0。
 
 应用歌单由 `app-playlists` store 独立管理。详情经 `app-playlist` 路由打开，保留我的库原分类与滚动位置。播放时按当前平台参与状态、本地文件存在性和完整离线状态快照筛选并复制曲目；编辑、删除不改当前队列。新增与重命名复用主题原生 `<dialog>`，对话框中暂停应用快捷键并避让祖先多选捕获，取消或卸载后迟到集合解析不得保存。
 

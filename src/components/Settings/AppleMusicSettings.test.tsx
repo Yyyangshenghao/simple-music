@@ -104,20 +104,20 @@ describe('Apple Music 设置', () => {
   it('地区：未登录可选登录页地区，登录后显示账号地区并禁用', () => {
     h.account = { ...connected, loggedIn: false, connected: false, loginStorefront: 'us' }
     let html = renderToStaticMarkup(<AppleMusicRegionSelect />)
-    expect(html).toContain('aria-label="Apple Music 地区"')
+    expect(html).toMatch(/<button[^>]*aria-label="Apple Music 地区"[^>]*role="combobox"/)
     expect(html).toContain('美国')
-    expect(html).not.toMatch(/<button[^>]*disabled/)
+    expect(html).not.toMatch(/<button[^>]*role="combobox"[^>]*aria-disabled="true"/)
     expect(html).toContain('选与 Apple 账号一致的地区')
 
     h.account = { ...connected, loginStorefront: '' }
     html = renderToStaticMarkup(<AppleMusicRegionSelect />)
     expect(html).toContain('中国大陆')
-    expect(html).toMatch(/<button[^>]*disabled/)
+    expect(html).toMatch(/<button[^>]*role="combobox"[^>]*aria-disabled="true"/)
     expect(html).toContain('账号地区：中国大陆')
 
     h.account = { ...connected, loggedIn: false, connected: false }
     h.phase = 'waiting'
-    expect(renderToStaticMarkup(<AppleMusicRegionSelect />)).toMatch(/<button[^>]*disabled/)
+    expect(renderToStaticMarkup(<AppleMusicRegionSelect />)).toMatch(/<button[^>]*role="combobox"[^>]*aria-disabled="true"/)
   })
 
   it('地区：开发者令牌模式不显示', () => {

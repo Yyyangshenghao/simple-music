@@ -9,8 +9,9 @@ import { applyUpstreamProxy, setSystemProxyAddresses } from '../server/lib/upstr
 import { OfficialAppleMusicSession } from './modules/apple-music-web-session'
 import { applySessionProxy, registerProxyAuth, resolveSystemProxy, watchSystemProxy } from './modules/session-proxy'
 import { focusMainWindow } from './modules/window-manager'
+import { setServerPorts } from './server-ports'
 
-let handle: { port: number; close(): void } | null = null
+let handle: { port: number; ports: number[]; close(): void } | null = null
 let apiToken = ''
 let appleMusicWeb: OfficialAppleMusicSession | undefined
 let stopProxyWatch: (() => void) | null = null
@@ -103,6 +104,7 @@ export async function bootServer(): Promise<{ port: number; token: string }> {
   void appleMusicWeb.restore()
   // 旧版「离线音乐」迁移为下载记录；后台进行，下载列表与改缓存目录会等它完成。
   void reconcileDownloads(userDataDir, defaultSongDownloadDir)
+  setServerPorts(handle.ports)
   return { port: handle.port, token: apiToken }
 }
 

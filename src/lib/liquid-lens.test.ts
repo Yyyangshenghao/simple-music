@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lensOutline, lensRect } from './liquid-lens'
+import { lensOutline, lensRect, snellBend } from './liquid-lens'
 
 describe('lensRect', () => {
   it('未缩放时等于布局矩形', () => {
@@ -52,5 +52,23 @@ describe('流体轮廓', () => {
       expect(y * 4).toBeCloseTo(full[i][1], 1)
     })
     expect(lensOutline({ ...rect, width: 0, height: 0 })).toBe('')
+  })
+})
+
+describe('斯涅尔折射剖面', () => {
+  it('外沿最强、向内单调衰减到 0', () => {
+    expect(snellBend(0)).toBeCloseTo(1, 5)
+    expect(snellBend(1)).toBe(0)
+    let last = Infinity
+    for (let t = 0; t <= 1.0001; t += 0.05) {
+      const value = snellBend(t)
+      expect(value).toBeLessThanOrEqual(last + 1e-9)
+      last = value
+    }
+  })
+
+  it('弯折集中在外沿：斜面中点已不足峰值的一成', () => {
+    expect(snellBend(0.1)).toBeGreaterThan(0.5)
+    expect(snellBend(0.5)).toBeLessThan(0.1)
   })
 })

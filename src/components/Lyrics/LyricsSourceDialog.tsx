@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { useBilibiliTrackDisplay } from '../../hooks/useBilibiliTrackDisplay'
 import type { LyricPreviewLine } from '../../types/lyrics-source'
 import { usePlayerStore } from '../../stores/player'
@@ -6,7 +7,8 @@ import { normalizeLyricsSourceOrder, useLyricsSourceStore } from '../../stores/l
 import { useLyricsSourceDialogStore } from '../../stores/lyrics-source-dialog'
 import { useNavigationStore } from '../../stores/navigation'
 import { useToastStore } from '../../stores/toast'
-import { LYRIC_SEARCH_MAX_LENGTH, LYRIC_SOURCE_LABELS, normalizeLyricSearch, type LyricOrigin, type LyricSourceCandidate, type LyricSearchInput } from '../../types/lyrics-source'
+import { LYRIC_HIT_ORIGINS, LYRIC_SEARCH_MAX_LENGTH, LYRIC_SOURCE_LABELS, normalizeLyricSearch, sameLyricSearch, type LyricHitOrigin, type LyricOrigin, type LyricSourceCandidate, type LyricSearchInput } from '../../types/lyrics-source'
+import { formatDuration } from '../../lib/format-duration'
 import type { Track } from '../../types/domain'
 import { LyricOriginInline, LyricOriginRow } from './LyricOriginIcon'
 import { BilibiliSongCandidates } from './BilibiliSongCandidates'
@@ -22,9 +24,55 @@ const STATUS_LABELS = {
 /** 查过但没找到（含连接失败）的来源：在行右侧给重新查找图标。 */
 const NOT_FOUND = new Set<LyricSourceCandidate['status']>(['empty', 'mismatch', 'error'])
 
+/** 有搜索结果的来源本身可用：某条结果取不到词只说明这一条，不让整个来源变灰或挪到失效组。需登录、已停用等仍按来源失效处理。 */
+const hitFailed = (candidate: LyricSourceCandidate) => !!candidate.hits?.length && NOT_FOUND.has(candidate.status)
+
+function hitFailure(candidate: LyricSourceCandidate): string {
+  const subject = candidate.hitId ? '这条结果' : '前几条结果'
+  return subject + (candidate.status === 'mismatch' ? '与本曲时长不符' : candidate.status === 'error' ? '取词失败' : '没有歌词')
+}
+
 function candidateDescription(candidate: LyricSourceCandidate): string {
-  if (candidate.status !== 'ready') return candidate.message || STATUS_LABELS[candidate.status]
-  return [candidate.wordTimed ? '逐字' : '逐行', candidate.hasTranslation && '翻译', candidate.hasRomaji && '音译'].filter(Boolean).join(' · ')
+  const count = candidate.hits && candidate.hits.length > 1 ? `${candidate.hits.length} 条结果` : ''
+  if (hitFailed(candidate)) return [hitFailure(candidate), count].filter(Boolean).join(' · ')
+  if (candidate.status !== 'ready') return [candidate.message || STATUS_LABELS[candidate.status], candidate.status !== 'loading' && count].filter(Boolean).join(' · ')
+  return [candidate.wordTimed ? '逐字' : '逐行', candidate.hasTranslation && '翻译', candidate.hasRomaji && '音译', count].filter(Boolean).join(' · ')
+}
+
+/** 收起时显示的结果条数：选中项排在后面时也一并露出。 */
+const HIT_PREVIEW_COUNT = 3
+
+/** 手动搜索时该来源的全部结果：点哪条就按哪首歌取词预览，「使用此歌词」用当前这条；结果多时其余收进可展开的抽屉。 */
+function HitList({ candidate, disabled, onSelect }: { candidate: LyricSourceCandidate; disabled: boolean; onSelect: (hitId: string) => void }) {
+  const [expanded, setExpanded] = useState(false)
+  const hits = candidate.hits!
+  const selectedIndex = hits.findIndex(hit => hit.id === candidate.hitId)
+  const pinned = (index: number) => index < HIT_PREVIEW_COUNT || (!expanded && index === selectedIndex)
+  const head = hits.filter((_, index) => pinned(index))
+  const rest = hits.filter((_, index) => !pinned(index))
+  const item = (hit: NonNullable<LyricSourceCandidate['hits']>[number], hidden = false) => {
+    const current = hit.id === candidate.hitId
+    return <button key={hit.id} type="button" role="radio" aria-checked={current} className={styles.hit} data-selected={current}
+      data-busy={current && candidate.status === 'loading' || undefined} disabled={disabled} tabIndex={hidden ? -1 : undefined}
+      title={[hit.name, hit.artist].filter(Boolean).join(' · ')}
+      onClick={() => { if (!current || candidate.status !== 'ready') onSelect(hit.id) }}>
+      <span className={styles.hitHead}><span>{hit.name}</span>{hit.durationMs ? <time>{formatDuration(hit.durationMs)}</time> : null}</span>
+      <span className={styles.hitMeta}>{hit.artist || '未知歌手'}</span>
+      {hit.snippet && <span className={styles.hitSnippet}>{hit.snippet}</span>}
+    </button>
+  }
+  return <div className={styles.hits} role="radiogroup" aria-label={`${LYRIC_SOURCE_LABELS[candidate.origin]}搜索结果`}>
+    {head.map(hit => item(hit))}
+    {rest.length > 0 && <>
+      <div className={styles.hitDrawer} data-open={expanded} aria-hidden={!expanded}>
+        <div className={styles.hitDrawerInner}>{rest.map(hit => item(hit, !expanded))}</div>
+      </div>
+      <button type="button" className={styles.hitToggle} aria-expanded={expanded} disabled={disabled} onClick={() => setExpanded(!expanded)}>
+        <span>{expanded ? '收起' : `展开其余 ${rest.length} 条`}</span>
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+    </>}
+  </div>
 }
 
 function openSettings(section: 'lyrics' | 'music') {
@@ -55,8 +103,7 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
   const searchSequence = useRef(0)
   const [activeSearch, setActiveSearch] = useState<LyricSearchInput | null>(null)
   const candidates = useLyricsSourceStore((s) => s.candidateTrackKey === trackKey && s.candidateToken === token
-    && s.candidateSearch?.name === activeSearch?.name && s.candidateSearch?.artist === activeSearch?.artist
-    ? s.candidates : EMPTY_CANDIDATES)
+    && sameLyricSearch(s.candidateSearch, activeSearch) ? s.candidates : EMPTY_CANDIDATES)
   const appliedOrigin = useLyricsSourceStore((s) => s.appliedOrigin)
   const requestedOrigin = useLyricsSourceStore((s) => s.requestedOrigin)
   const remembered = useLyricsSourceStore((s) => s.remembered[trackKey])
@@ -72,10 +119,12 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [showSearch, setShowSearch] = useState(false)
-  const [searchName, setSearchName] = useState(remembered?.search?.name ?? '')
+  const [searchMode, setSearchMode] = useState<'song' | 'lyric'>(remembered?.search?.mode === 'lyric' ? 'lyric' : 'song')
+  const [searchName, setSearchName] = useState(remembered?.search?.mode === 'lyric' ? '' : remembered?.search?.name ?? '')
   const [searchArtist, setSearchArtist] = useState(remembered?.search?.artist ?? '')
-  const searchInput = normalizeLyricSearch({ name: searchName, artist: searchArtist })
-  const searchChanged = !!activeSearch && (searchInput?.name !== activeSearch.name || searchInput?.artist !== activeSearch.artist)
+  const [searchLyric, setSearchLyric] = useState(remembered?.search?.mode === 'lyric' ? remembered.search.name : '')
+  const searchInput = normalizeLyricSearch(searchMode === 'lyric' ? { name: searchLyric, artist: '', mode: 'lyric' } : { name: searchName, artist: searchArtist })
+  const searchChanged = !!activeSearch && !sameLyricSearch(searchInput, activeSearch)
   const querying = !error && !!activeSearch && (!candidates.length || candidates.some(candidate => candidate.status === 'loading'))
   const selectedCandidate = candidates.find((candidate) => candidate.origin === (selected === 'auto' ? activeSearch ? null : appliedOrigin : selected))
   const savedSelection = selected !== 'auto' && remembered?.origin === selected
@@ -85,7 +134,7 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
     ? requestedOrigin !== 'auto' || !!remembered || defaultChanged
     : !searchChanged && selectedCandidate?.status === 'ready' && (!!activeSearch || !sameSelection || (remember && !savedSelection)))
   for (const candidate of candidates) {
-    if (candidate.status !== 'loading' && candidate.status !== 'idle') settled.set(candidate.origin, candidate.status)
+    if (candidate.status !== 'loading' && candidate.status !== 'idle') settled.set(candidate.origin, hitFailed(candidate) ? 'ready' : candidate.status)
   }
   const invalid = (origin: LyricOrigin) => { const status = settled.get(origin); return !!status && status !== 'ready' }
   // 可用的在前、失效的（未找到、需登录、已停用等）在后，两组内各按设置里的歌词来源顺序；本地歌词不在顺序里，组内最前。
@@ -114,6 +163,26 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
     }
   }, [trackKey, token])
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    // 全局快捷键层会对 Esc 调用 preventDefault，原生 cancel 不再触发；与其他浮层一样在捕获阶段处理。
+    // 先打开的下拉由快捷键层优先收起，不会到这里。preventDefault 避免输入框里的原生 cancel 再关一次。
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      event.preventDefault()
+      close()
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, []) // close 只读 ref 与 store，挂载期间不变。
+
+  const selectHit = (origin: LyricHitOrigin, hitId: string) => {
+    setSelected(origin)
+    setError('')
+    void useLyricsSourceStore.getState().selectHit(trackKey, token, origin, hitId).catch(() => {
+      if (active.current) setError('无法预览这条结果，请重新搜索')
+    })
+  }
   const query = (origin?: LyricOrigin) => {
     void useLyricsSourceStore.getState().queryCandidates(trackKey, token, origin).catch(() => {
       if (active.current) setError('来源查询失败，请重试')
@@ -152,7 +221,7 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
     : sameSelection && !activeSearch ? '保存选择' : '使用此歌词'
 
   return (
-    <dialog ref={dialog} data-copyable-text className={`${styles.dialog} no-drag`} aria-labelledby="lyrics-source-title" aria-busy={busy}
+    <dialog ref={dialog} data-copyable-text className={`${styles.dialog} no-drag`} data-astryx-theme="neutral" aria-labelledby="lyrics-source-title" aria-busy={busy}
       onCancel={(event) => { event.preventDefault(); close() }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return
@@ -171,17 +240,26 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
       </header>
       {remembered && fallbackReason && <p className={styles.notice} role="status">{fallbackReason}。{appliedOrigin ? `当前使用${LYRIC_SOURCE_LABELS[appliedOrigin]}` : '暂无可用歌词'}</p>}
       <div className={styles.searchPanel}>
-        <button type="button" className={styles.settingsLink} aria-expanded={showSearch} aria-controls="lyrics-manual-search"
+        <button type="button" className={styles.ghost} data-size="sm" data-icon="search" aria-expanded={showSearch} aria-controls="lyrics-manual-search"
           disabled={busy} onClick={() => setShowSearch(!showSearch)}>手动搜索</button>
-        {activeSearch && !showSearch && <span className={styles.hint}>{activeSearch.name} · {activeSearch.artist}</span>}
+        {activeSearch && !showSearch && <span className={styles.hint}>{activeSearch.mode === 'lyric' ? `歌词：${activeSearch.name}` : [activeSearch.name, activeSearch.artist].filter(Boolean).join(' · ')}</span>}
         {showSearch && <form id="lyrics-manual-search" className={styles.searchForm} aria-label="手动搜索歌词" onSubmit={event => {
           event.preventDefault()
           if (!busy && searchInput) search(searchInput)
         }}>
-          <label>歌名<input value={searchName} maxLength={LYRIC_SEARCH_MAX_LENGTH} required disabled={busy} onChange={event => setSearchName(event.target.value)} /></label>
-          <label>歌手<input value={searchArtist} maxLength={LYRIC_SEARCH_MAX_LENGTH} required disabled={busy} onChange={event => setSearchArtist(event.target.value)} /></label>
-          <button type="submit" className={styles.searchButton} disabled={busy || !searchInput || (querying && !searchChanged)}>{querying && !searchChanged ? '搜索中…' : '搜索歌词'}</button>
-          {activeSearch && <button type="button" className={styles.settingsLink} disabled={busy} onClick={() => search(null)}>按原曲查找</button>}
+          <div className={styles.searchModes} role="radiogroup" aria-label="搜索方式">
+            {(['song', 'lyric'] as const).map(mode => <button key={mode} type="button" role="radio" aria-checked={searchMode === mode}
+              data-selected={searchMode === mode} disabled={busy} onClick={() => setSearchMode(mode)}>{mode === 'song' ? '按歌名' : '按歌词'}</button>)}
+          </div>
+          {searchMode === 'lyric'
+            ? <label className={styles.lyricField}>歌词片段<input value={searchLyric} maxLength={LYRIC_SEARCH_MAX_LENGTH} required disabled={busy}
+              placeholder="输入记得的一句歌词，仅网易云、QQ 音乐支持" onChange={event => setSearchLyric(event.target.value)} /></label>
+            : <>
+              <label>歌名<input value={searchName} maxLength={LYRIC_SEARCH_MAX_LENGTH} required disabled={busy} onChange={event => setSearchName(event.target.value)} /></label>
+              <label>歌手<input value={searchArtist} maxLength={LYRIC_SEARCH_MAX_LENGTH} placeholder="可留空" disabled={busy} onChange={event => setSearchArtist(event.target.value)} /></label>
+            </>}
+          <button type="submit" className={styles.ghost} data-icon="search" data-busy={querying && !searchChanged || undefined} disabled={busy || !searchInput || (querying && !searchChanged)}>{querying && !searchChanged ? '搜索中…' : '搜索歌词'}</button>
+          {activeSearch && <button type="button" className={styles.ghost} data-size="sm" data-icon="back" disabled={busy} onClick={() => search(null)}>按原曲查找</button>}
         </form>}
       </div>
       <div className={styles.body}>
@@ -192,13 +270,14 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
           setActiveSearch(null)
           setSearchName('')
           setSearchArtist('')
+          setSearchLyric('')
           setSelected('auto')
           setError('')
           await useLyricsSourceStore.getState().queryCandidates(trackKey, token, undefined, null)
           if (active.current) useToastStore.getState().show('已确认歌曲，歌名、封面和歌词按此歌曲匹配')
         }} />}
-        <div className={styles.sources} role="radiogroup" aria-label="歌词来源">
-          <button type="button" role="radio" aria-checked={selected === 'auto'} className={styles.source} data-selected={selected === 'auto'} disabled={busy} onClick={() => { setSelected('auto'); setError('') }}>
+        <div className={styles.sources} role="radiogroup" aria-label="歌词来源" data-glide-list>
+          <button type="button" role="radio" aria-checked={selected === 'auto'} className={styles.source} data-glide-item data-selected={selected === 'auto'} disabled={busy} onClick={() => { setSelected('auto'); setError('') }}>
             <LyricOriginRow origin="auto">
               <span className={styles.sourceHead}><span>自动选择</span>{autoActive && <small>使用中</small>}</span>
               {/* 自动选择生效时直接写出它为本曲选中的来源，「使用中」只挂在自动选择上 */}
@@ -207,13 +286,14 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
                 : defaultSource === 'auto' ? '按默认规则选择' : `优先${LYRIC_SOURCE_LABELS[defaultSource]}`}</span>
             </LyricOriginRow>
           </button>
-          {sortedCandidates.map((candidate) => <div className={styles.sourceItem} key={candidate.origin}>
-            <button type="button" role="radio" aria-checked={selected === candidate.origin} className={styles.source} data-selected={selected === candidate.origin} data-available={candidate.status === 'ready' || candidate.status === 'loading' || candidate.status === 'idle'} disabled={busy} onClick={() => {
+          {sortedCandidates.map((candidate) => { const usable = hitFailed(candidate) || candidate.status === 'ready' || candidate.status === 'loading' || candidate.status === 'idle'
+            return <div className={styles.sourceItem} key={candidate.origin}>
+            <button type="button" role="radio" aria-checked={selected === candidate.origin} className={styles.source} data-glide-item data-selected={selected === candidate.origin} data-available={usable} disabled={busy} onClick={() => {
               setSelected(candidate.origin)
               setError('')
               if (candidate.status === 'ready' || candidate.status === 'idle') query(candidate.origin)
             }}>
-              <LyricOriginRow origin={candidate.origin} dim={!(candidate.status === 'ready' || candidate.status === 'loading' || candidate.status === 'idle')}>
+              <LyricOriginRow origin={candidate.origin} dim={!usable}>
                 <span className={styles.sourceHead}><span>{LYRIC_SOURCE_LABELS[candidate.origin]}</span><span className={styles.badges}>
                   {!autoActive && appliedOrigin === candidate.origin && <small>使用中</small>}{remembered?.origin === candidate.origin && <small>已记住</small>}
                 </span></span>
@@ -225,19 +305,21 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
               disabled={busy || candidate.status === 'loading'} onClick={() => { setSelected(candidate.origin); setError(''); query(candidate.origin) }}>
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
             </button>}
-            {selected === candidate.origin && (candidate.status === 'login' || (candidate.status === 'unavailable' && candidate.message === '需启用可匹配的平台')) && <button className={styles.sourceAction} onClick={() => openSettings('music')}>音源设置…</button>}
-            {selected === candidate.origin && candidate.status === 'disabled' && <button className={styles.sourceAction} onClick={() => openSettings(candidate.origin === 'apple' && candidate.message !== '已在设置中关闭' ? 'music' : 'lyrics')}>前往启用…</button>}
-          </div>)}
+            {selected === candidate.origin && !!candidate.hits?.length && LYRIC_HIT_ORIGINS.includes(candidate.origin as LyricHitOrigin)
+              && <HitList candidate={candidate} disabled={busy} onSelect={hitId => selectHit(candidate.origin as LyricHitOrigin, hitId)} />}
+            {selected === candidate.origin && (candidate.status === 'login' || (candidate.status === 'unavailable' && candidate.message === '需启用可匹配的平台')) && <button type="button" className={`${styles.ghost} ${styles.sourceAction}`} data-size="sm" data-icon="settings" onClick={() => openSettings('music')}>音源设置…</button>}
+            {selected === candidate.origin && candidate.status === 'disabled' && <button type="button" className={`${styles.ghost} ${styles.sourceAction}`} data-size="sm" data-icon="settings" onClick={() => openSettings(candidate.origin === 'apple' && candidate.message !== '已在设置中关闭' ? 'music' : 'lyrics')}>前往启用…</button>}
+          </div> })}
           {candidates.length === 0 && <>
             <p className={styles.sourceHint} role="status">{error ? '未能获取来源信息' : '正在查找歌词来源…'}</p>
-            {error && <button className={styles.sourceAction} onClick={() => { setError(''); if (activeSearch) search(activeSearch); else query() }}>重试查询</button>}
+            {error && <button type="button" className={`${styles.ghost} ${styles.sourceAction}`} data-size="sm" data-icon="refresh" onClick={() => { setError(''); if (activeSearch) search(activeSearch); else query() }}>重试查询</button>}
           </>}
         </div>
         <section className={styles.preview} aria-label="歌词预览" aria-live="polite">
           <h3>预览</h3>
           {selectedCandidate?.status === 'ready' ? <>
             <p className={styles.capabilities}>{candidateDescription(selectedCandidate)}</p>
-            {activeSearch && <p className={styles.matchLabel}>{selectedCandidate.matchedName ?? activeSearch.name} · {selectedCandidate.matchedArtist ?? activeSearch.artist}</p>}
+            {activeSearch && <p className={styles.matchLabel}>{[selectedCandidate.matchedName ?? activeSearch.name, selectedCandidate.matchedArtist ?? activeSearch.artist].filter(Boolean).join(' · ')}</p>}
             <PreviewLines key={selectedCandidate.origin} lines={selectedCandidate.preview} />
             <details className={styles.details}><summary>歌曲与来源详情</summary>
               <p>{selectedCandidate.matchedName || name} · {selectedCandidate.matchedArtist || artist}</p>
@@ -245,17 +327,17 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
               {selectedCandidate.hasTranslation && <p>翻译：{LYRIC_SOURCE_LABELS[selectedCandidate.translationOrigin ?? selectedCandidate.origin]}</p>}
               {selectedCandidate.hasRomaji && <p>音译：{LYRIC_SOURCE_LABELS[selectedCandidate.romajiOrigin ?? selectedCandidate.origin]}</p>}
             </details>
-          </> : <p className={styles.previewEmpty}>{selectedCandidate ? candidateDescription(selectedCandidate) : activeSearch ? '选择一个搜索到的来源预览歌词。' : '选择来源后可预览歌词，播放中的歌词保持不变。'}</p>}
+          </> : <p className={styles.previewEmpty}>{selectedCandidate ? hitFailed(selectedCandidate) ? `${hitFailure(selectedCandidate)}，请在左侧点选其他结果预览。` : candidateDescription(selectedCandidate) : activeSearch ? '选择一个搜索到的来源预览歌词。' : '选择来源后可预览歌词，播放中的歌词保持不变。'}</p>}
           {track.source === 'local' && <p className={styles.capabilities}>本地歌词读取同名 .lrc 或文件内嵌的同步歌词；在线来源按文件标签匹配，只发送歌名、歌手与时长，不上传文件或路径</p>}
         </section>
       </div>
       <footer className={styles.footer}>
         <div className={styles.saveOptions}>
-          {selected !== 'auto' && <label className={styles.remember}><input type="checkbox" checked={remember} disabled={busy} onChange={(event) => setRemember(event.target.checked)} />下次仍使用</label>}
+          {selected !== 'auto' && <CheckboxInput label="下次仍使用" size="sm" value={remember} isDisabled={busy} onChange={(checked) => setRemember(checked)} />}
           {selected !== 'auto' && !remember && remembered && <p className={styles.hint}>下次仍按已记住的{LYRIC_SOURCE_LABELS[remembered.origin]}</p>}
-          <button className={styles.settingsLink} type="button" onClick={() => openSettings('lyrics')}>默认选择设置…</button>
+          <button className={styles.ghost} data-size="sm" data-icon="settings" type="button" onClick={() => openSettings('lyrics')}>默认选择设置…</button>
         </div>
-        <div className={styles.applyArea}>{error && <p role="alert" className={styles.error}>{error}</p>}<button type="button" className={styles.apply} disabled={!canApply} onClick={() => void apply()}>{applyLabel}</button></div>
+        <div className={styles.applyArea}>{error && <p role="alert" className={styles.error}>{error}</p>}<button type="button" className={styles.primary} data-icon="check" data-busy={busy || undefined} disabled={!canApply} onClick={() => void apply()}>{applyLabel}</button></div>
       </footer>
     </dialog>
   )

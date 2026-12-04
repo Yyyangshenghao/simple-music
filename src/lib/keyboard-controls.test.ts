@@ -5,7 +5,7 @@ function key(extra: Record<string, unknown> = {}): KeyboardEvent {
   return {
     key: 'Enter', code: 'Enter', metaKey: false, ctrlKey: false, altKey: false, shiftKey: false,
     defaultPrevented: false, isComposing: false, target: null,
-    preventDefault: vi.fn(), stopPropagation: vi.fn(), ...extra
+    preventDefault: vi.fn(), stopPropagation: vi.fn(), stopImmediatePropagation: vi.fn(), ...extra
   } as unknown as KeyboardEvent
 }
 
@@ -39,6 +39,27 @@ describe('普通控件的键盘隔离', () => {
     blockKeyboardControl(event, 'darwin')
     expect(event.preventDefault).toHaveBeenCalledOnce()
     expect(event.stopPropagation).toHaveBeenCalledOnce()
+  })
+
+  it('Escape 关闭打开的普通下拉且不穿透到外层控件', () => {
+    const hidePopover = vi.fn()
+    const querySelector = vi.fn(() => ({ hidePopover }))
+    vi.stubGlobal('document', { querySelector })
+    const event = key({ key: 'Escape', code: 'Escape' })
+    blockKeyboardControl(event, 'darwin')
+    expect(querySelector).toHaveBeenCalledWith('[data-glide-select]:popover-open')
+    expect(hidePopover).toHaveBeenCalledOnce()
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(event.stopImmediatePropagation).toHaveBeenCalledOnce()
+  })
+
+  it('普通下拉打开时仍保留 Ctrl+Esc 系统快捷键', () => {
+    const hidePopover = vi.fn()
+    vi.stubGlobal('document', { querySelector: () => ({ hidePopover }) })
+    const event = key({ key: 'Escape', code: 'Escape', ctrlKey: true })
+    blockKeyboardControl(event, 'win32')
+    expect(hidePopover).not.toHaveBeenCalled()
+    expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
   it.each([' ', 'Enter', 'ArrowLeft', 'Backspace'])('文字输入保留 %s，Tab 不移动焦点', (pressed) => {

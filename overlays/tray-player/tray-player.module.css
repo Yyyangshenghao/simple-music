@@ -1,0 +1,420 @@
+/* 托盘小播放器。窗口透明，四周留阴影区；靠托盘一侧留得少，卡片贴近图标。 */
+:global(html),
+:global(body),
+:global(#root) {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+:global(body) {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+.frame {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 6px 14px 22px;
+}
+
+.frame[data-placement='above'] {
+  padding: 22px 14px 6px;
+}
+
+.card {
+  --tp-fg: rgba(255, 255, 255, 0.96);
+  --tp-fg-2: rgba(255, 255, 255, 0.64);
+  --tp-fg-3: rgba(255, 255, 255, 0.42);
+  --tp-hover: rgba(255, 255, 255, 0.1);
+  --tp-press: rgba(255, 255, 255, 0.16);
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--tp-fg);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--tp-accent) 55%, transparent), transparent 70%),
+    #17171c;
+  box-shadow:
+    0 18px 40px -12px rgba(0, 0, 0, 0.55),
+    0 4px 14px rgba(0, 0, 0, 0.28);
+  transform-origin: 50% 0%;
+  animation: tp-in-below 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.frame[data-placement='above'] .card {
+  transform-origin: 50% 100%;
+  animation-name: tp-in-above;
+}
+
+@keyframes tp-in-below {
+  from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tp-in-above {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 模糊封面打底：放大裁掉模糊后发灰的边缘。 */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+}
+
+.backdrop img {
+  position: absolute;
+  inset: -40%;
+  width: 180%;
+  height: 180%;
+  object-fit: cover;
+  filter: blur(34px) saturate(1.5) brightness(0.9);
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+
+.backdrop img[data-ready] {
+  opacity: 1;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(14, 14, 18, 0.34) 0%, rgba(14, 14, 18, 0.58) 55%, rgba(14, 14, 18, 0.74) 100%);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 16px 16px 14px;
+}
+
+/* ── 头部：封面 + 曲目信息 ── */
+.header {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.cover {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--tp-fg-3);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.55);
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card:not([data-playing]) .cover {
+  transform: scale(0.94);
+}
+
+.cover[data-empty] {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--tp-accent) 45%, rgba(255, 255, 255, 0.1)), rgba(255, 255, 255, 0.05));
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.cover img[data-ready] {
+  opacity: 1;
+}
+
+.meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title,
+.artist {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+
+.artist {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--tp-fg-2);
+}
+
+button {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.corner {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: 28px 28px;
+  grid-template-rows: 28px 1fr;
+  column-gap: 2px;
+  margin-right: -4px;
+}
+
+/* 红心落在右下，与歌手行对齐；不可红心时不占位，上排工具按钮位置不变。 */
+.heart {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--tp-fg-2);
+  transition: background-color 160ms ease, color 160ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.heart:hover {
+  background: var(--tp-hover);
+  color: var(--tp-fg);
+}
+
+.heart:active {
+  transform: scale(0.88);
+}
+
+.heart[data-liked] {
+  color: #ff4d6a;
+}
+
+.heart[data-liked][data-pop] svg {
+  animation: tp-heart-pop 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes tp-heart-pop {
+  0% { transform: scale(0.6); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.ghost {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--tp-fg-2);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.ghost:hover {
+  background: var(--tp-hover);
+  color: var(--tp-fg);
+}
+
+.quit:hover {
+  background: rgba(255, 92, 92, 0.18);
+  color: #ff8a8a;
+}
+
+/* ── 进度 ── */
+.progress {
+  margin-top: 14px;
+  --scrub-fill: rgba(255, 255, 255, 0.92);
+  --scrub-track: rgba(255, 255, 255, 0.18);
+  --scrub-bubble-bg: rgba(255, 255, 255, 0.95);
+  --scrub-bubble-fg: #111;
+}
+
+.times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-size: 10.5px;
+  line-height: 1;
+  color: var(--tp-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 走带控制 ── */
+.transport {
+  display: grid;
+  grid-template-columns: 62px 1fr 62px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.transportCenter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.chipGroup {
+  display: flex;
+  gap: 2px;
+}
+
+/* 切歌键沿用播放栏 PlayerControl：透明底，弱色，悬停提亮并放大图标。 */
+.skip {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sm-accent-warm);
+  transition: color 180ms var(--sm-ease-out);
+}
+
+.skip svg {
+  transform-origin: center;
+  transition: transform 180ms var(--sm-ease-out);
+}
+
+.skip:not(:disabled):hover {
+  color: var(--sm-text-primary);
+}
+
+.skip:not(:disabled):hover svg {
+  transform: scale(1.08);
+}
+
+/* 播放键与播放栏 .bar .playBtn 一致：底色、描边、墨色全部取 --ctl-play-*，随界面风格切换。 */
+.play {
+  --play-surface-bg: var(--ctl-play-bg);
+  --play-surface-ring: var(--ctl-play-ring);
+  --play-surface-rim: var(--ctl-play-rim);
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ctl-play-ink);
+  isolation: isolate;
+}
+
+.playIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chip {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--tp-fg-3);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.chip:hover {
+  background: var(--tp-hover);
+  color: var(--tp-fg);
+}
+
+/* 选中态与顶栏、分段切换等风格化控件同源，随界面风格（简单/毛玻璃/流体玻璃）切换；未选中保持透明。 */
+.chip[data-active] {
+  background: var(--ctl-active-bg);
+  color: var(--ctl-active-text);
+  box-shadow: var(--ctl-active-ring);
+}
+
+/* ── 音量 ── */
+.volume {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  --scrub-fill: rgba(255, 255, 255, 0.78);
+  --scrub-track: rgba(255, 255, 255, 0.16);
+  --scrub-bubble-bg: rgba(255, 255, 255, 0.95);
+  --scrub-bubble-fg: #111;
+}
+
+.mute {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  color: var(--tp-fg-2);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.mute:not(:disabled):hover {
+  background: var(--tp-hover);
+  color: var(--tp-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .frame[data-placement='above'] .card {
+    animation: none;
+  }
+
+  .heart[data-liked][data-pop] svg {
+    animation: none;
+  }
+
+  .cover,
+  .backdrop img,
+  .cover img {
+    transition: none;
+  }
+}

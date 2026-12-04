@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react'
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import type { LyricStyleId } from '../../../lib/lyric-style-catalog'
 import { PopLyrics } from '../PopLyrics'
 import { Stage3dSettings } from '../EffectSwitcher'
@@ -6,7 +6,6 @@ import { PartitaLyrics } from './partita/PartitaLyrics'
 import { FumeLyrics } from './fume/FumeLyrics'
 import { TemperaLyrics } from './tempera/TemperaLyrics'
 import { SonnetLyrics } from './sonnet/SonnetLyrics'
-import { DioramaLyrics } from './diorama/DioramaLyrics'
 import { ParticlePreview } from './stage3d/ParticlePreview'
 
 /**
@@ -23,6 +22,9 @@ export interface LyricStyleView {
   Settings?: ComponentType
   glyph: ReactNode
 }
+
+/** 拼版依赖 three，按需加载，避免把整个 three 带进启动包。 */
+const DioramaLyrics = lazy(() => import('./diorama/DioramaLyrics').then(module => ({ default: module.DioramaLyrics })))
 
 const glyph = (children: ReactNode) => (
   <svg viewBox="0 0 64 40" width="64" height="40" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -57,8 +59,8 @@ export const LYRIC_STYLE_VIEWS: Record<LyricStyleId, LyricStyleView> = {
     glyph: glyph(<><circle cx="40" cy="20" r="13" opacity=".45" /><path d="M14 8v24" strokeWidth="4" /><path d="M22 16h10M22 24h8" /><path d="M4 4h5M4 4v5M60 36h-5M60 36v-5" /></>),
   },
   diorama: {
-    Stage: () => <DioramaLyrics />,
-    Preview: () => <DioramaLyrics preview />,
+    Stage: () => <Suspense fallback={null}><DioramaLyrics /></Suspense>,
+    Preview: () => <Suspense fallback={null}><DioramaLyrics preview /></Suspense>,
     glyph: glyph(<><path d="M4 36 Q20 20 32 24 T60 8" opacity=".5" /><path d="M14 30l10-3M30 22l10-3M44 16l9-3" /><circle cx="50" cy="30" r="4" opacity=".6" /></>),
   },
   stage3d: {

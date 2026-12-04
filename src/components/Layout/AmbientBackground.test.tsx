@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { AmbientBackground } from './AmbientBackground'
 
 const fluid = vi.hoisted(() => ({ loads: 0 }))
-const flags = vi.hoisted(() => ({ bgFluidMotion: false, bgPointerMotion: true, reduceTransparency: false, performanceMode: 'balanced' }))
+const flags = vi.hoisted(() => ({ bgFluidMotion: false, bgPointerMotion: true, performanceMode: 'balanced' }))
 
 vi.mock('../Visualizer/LiquidEther', () => {
   fluid.loads += 1
@@ -67,14 +67,6 @@ describe('氛围背景按需加载', () => {
     expect(renderToStaticMarkup(<AmbientBackground hidden />)).toBe('')
   })
 
-  it('减少透明度不再暂停流体背景', () => {
-    flags.bgFluidMotion = true
-    flags.reduceTransparency = true
-    flags.performanceMode = 'balanced'
-    expect(renderToStaticMarkup(<AmbientBackground />)).toContain('data-testid="liquid-ether"')
-    flags.reduceTransparency = false
-  })
-
   it('失焦暂停开关原样传给流体背景', async () => {
     flags.bgFluidMotion = true
     flags.performanceMode = 'balanced'
@@ -98,9 +90,20 @@ describe('氛围背景按需加载', () => {
     expect(covered).toContain('data-covered')
   })
 
+  it('歌词页停帧时保留可见的背景画布供转场使用', async () => {
+    flags.bgFluidMotion = true
+    flags.performanceMode = 'balanced'
+    renderToStaticMarkup(<AmbientBackground />)
+    await vi.dynamicImportSettled()
+    const paused = renderToStaticMarkup(<AmbientBackground paused />)
+    expect(paused).toContain('data-testid="liquid-ether"')
+    expect(paused).toContain('data-paused="true"')
+    expect(paused).not.toContain('data-covered')
+    expect(renderToStaticMarkup(<AmbientBackground />)).toContain('data-paused="false"')
+  })
+
   it('鼠标跟随可单独关闭，背景流动仍保持挂载', async () => {
     flags.bgFluidMotion = true
-    flags.reduceTransparency = false
     flags.performanceMode = 'balanced'
     flags.bgPointerMotion = false
     renderToStaticMarkup(<AmbientBackground />)

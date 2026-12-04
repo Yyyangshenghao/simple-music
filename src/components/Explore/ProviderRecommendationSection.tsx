@@ -6,7 +6,6 @@ import { useProviderStore } from '../../stores/providers'
 import { providerFor } from '../../providers/registry'
 import { isGuestLoginProvider, type ProviderId } from '../../providers/types'
 import type { Playlist } from '../../types/domain'
-import { SourceBadge } from '../ui/SourceBadge'
 import { RecommendationStage } from './RecommendationStage'
 import { ToplistSection } from './ToplistSection'
 import { RecentRail } from './RecentRail'
@@ -16,6 +15,7 @@ import { ApplePlaylistRecommendations } from './ApplePlaylistRecommendations'
 import { PersonalListeningSection } from './PersonalListeningSection'
 import { FeaturedSongs } from './FeaturedSongs'
 import { QishuiListeningModes } from './QishuiListeningModes'
+import { NeteaseListeningModes } from './NeteaseListeningModes'
 import { QishuiThemePlaylists } from './QishuiThemePlaylists'
 import styles from './ProviderRecommendationSection.module.css'
 
@@ -28,10 +28,12 @@ export const ProviderRecommendationSection = memo(function ProviderRecommendatio
   const layout = useSettingsStore(state => state.exploreLayouts[source])
   const enabled = layout.filter(module => module.enabled)
   const accountLinked = useProviderStore(state => state.byId[source].accountLinked)
+  // 网易云听歌模式与每日推荐、私人雷达同款卡片，推荐模块开着时排进同一行。
+  const modesInHero = source === 'netease' && enabled.some(module => module.id === 'listening-modes')
+    && enabled.some(module => module.id === 'recommendations')
   return <motion.section className={`${styles.section} ${source === 'apple' ? styles.appleSection : ''}`}
     initial={false} animate={{ opacity: 1, y: 0 }} aria-label={`${providerFor(source).descriptor.label}推荐`}>
     <header className={styles.header}>
-      <SourceBadge source={source} displayMode="always" />
       {(source === 'netease' || source === 'qq' || source === 'kugou') && <button type="button" className={`${styles.browseMore} no-drag`}
         onClick={() => useNavigationStore.getState().navigateTo({ type: 'provider-playlists', source })}>浏览全部歌单</button>}
       {source === 'apple' && <button type="button" className={`${styles.browseMore} no-drag`}
@@ -39,10 +41,12 @@ export const ProviderRecommendationSection = memo(function ProviderRecommendatio
     </header>
     {enabled.map(module => {
       switch (module.id) {
-        case 'recommendations': return <RecommendationStage key={module.id} source={source} onPreview={onPreview} />
+        case 'recommendations': return <RecommendationStage key={module.id} source={source} onPreview={onPreview}
+          extraCards={modesInHero ? <NeteaseListeningModes /> : undefined} />
         case 'featured': return <FeaturedSongs key={module.id} />
         case 'listening': return source === 'netease' || source === 'qishui' ? <PersonalListeningSection key={module.id} source={source} section="listening" /> : null
-        case 'listening-modes': return <QishuiListeningModes key={module.id} />
+        case 'listening-modes': return source !== 'netease' ? <QishuiListeningModes key={module.id} />
+          : modesInHero ? null : <div key={module.id} className={styles.heroCards}><NeteaseListeningModes /></div>
         case 'theme-playlists': return <QishuiThemePlaylists key={module.id} onOpen={onPreview} />
         case 'saved': return <PersonalListeningSection key={module.id} source="qishui" section="saved" />
         case 'apple-recommendations': return <ApplePlaylistRecommendations key={module.id} charts={[]} onOpen={onPreview} />

@@ -1,5 +1,5 @@
 /* 挤压开关（参考 React Bits SquishSwitch）。尺寸与 Switch.tsx 中的常量一致：轨道 44×24，滑块 18，内边距 3。
-   开态轨道与滑块反色：关时浅轨深块，开时实色轨道、滑块取页面底色。 */
+   关时浅轨白钮，开时实色轨道、滑块取页面底色。 */
 .track {
   position: relative;
   display: inline-block;
@@ -42,7 +42,9 @@
   width: 18px;
   height: 18px;
   border-radius: var(--sm-radius-pill);
-  background: color-mix(in srgb, var(--sm-text-primary) 55%, transparent);
+  /* 关态白钮带投影：灰钮灰轨会被读成禁用。 */
+  background: var(--sm-switch-thumb);
+  box-shadow: var(--sm-switch-thumb-shadow);
   transition: background-color 320ms ease, box-shadow 320ms ease;
 }
 

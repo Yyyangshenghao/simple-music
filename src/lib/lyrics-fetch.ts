@@ -3,14 +3,13 @@ import { parseAppleLyrics } from './apple-lyric-parser'
 import { api } from './api'
 import { bilibiliSongReadings } from './bilibili-title'
 import { bilibiliCanonicalTrack, selectBilibiliSongMatch } from './bilibili-song-match'
-import { findBilibiliLyricMatch } from './bilibili-song-identity'
-import { matchedBilibiliTrack } from '../stores/bilibili-covers'
+import { bilibiliLyricIdentity, findBilibiliLyricMatch } from './bilibili-song-identity'
 import { accompanimentOriginal } from './karaoke-library'
 import { localMusicService } from './local-music-service'
 import { qqLyricIdentifiers } from './qq-lyric-identifiers'
 import { parseLrc, alignTranslation, parseYrc, parseQrc, parseKrc, isPlaceholderLyrics, isInstrumentalPlaceholder, stripLineCredits, stripWordLineCredits } from './lyric-parser'
 import { realignCompanionLines } from './lyric-realign'
-import { findEquivalentTrack, scoreTrackMatch, TRACK_MATCH_THRESHOLD, type TrackMatchResult } from './track-match'
+import { findEquivalentTrack, isManualLyricSearch, matchThreshold, scoreTrackMatch, type TrackMatchResult } from './track-match'
 import { BROWSE_CACHE_MAX_AGE_MS, getCachedProviderData, requestProviderData } from './provider-request-cache'
 import { providerAccountSession } from './provider-account-session'
 import { hasWordTiming } from './word-highlight-timeline'
@@ -84,7 +83,7 @@ function hasTimedLyrics(result: LyricsResult): boolean {
 /** 视频标题与 UP 主用于展示；查歌词时只使用从标题解析的歌曲信息。 */
 function lyricIdentities(track: Track): Track[] {
   if (track.source !== 'bilibili' || typeof track.bilibiliLyricVersionTitle === 'string') return [track]
-  const matched = matchedBilibiliTrack(track)
+  const matched = bilibiliLyricIdentity(track)
   if (matched) return [bilibiliCanonicalTrack(track, matched)]
   const videoTitle = typeof track.videoTitle === 'string' && track.videoTitle.trim() ? track.videoTitle : track.name
   const readings = bilibiliSongReadings(videoTitle, track.bilibiliLyricHint)
@@ -96,16 +95,18 @@ function lyricIdentities(track: Track): Track[] {
 
 /** 歌词要求同一录音与可靠时长，不能把现场、翻唱或不同 ISRC 的时间轴套进来。 */
 export function isLyricMatch(track: Track, target: Track): boolean {
-  if (track.source === 'bilibili') {
-    const matched = matchedBilibiliTrack(track)
+  if (track.source === 'bilibili' && !isManualLyricSearch(track)) {
+    const matched = bilibiliLyricIdentity(track)
     return !!selectBilibiliSongMatch(matched ? bilibiliCanonicalTrack(track, matched) : track, [target])
   }
-  if (!Number.isFinite(track.duration) || !(track.duration! > 0)
-    || !Number.isFinite(target.duration) || !(target.duration! > 0)) return false
+  const profile = isManualLyricSearch(track) ? 'manual' : 'lyrics'
+  // 手动搜索由用户预览确认，缺少时长也可以；自动取词仍要求两边都有时长。
+  if (profile === 'lyrics' && (!Number.isFinite(track.duration) || !(track.duration! > 0)
+    || !Number.isFinite(target.duration) || !(target.duration! > 0))) return false
   const originIsrc = String(track.isrc ?? track.ISRC ?? '').trim().toUpperCase()
   const targetIsrc = String(target.isrc ?? target.ISRC ?? '').trim().toUpperCase()
-  if (originIsrc && targetIsrc && originIsrc !== targetIsrc) return false
-  return lyricIdentities(track).some(identity => (scoreTrackMatch(identity, target) ?? 0) >= TRACK_MATCH_THRESHOLD)
+  if (profile === 'lyrics' && originIsrc && targetIsrc && originIsrc !== targetIsrc) return false
+  return lyricIdentities(track).some(identity => (scoreTrackMatch(identity, target, profile) ?? 0) >= matchThreshold(profile))
 }
 
 /** B 站先识别并复用统一歌曲身份；用户手动输入的搜索保持独立。 */
@@ -114,7 +115,7 @@ export async function findLyricMatch(track: Track, source: ProviderId, signal?: 
     return findBilibiliLyricMatch(track, source, signal, strict, refresh)
   }
   const mode = track.source === 'bilibili' || lyricServiceMode(source) === 'guest' ? 'guest' : 'account'
-  return findEquivalentTrack(track, source, signal, Date.now(), strict, refresh, mode)
+  return findEquivalentTrack(track, source, signal, Date.now(), strict, refresh, mode, 'lyrics')
 }
 
 /** Apple 曲目在 AMLL 中的 ID：资料库歌曲取对应的目录 ID；没有目录 ID 时不查询。 */
@@ -144,7 +145,8 @@ function timedLinesOrNone(wordLines: WordLyricLineType[], lrcLines: LyricLineTyp
 
 export function fitsLyricDuration(track: Track, result: LyricsResult): boolean {
   if (!track.duration) return true
-  const end = track.duration / 1000 + 3
+  // 手动搜索的结果先预览再确认，只排除明显是另一版本（长出半分钟以上）的时间轴。
+  const end = track.duration / 1000 + (isManualLyricSearch(track) ? 30 : 3)
   // 有逐字时间时按最后一个字的结束算：部分逐字歌词把末行时长误写成整首歌长。
   return result.main.every(line => line.time <= end) && result.wordLines.every(line =>
     line.time + (line.words.length ? Math.max(...line.words.map(word => word.startMs + (word.durationMs ?? 0))) : line.durationMs) / 1000 <= end)

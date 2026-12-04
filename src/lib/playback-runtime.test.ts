@@ -142,21 +142,16 @@ it('播放宿主无React时恢复下载队列，重复启动不覆盖，退出�
   expect(JSON.parse(saved![1]).jobs).toEqual([{ track, directory: '/old-downloads' }])
 })
 
-it.each([true, false])('主进程初值确认游戏模式 %s 后才决定冷启动是否恢复迷你条', async enabled => {
+it.each([true, false])('主进程初值确认（游戏模式 %s）后才冷启动恢复迷你条，游戏模式同样恢复', async enabled => {
   const h = await runtimeWithPendingGameMode()
   expect(h.enableMini).not.toHaveBeenCalled()
   expect(h.mini).not.toHaveBeenCalled()
   h.resolve({ enabled })
   await Promise.resolve()
   expect(h.useGameModeStore.getState()).toMatchObject({ initialized: true, enabled })
-  if (enabled) {
-    expect(h.enableMini).not.toHaveBeenCalled()
-    expect(h.mini).not.toHaveBeenCalled()
-  } else {
-    expect(h.enableMini).toHaveBeenCalledOnce()
-    expect(h.enableMini).toHaveBeenCalledWith(true, 360)
-    expect(h.mini).toHaveBeenCalledWith({ position: 0 })
-  }
+  expect(h.enableMini).toHaveBeenCalledOnce()
+  expect(h.enableMini).toHaveBeenCalledWith(true, 360)
+  expect(h.mini).toHaveBeenCalledWith({ position: 0 })
 })
 
 it('初值查询未完成时停止，迟到初值不恢复窗口或发送数据', async () => {
@@ -180,7 +175,7 @@ it('托盘返回主窗口广播优先于未完成初值，不被冷偏好重新�
   expect(h.useGameModeStore.getState()).toMatchObject({ initialized: true, enabled: false })
 })
 
-it('无React时本地歌词经真实管线解析、随位置换行并同步迷你条，游戏纯播放取消生产', async () => {
+it('无React时本地歌词经真实管线解析、随位置换行并同步迷你条，游戏模式关掉悬浮窗后取消生产', async () => {
   const h = await runtimeWithPendingGameMode()
   const { usePlayerStore } = await import('../stores/player')
   const { useLyricsStore } = await import('../stores/lyrics')
@@ -202,11 +197,16 @@ it('无React时本地歌词经真实管线解析、随位置换行并同步迷�
   const { startPlaybackRuntime } = await import('./playback-runtime')
   expect(startPlaybackRuntime()).toBe(stopRuntime)
   expect(lyricRequest).toHaveBeenCalledOnce()
+  // 游戏模式下迷你条仍开着，歌词照常生产。
   h.notify({ enabled: true })
+  expect(useLyricsStore.getState()).toMatchObject({ trackKey: 'local:file1', currentIndex: 1 })
+  // 关掉迷你条后游戏模式变成纯播放，取消歌词生产。
+  h.useSettingsStore.getState().setMiniPlayerEnabled(false)
   expect(useLyricsStore.getState().loading).toBe(false)
   expect(useLyricsStore.getState()).toMatchObject({ trackKey: null, lines: [], currentIndex: -1 })
   usePlayerStore.setState({ position: 18 })
   expect(lyricRequest).toHaveBeenCalledOnce()
+  h.useSettingsStore.getState().setMiniPlayerEnabled(true)
   h.notify({ enabled: false })
   await vi.waitFor(() => expect(useLyricsStore.getState().loading).toBe(false))
   expect(lyricRequest).toHaveBeenCalledTimes(2)
@@ -449,12 +449,11 @@ it('不挂载React也能恢复暂停态、记历史和同步系统；重复启�
   expect(mini).toHaveBeenCalledWith(expect.objectContaining({ trackTitle: '恢复歌曲', playing: false }))
   expect(mini).toHaveBeenCalledWith({ position: 12 })
   expect(mini).toHaveBeenLastCalledWith({ volume: 0.75 })
+  // 游戏模式下迷你条照常同步。
   onGameMode?.({ enabled: true })
-  const pausedMiniPushes = mini.mock.calls.length
   usePlayerStore.setState({ position: 13 })
-  expect(mini).toHaveBeenCalledTimes(pausedMiniPushes)
-  onGameMode?.({ enabled: false })
   expect(mini).toHaveBeenLastCalledWith({ position: 13 })
+  onGameMode?.({ enabled: false })
 
   const next = { ...track, id: 2, name: '新歌曲' }
   usePlaylistStore.setState({ queue: [next] })

@@ -140,10 +140,9 @@
   cursor: pointer;
   transition: background 160ms, color 160ms, opacity 160ms;
 }
-.playAllBtn { border: none; background: var(--sm-accent); color: var(--sm-text-on-accent); }
-.playAllBtn:hover:not(:disabled) { background: var(--sm-accent-hover); }
-.shuffleBtn { border: 1px solid var(--sm-border); background: var(--sm-bg-elevated); color: var(--sm-text-primary); }
-.playAllBtn:active:not(:disabled) { background: var(--sm-accent-pressed); }
+.playAllBtn { border: none; background: var(--ctl-cta-bg); color: var(--ctl-cta-text); box-shadow: var(--ctl-cta-ring); }
+.playAllBtn:hover:not(:disabled), .playAllBtn:active:not(:disabled) { background: var(--ctl-cta-hover-bg); }
+.shuffleBtn { border: none; background: var(--ctl-surface); color: var(--sm-text-primary); box-shadow: var(--ctl-ring); }
 .shuffleBtn:hover:not(:disabled) { background: var(--sm-fill-hover); }
 .shuffleBtn:active:not(:disabled) { background: var(--sm-fill-active); }
 .playAllBtn:disabled, .shuffleBtn:disabled { opacity: .5; cursor: default; }

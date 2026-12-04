@@ -123,13 +123,15 @@ describe('聚合搜索页面', () => {
     expect(html).not.toContain('搜索中')
   })
 
-  it('已启用的哔哩哔哩游客音源只展示歌曲搜索', () => {
+  it('已启用的哔哩哔哩游客音源只展示歌曲与专辑（分 P 合集）分类', () => {
     const { byId } = useProviderStore.getState()
     useProviderStore.setState({ byId: { ...byId, bilibili: { enabled: true, auth: 'anonymous' } } })
     const html = renderToStaticMarkup(<SearchPage keyword="晴天" initialState={{ category: 'artists', sourceFilter: 'bilibili', scrollTop: 0 }} />)
     expect(html).toContain('哔哩哔哩')
     expect(html).not.toContain('实验性')
-    expect(html).toContain('aria-label="歌曲搜索结果"')
+    expect(html).toContain('>专辑</button>')
+    expect(html).not.toContain('>歌手</button>')
+    expect(html).not.toContain('>歌单</button>')
     expect(html).not.toContain('aria-label="歌手搜索结果"')
   })
 

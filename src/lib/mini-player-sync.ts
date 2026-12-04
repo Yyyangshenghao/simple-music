@@ -35,7 +35,8 @@ export function initMiniPlayerSync(): () => void {
     if (stopped) return
     const settings = useSettingsStore.getState()
     const gameMode = useGameModeStore.getState()
-    if (!gameMode.initialized || !settings.miniPlayerEnabled || gameMode.enabled) {
+    // 游戏模式下迷你条照常同步，外观与平时一致。
+    if (!gameMode.initialized || !settings.miniPlayerEnabled) {
       clearTimer()
       progressEnabled = false
       previousPlayer = undefined
@@ -105,7 +106,7 @@ export function initMiniPlayerSync(): () => void {
   })
   const stopLyrics = useLyricsStore.subscribe((state, previous) => {
     const settings = useSettingsStore.getState()
-    if (settings.miniPlayerEnabled && !useGameModeStore.getState().enabled
+    if (settings.miniPlayerEnabled
       && settings.miniPlayerAppearance.showLyrics && settings.miniPlayerWidth >= MINI_PLAYER_LYRICS_WIDTH
       && (state.trackKey !== previous.trackKey || state.currentIndex !== previous.currentIndex || state.lines !== previous.lines)) sync()
   })

@@ -48,7 +48,6 @@
 /* 来源筛选：果冻单选，放不下时横向滚动 */
 .filters { flex-shrink: 0; padding: 8px 12px 10px; overflow-x: auto; scrollbar-width: none; }
 .filters::-webkit-scrollbar { display: none; }
-.jelly { --jr-chip: transparent; --jr-edge: var(--sm-border); }
 .count { margin-left: 6px; font-size: 11px; font-variant-numeric: tabular-nums; opacity: 0.6; }
 
 .listHead { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 62px 8px 24px; border-top: 1px solid var(--sm-border); border-bottom: 1px solid var(--sm-border); color: var(--sm-text-muted); font-size: 11px; }
@@ -84,11 +83,6 @@
 .batch { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 32px; font-size: 12px; }
 .batch > span:first-child { margin-right: auto; }
 .muted { color: var(--sm-text-secondary); }
-.action { min-height: 32px; padding: 6px 14px; border: 1px solid var(--sm-border); border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-primary); font-size: 12px !important; transition: background 160ms var(--sm-ease-out), transform 160ms var(--sm-ease-out), opacity 160ms var(--sm-ease-out); }
-.action:hover { background: var(--sm-fill-subtle); }
-.action:active { transform: scale(0.95); }
-.danger { border-color: transparent; background: var(--sm-accent); color: var(--sm-bg-base); }
-.danger:hover { background: var(--sm-accent); opacity: 0.85; }
 .link { padding: 6px 0; border: 0; background: transparent; color: var(--sm-text-secondary); font-size: 12px !important; transition: color 160ms var(--sm-ease-out); }
 .link:hover { color: var(--sm-text-primary); }
 .confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }

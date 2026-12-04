@@ -1,8 +1,7 @@
 import { useEffect } from 'react'
-import { motion } from 'motion/react'
+import { Button } from '@astryxdesign/core/Button'
 import { useKaraokeModelsStore } from '../../stores/karaoke-models'
 import { useSettingsStore } from '../../stores/settings'
-import { springSnappy, tapScale } from '../../lib/motion-presets'
 import { InfoButton } from '../ui/InfoButton'
 import type { KaraokeModelView } from '../../types/karaoke'
 import page from '../../pages/SettingsPage.module.css'
@@ -60,8 +59,8 @@ export function KaraokeModelSettings() {
         <span className={page.rowLabel}>伴奏保存位置<InfoButton label="伴奏保存位置" text="更改位置只影响之后加入的任务，已有伴奏和队列中的保存位置保持不变。伴奏文件不会随缓存清理或模型卸载而删除。" /></span>
         <span className={styles.directory} title={directory}>{directory || '正在读取…'}</span>
         <span className={styles.actions}>
-          <button className={`${page.storageAction} no-drag`} disabled={!directory} onClick={() => void window.desktop?.openDirectory(directory)}>打开文件夹</button>
-          <button className={`${page.storageAction} no-drag`} disabled={!window.desktop?.selectDirectory} onClick={() => void chooseDirectory()}>更改目录</button>
+          <Button label="打开文件夹" variant="secondary" size="sm" className="no-drag" isDisabled={!directory} onClick={() => void window.desktop?.openDirectory(directory)} />
+          <Button label="更改目录" variant="secondary" size="sm" className="no-drag" isDisabled={!window.desktop?.selectDirectory} onClick={() => void chooseDirectory()} />
         </span>
       </div>
       {directoryNotice && <div className={page.row}><span className={page.rowValue}>{directoryNotice}</span></div>}
@@ -104,18 +103,15 @@ export function KaraokeModelSettings() {
                       <span style={{ transform: `scaleX(${progress})` }} />
                     </span>
                     <span className={page.rowValue}>{Math.round(progress * 100)}%</span>
-                    <button className={`${page.storageAction} ${page.actionQuiet} no-drag`} onClick={() => void uninstall(model.id)}>取消</button>
+                    <Button label="取消" variant="ghost" size="sm" className="no-drag" onClick={() => void uninstall(model.id)} />
                   </>
                 )}
                 {(model.state === 'missing' || model.state === 'error') && (
-                  <motion.button className={`${page.storageAction} no-drag`} disabled={unsupported} onClick={() => void install(model.id)} whileTap={tapScale} transition={springSnappy}>
-                    {model.state === 'error' ? '重新下载' : '下载'}
-                  </motion.button>
+                  <Button label={model.state === 'error' ? '重新下载' : '下载'} variant="secondary" size="sm" className="no-drag" isDisabled={unsupported} onClick={() => void install(model.id)} />
                 )}
                 {model.state === 'ready' && (
-                  <button className={`${page.storageAction} ${page.actionDanger} no-drag`} disabled={busy === model.id || jobs.some(job => job.model === model.id && !['queued', 'waiting-memory', 'failed'].includes(job.phase))} onClick={() => void remove(model)}>
-                    {busy === model.id ? '卸载中…' : '卸载'}
-                  </button>
+                  <Button label="卸载" variant="destructive" size="sm" className="no-drag" isLoading={busy === model.id}
+                    isDisabled={busy === model.id || jobs.some(job => job.model === model.id && !['queued', 'waiting-memory', 'failed'].includes(job.phase))} onClick={() => void remove(model)} />
                 )}
               </span>
             </div>
@@ -128,9 +124,7 @@ export function KaraokeModelSettings() {
           <InfoButton label="已生成的伴奏" text="在“我的库 · 应用歌单 · 伴奏”中播放或删除各模型版本。已生成的伴奏长期保留，不会自动淘汰。" />
         </span>
         <span className={page.rowValue}>{stemCount ? `${formatSize(stemBytes)} · ${stemCount} 个版本` : '暂无'}</span>
-        <button className={`${page.storageAction} no-drag`} onClick={openAccompanimentsLibrary}>
-          我的伴奏
-        </button>
+        <Button label="我的伴奏" variant="secondary" size="sm" className="no-drag" onClick={openAccompanimentsLibrary} />
       </div>
     </section>
   )

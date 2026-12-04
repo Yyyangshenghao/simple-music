@@ -1616,7 +1616,55 @@ interface QQArtistSearchResult {
   musicSize: number
 }
 
-async function requestQQSearch(cookie: string, query: string, searchType: 0 | 1, limit: number): Promise<Record<string, unknown>> {
+/** 新接口回 2001（IP 级风控）后的冷却期：期间歌曲搜索直接走旧接口，不再重试加重限流。 */
+const QQ_SEARCH_THROTTLE_MS = 5 * 60_000
+let qqSearchThrottledUntil = 0
+
+/** 仅供测试重置风控冷却状态。 */
+export function resetQQSearchThrottle(): void {
+  qqSearchThrottledUntil = 0
+}
+
+class QQSearchThrottledError extends Error {
+  constructor() { super('QQ_SEARCH_FAILED (2001)') }
+}
+
+/** 旧版歌曲搜索字段转成新接口的形状，复用 mapQQTrack；歌手名带别名时拆成 name + title。 */
+function legacyQQSearchSong(raw: unknown): Record<string, unknown> {
+  const song = rec(raw)
+  const pay = rec(song.pay)
+  return {
+    id: song.songid,
+    mid: song.songmid,
+    name: song.songname,
+    type: song.type,
+    interval: song.interval,
+    singer: arr(song.singer).map((item) => {
+      const singer = rec(item)
+      const title = str(singer.name)
+      const alias = title.match(/^(.+?)\s+\(([^()]+)\)$/)
+      return { id: singer.id, mid: singer.mid, name: alias ? alias[1].trim() : title, title }
+    }),
+    album: { mid: song.albummid, name: song.albumname },
+    file: { media_mid: song.strMediaMid || song.media_mid },
+    pay: { pay_play: pay.payplay },
+  }
+}
+
+/**
+ * 旧版 c.y.qq.com 搜索：与 u.y.qq.com 风控相互独立，新接口被限流时兜底。
+ * 实测 search_for_qq_cp 约 0.3 秒且歌手名干净；同目录的 client_search_cp 要 4–5 秒并常回 500。
+ * 结果不含 media_mid，播放时按 songmid 取流。
+ */
+async function requestLegacyQQSongSearch(query: string, limit: number): Promise<unknown[]> {
+  const json = rec(await qqGetJSON('', 'https://c.y.qq.com/soso/fcgi-bin/search_for_qq_cp', {
+    format: 'json', w: query, n: limit, p: 1, cr: 1, t: 0,
+  }, { cookie: false }))
+  if (Number(json.code || 0) !== 0) throw new Error(`QQ_SEARCH_FAILED (${json.code})`)
+  return arr(rec(rec(json.data).song).list).map(legacyQQSearchSong)
+}
+
+async function requestQQSearch(cookie: string, query: string, searchType: 0 | 1 | 7, limit: number, retries = 4): Promise<Record<string, unknown>> {
   const module = 'music.search.SearchCgiService'
   // 搜索要求信封 key 与 module 同名，且不能附加顶层 comm。
   const payload = {
@@ -1632,9 +1680,13 @@ async function requestQQSearch(cookie: string, query: string, searchType: 0 | 1,
     const code = Number(json.code || 0) || Number(block.code || 0)
     if (code === 0 && json[module]) return block
     // 实测 2001 会间歇出现；仅此业务码延迟重试，含首次最多请求 5 次。
-    if (code === 2001 && attempt < 4) {
+    if (code === 2001 && attempt < retries) {
       await new Promise<void>((resolve) => setTimeout(resolve, 300))
       continue
+    }
+    if (code === 2001) {
+      qqSearchThrottledUntil = Date.now() + QQ_SEARCH_THROTTLE_MS
+      throw new QQSearchThrottledError()
     }
     throw new Error(code ? `QQ_SEARCH_FAILED (${code})` : 'QQ_SEARCH_FAILED')
   }
@@ -1924,19 +1976,36 @@ export async function handleQQSearchHotkeys(): Promise<string[]> {
   return [...new Set(keywords)].slice(0, 10)
 }
 
+/** 按歌词搜索时 QQ 返回的命中片段：content 前两行。 */
+export function qqLyricSnippet(content: unknown): string {
+  return str(content).split('\n').map(line => line.trim()).filter(Boolean).slice(0, 2).join(' / ').slice(0, 120)
+}
+
 export async function handleQQSearch(
   cookie: string,
   keywords: string,
-  limit: number
+  limit: number,
+  mode: 'song' | 'lyric' = 'song'
 ): Promise<Record<string, unknown>[]> {
   const kw = String(keywords || '').trim()
   if (!kw) return []
   const num = Math.max(1, Math.min(20, parseInt(String(limit || '20'), 10) || 20))
-  console.log('[QQSearch]', kw, 'limit:', num)
-  const block = await requestQQSearch(cookie, kw, 0, num)
-  const list = arr(rec(rec(rec(block.data).body).song).list)
+  console.log('[QQSearch]', kw, 'limit:', num, mode)
+  let list: unknown[]
+  if (mode === 'song' && Date.now() < qqSearchThrottledUntil) {
+    list = await requestLegacyQQSongSearch(kw, num)
+  } else {
+    try {
+      // 歌曲搜索有旧接口兜底，2001 不再连续重试：重试本身会让风控持续更久。
+      const block = await requestQQSearch(cookie, kw, mode === 'lyric' ? 7 : 0, num, mode === 'song' ? 0 : 4)
+      list = arr(rec(rec(rec(block.data).body).song).list)
+    } catch (error) {
+      if (mode !== 'song' || !(error instanceof QQSearchThrottledError)) throw error
+      list = await requestLegacyQQSongSearch(kw, num)
+    }
+  }
   const mapped = list
-    .map((raw) => mapQQTrack(raw, {}))
+    .map((raw) => mode === 'lyric' ? { ...mapQQTrack(raw, {}), lyricSnippet: qqLyricSnippet(rec(raw).content) } : mapQQTrack(raw, {}))
     .filter((song) => song.name && song.mid)
   const seen = new Set<string>()
   return mapped.filter((song) => {

@@ -6,11 +6,12 @@ import { initRecentPlaysTracking } from '../stores/recent'
 import { initPlaybackPersistence } from './playback-persistence'
 import { initMediaSession } from './media-session'
 import { initTraySync } from './tray-sync'
+import { initNotchSync } from './notch-sync'
+import { initNotchLyricsSync } from './notch-lyrics-sync'
 import { initDesktopPlaybackControls } from './desktop-playback-controls'
 import { initGlobalShortcuts } from './global-shortcuts'
 import { initGameModeSync } from './game-mode-sync'
 import { initMiniPlayerSync } from './mini-player-sync'
-import { useGameModeStore } from '../stores/game-mode'
 import { initLyricsClock } from './lyrics-clock'
 import { initLyricsLoader } from './lyrics-loader'
 import { loadLyricsSourcePreferences } from '../stores/lyrics-source'
@@ -23,6 +24,7 @@ import { initKaraokeQueueRuntime, useKaraokeStore } from '../stores/karaoke'
 import { accompanimentId } from './karaoke-library'
 import { initLoginStatusSync } from './login-status-sync'
 import { initQishuiRadio } from './qishui-radio'
+import { initNeteaseListeningModes } from './netease-listening-modes'
 import { useSleepTimerStore } from '../stores/sleep-timer'
 
 let stopRuntime: (() => void) | undefined
@@ -50,14 +52,17 @@ export function startPlaybackRuntime(): () => void {
   const stopShortcuts = initGlobalShortcuts()
   const stopMiniPlayer = initMiniPlayerSync()
   const stopGameMode = initGameModeSync(() => {
-    // 开窗 IPC 会退出游戏模式；只有初值先完成且期间没有模式广播时恢复一次。
+    // 初值先完成且期间没有模式广播时恢复一次；游戏模式下迷你条同样可开。
     const { miniPlayerEnabled, miniPlayerWidth } = useSettingsStore.getState()
-    if (miniPlayerEnabled && !useGameModeStore.getState().enabled) void window.desktop?.setMiniPlayerEnabled(true, miniPlayerWidth).catch(() => {})
+    if (miniPlayerEnabled) void window.desktop?.setMiniPlayerEnabled(true, miniPlayerWidth).catch(() => {})
   })
   const stopLoginStatus = initLoginStatusSync()
   const stopQishuiRadio = initQishuiRadio()
+  const stopNeteaseListeningModes = initNeteaseListeningModes()
   // 初始展示读取已经恢复的暂停态，不先向系统发布空状态。
   const stopTray = initTraySync()
+  const stopNotch = initNotchSync()
+  const stopNotchLyrics = initNotchLyricsSync()
   const stopMedia = initMediaSession()
   const stopListeningFlush = window.desktop?.onFlushListeningReports(async () => {
     // 主进程随后会强制销毁隐藏窗口，不能依赖 unload 才保存断点/取消任务。
@@ -71,6 +76,7 @@ export function startPlaybackRuntime(): () => void {
     stopped = true
     stopLoginStatus()
     stopQishuiRadio()
+    stopNeteaseListeningModes()
     // 最后存档在音频与会话释放前完成；取消待写定时器，避免退出后回写。
     stopPersistence()
     useSleepTimerStore.getState().cancel()
@@ -89,6 +95,8 @@ export function startPlaybackRuntime(): () => void {
     stopDesktopControls()
     stopShortcuts()
     stopTray()
+    stopNotch()
+    stopNotchLyrics()
     stopMedia()
     stopListeningFlush?.()
     stopCore()

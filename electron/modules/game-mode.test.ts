@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
   hide: vi.fn(), release: vi.fn(), ready: false, hostSend: vi.fn(), focus: vi.fn(), send: vi.fn(),
-  mini: vi.fn(() => true), wallpaper: vi.fn(() => true),
+  miniOpen: vi.fn(() => false), wallpaper: vi.fn(() => true),
   setMini: vi.fn(), setWallpaper: vi.fn(), setLyrics: vi.fn()
 }))
 vi.mock('./window-manager', () => ({
@@ -11,7 +11,7 @@ vi.mock('./window-manager', () => ({
 }))
 vi.mock('./playback-host', () => ({ isPlaybackHostReady: () => h.ready, sendPlaybackEvent: h.hostSend }))
 vi.mock('./overlay-manager', () => ({
-  suspendMiniPlayer: h.mini, suspendWallpaper: h.wallpaper,
+  isMiniPlayerOpen: h.miniOpen, suspendWallpaper: h.wallpaper,
   setMiniPlayerEnabled: h.setMini, setWallpaperEnabled: h.setWallpaper, setLyricsEnabled: h.setLyrics
 }))
 import { getGameMode, setGameMode, onGameModeChange, clearGameModeOverlayRestore } from './game-mode'
@@ -20,7 +20,7 @@ beforeEach(() => {
   setGameMode({ enabled: false }, false)
   vi.clearAllMocks()
   h.ready = false
-  h.mini.mockReturnValue(true)
+  h.miniOpen.mockReturnValue(false)
   h.wallpaper.mockReturnValue(true)
 })
 
@@ -33,13 +33,13 @@ describe('游戏模式窗口生命周期', () => {
     expect(h.hostSend).toHaveBeenCalledWith('game-mode:state-changed', { enabled: true })
   })
 
-  it('收起主窗口、迷你条与壁纸，保留原有桌面歌词状态', () => {
+  it('收起主窗口与壁纸，桌面歌词与迷你条照常运行', () => {
     const notify = vi.fn()
     const stop = onGameModeChange(notify)
     setGameMode({ enabled: true })
     expect(h.hide).toHaveBeenCalledOnce()
-    expect(h.mini).toHaveBeenCalledOnce()
     expect(h.wallpaper).toHaveBeenCalledOnce()
+    expect(h.setMini).not.toHaveBeenCalled()
     expect(h.setLyrics).not.toHaveBeenCalled()
     expect(h.send).toHaveBeenCalledOnce()
     expect(h.send).toHaveBeenCalledWith('game-mode:state-changed', { enabled: true })
@@ -47,42 +47,37 @@ describe('游戏模式窗口生命周期', () => {
     stop()
   })
 
-  it('重复进入不覆盖原窗口快照，退出恢复原迷你条与壁纸', () => {
+  it('重复进入不覆盖壁纸快照，退出恢复壁纸与主窗口', () => {
     setGameMode({ enabled: true })
-    expect(h.setLyrics).not.toHaveBeenCalled()
     setGameMode({ enabled: true })
     setGameMode({ enabled: false })
-    expect(h.mini).toHaveBeenCalledOnce()
     expect(h.wallpaper).toHaveBeenCalledOnce()
-    expect(h.setMini).toHaveBeenCalledWith(true)
     expect(h.setWallpaper).toHaveBeenCalledWith(true)
-    expect(h.focus).not.toHaveBeenCalled()
+    expect(h.focus).toHaveBeenCalledOnce()
   })
 
-  it('后台失联后清除悬浮窗恢复快照，退出游戏只恢复主窗口', () => {
+  it('退出时迷你条开着就保持迷你态，不恢复主窗口', () => {
+    setGameMode({ enabled: true })
+    h.miniOpen.mockReturnValue(true)
+    setGameMode({ enabled: false })
+    expect(h.focus).not.toHaveBeenCalled()
+    expect(h.setMini).not.toHaveBeenCalled()
+  })
+
+  it('后台失联后清除壁纸恢复快照，退出游戏只恢复主窗口', () => {
     setGameMode({ enabled: true })
     clearGameModeOverlayRestore()
     expect(getGameMode().enabled).toBe(true)
     expect(h.focus).not.toHaveBeenCalled()
     setGameMode({ enabled: false })
-    expect(h.setMini).not.toHaveBeenCalled()
     expect(h.setWallpaper).not.toHaveBeenCalledWith(true)
     expect(h.focus).toHaveBeenCalledOnce()
   })
 
-  it('原来没有迷你条时恢复主窗口，显式显示主窗口不恢复迷你条', () => {
-    h.mini.mockReturnValue(false)
-    h.wallpaper.mockReturnValue(false)
-    setGameMode({ enabled: true })
-    setGameMode({ enabled: false })
-    expect(h.focus).toHaveBeenCalledOnce()
-    expect(h.setMini).not.toHaveBeenCalled()
-    expect(h.setWallpaper).not.toHaveBeenCalledWith(true)
-    h.mini.mockReturnValue(true)
+  it('显式显示主窗口时退出游戏不再额外恢复主窗口', () => {
     setGameMode({ enabled: true })
     setGameMode({ enabled: false }, false)
-    expect(h.setMini).not.toHaveBeenCalled()
-    expect(h.focus).toHaveBeenCalledOnce()
+    expect(h.focus).not.toHaveBeenCalled()
   })
 
   it('重复配置不重复操作，返回的快照无法篡改状态', () => {

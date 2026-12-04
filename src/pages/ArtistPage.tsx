@@ -314,7 +314,7 @@ export function ArtistPage({ id, source, initialState }: ArtistPageProps) {
 
   return (
     <ScrollArea className={styles.page} scrollRef={scrollRef}>
-      <BackButton autoHide={false} iconOnly className={styles.back} onClick={() => goBack()} ariaLabel="返回上一页" />
+      <BackButton className={styles.back} onClick={() => goBack()} ariaLabel="返回上一页" />
 
       {artist ? <ArtistHeader artist={artist} onPlayAll={playAll} canPlay={playableSongs.length > 0} />
         : <div className={styles.artistStatus} role="status">

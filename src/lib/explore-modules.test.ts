@@ -16,7 +16,7 @@ describe('探索模块配置', () => {
   it('保留顺序和关闭状态，忽略重复及跨平台模块，新增栏目补到末尾', () => {
     const layout = normalizeExploreLayout('netease', [{ id: 'listening', enabled: false }, { id: 'featured', enabled: true }, { id: 'listening', enabled: true }, { id: 'apple-library', enabled: true }, null])
     expect(layout.slice(0, 2)).toEqual([{ id: 'listening', enabled: false }, { id: 'featured', enabled: true }])
-    expect(layout.map(module => module.id)).toEqual(['listening', 'featured', 'recommendations', 'playlists', 'recent', 'toplists'])
+    expect(layout.map(module => module.id)).toEqual(['listening', 'featured', 'recommendations', 'listening-modes', 'playlists', 'recent', 'toplists'])
   })
   it('为旧汽水布局追加听歌模式和我的歌单，保留已选顺序和开关', () => {
     const saved = [{ id: 'theme-playlists', enabled: false }, { id: 'saved', enabled: true }, { id: 'listening', enabled: false }]

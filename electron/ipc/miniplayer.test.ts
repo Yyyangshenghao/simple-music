@@ -9,7 +9,8 @@ const harness = vi.hoisted(() => {
     setMiniPlayerEnabled: vi.fn<(enabled: boolean, width?: number) => { ok: boolean; error?: string }>(() => ({ ok: true })),
     returnFromMiniPlayer: vi.fn(() => ({ ok: true })),
     addToPlaylistFromMiniPlayer: vi.fn(() => ({ ok: true })),
-    hideMiniPlayerToTray: vi.fn(() => ({ ok: true }))
+    hideMiniPlayerToTray: vi.fn(() => ({ ok: true })),
+    openMainFromMiniPlayer: vi.fn(() => ({ ok: true }))
   }
 })
 
@@ -30,7 +31,8 @@ vi.mock('../modules/overlay-manager', () => ({
   triggerMiniPlayerControl: vi.fn(),
   returnFromMiniPlayer: harness.returnFromMiniPlayer,
   addToPlaylistFromMiniPlayer: harness.addToPlaylistFromMiniPlayer,
-  hideMiniPlayerToTray: harness.hideMiniPlayerToTray
+  hideMiniPlayerToTray: harness.hideMiniPlayerToTray,
+  openMainFromMiniPlayer: harness.openMainFromMiniPlayer
 }))
 
 vi.mock('../modules/game-mode', () => ({
@@ -60,11 +62,17 @@ describe('迷你播放器 IPC', () => {
     expect(harness.setGameMode).not.toHaveBeenCalled()
   })
 
-  it('成功开启迷你条才退出游戏模式，不额外恢复主窗口', () => {
+  it('游戏模式下开启迷你条不退出游戏模式', () => {
     const result = harness.handlers.get('miniplayer:set-enabled')?.({}, { enabled: true, width: 360 })
     expect(result).toEqual({ ok: true })
     expect(harness.setMiniPlayerEnabled).toHaveBeenCalledWith(true, 360)
-    expect(harness.setGameMode).toHaveBeenCalledWith({ enabled: false }, false)
+    expect(harness.setGameMode).not.toHaveBeenCalled()
+  })
+
+  it('点击封面回到大播放器走专用入口（游戏模式下由其先退出游戏）', () => {
+    harness.handlers.get('overlay:miniplayer-focus-main')?.()
+    expect(harness.openMainFromMiniPlayer).toHaveBeenCalledOnce()
+    expect(harness.returnFromMiniPlayer).not.toHaveBeenCalled()
   })
 
   it('点击关闭按钮时退出迷你模式并恢复主窗口', () => {

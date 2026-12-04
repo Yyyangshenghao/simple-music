@@ -3,7 +3,7 @@
  * 字号层级：标题 17 → 预览歌词 15 → 来源名 13 → 辅助说明 11。
  */
 .dialog { width: min(660px, calc(100vw - 40px)); max-height: calc(100vh - 48px); box-sizing: border-box; margin: auto; padding: 0; overflow: hidden; border: 0; border-radius: 22px; background: color-mix(in srgb, var(--sm-bg-base) 58%, transparent); -webkit-backdrop-filter: blur(36px) saturate(160%); backdrop-filter: blur(36px) saturate(160%); color: var(--sm-text-primary); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.32); }
-:global([data-reduce-transparency='1']) .dialog { background: var(--sm-bg-base); }
+:global([data-surface-style='plain']) .dialog { background: var(--sm-bg-base); }
 .dialog[open] { display: flex; flex-direction: column; }
 .dialog::backdrop { background: rgba(0, 0, 0, 0.32); }
 .dialog button { font: inherit; cursor: pointer; }
@@ -20,15 +20,38 @@
 .close:active { background: var(--sm-fill-active); }
 .notice { margin: 0 26px 12px; color: var(--sm-text-secondary); font-size: 12px; line-height: 1.6; }
 .searchPanel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-shrink: 0; padding: 0 26px 12px; }
-.searchPanel > .settingsLink { font-size: 12px !important; text-decoration: underline; text-underline-offset: 3px; }
 .searchForm { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; flex-basis: 100%; }
 .searchForm label { flex: 1 1 105px; min-width: 0; display: grid; gap: 4px; color: var(--sm-text-secondary); font-size: 11px; }
 .searchForm input { box-sizing: border-box; width: 100%; height: 32px; padding: 0 9px; border: 1px solid var(--sm-border); border-radius: 8px; background: var(--sm-fill-subtle); color: var(--sm-text-primary); font: inherit; font-size: 13px; }
 .searchForm input:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 1px; }
-.searchButton { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--sm-fill-subtle); color: var(--sm-text-primary); font-size: 12px !important; }
-.searchButton:hover:not(:disabled) { background: var(--sm-fill-hover); }
-.searchButton:active:not(:disabled) { background: var(--sm-fill-active); }
-.searchForm > .settingsLink { min-height: 32px; }
+
+.searchModes { display: flex; flex-basis: 100%; gap: 4px; }
+.searchModes button { height: 24px; padding: 0 12px; border: 0; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-secondary); font-size: 12px !important; transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out); }
+.searchModes button:hover:not(:disabled) { color: var(--sm-text-primary); }
+.searchModes button[data-selected='true'] { background: var(--sm-fill-active); color: var(--sm-text-primary); font-weight: 500; }
+/* 歌词片段输入占满歌名 + 歌手两栏的位置，切换搜索方式时表单高度不变 */
+.searchForm .lyricField { flex: 2 1 218px; }
+/* 手动搜索的逐条结果：挂在选中的网易云 / QQ 行下，缩进一级 */
+.hits { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 6px 22px; }
+.hit { display: grid; gap: 2px; width: 100%; padding: 7px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--sm-text-primary); text-align: left; transition: background 140ms var(--sm-ease-out); }
+.hit:hover:not(:disabled) { background: var(--sm-fill-subtle); }
+.hit[data-selected='true'] { background: var(--sm-fill-hover); }
+.hit[data-busy] { opacity: 0.7; }
+.hitHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; font-size: 12px; font-weight: 500; }
+.hitHead > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hitHead time { flex-shrink: 0; color: var(--sm-text-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.hitMeta, .hitSnippet { overflow: hidden; color: var(--sm-text-secondary); font-size: 11px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.hitSnippet { color: var(--sm-text-muted); }
+/* 其余结果的抽屉：0fr ↔ 1fr 平滑展开，收起时不占位也不可点。 */
+.hitDrawer { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 260ms var(--sm-ease-out), opacity 200ms var(--sm-ease-out); }
+.hitDrawer[data-open='true'] { grid-template-rows: 1fr; opacity: 1; }
+.hitDrawer[data-open='false'] { pointer-events: none; }
+.hitDrawerInner { display: flex; flex-direction: column; gap: 1px; min-height: 0; overflow: hidden; }
+.hitToggle { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; height: 26px; margin-top: 2px; padding: 0 10px; border: 0; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-secondary); font-size: 11px !important; transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out); }
+.hitToggle:hover:not(:disabled) { background: var(--sm-fill-subtle); color: var(--sm-text-primary); }
+.hitToggle svg { transition: transform 260ms var(--sm-ease-out); }
+.hitToggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .hitDrawer, .hitToggle svg { transition: none; } }
 .matchLabel { margin: 8px 0 0; font-size: 12px; overflow-wrap: anywhere; }
 .body { display: grid; grid-template-columns: minmax(200px, 0.82fr) minmax(0, 1fr); gap: 10px; min-height: 0; padding: 0 14px; overflow: auto; overscroll-behavior: contain; }
 .songCandidates { grid-column: 1 / -1; padding: 0 12px 8px; }
@@ -36,12 +59,29 @@
 .songCandidatesHeading h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
 .songCandidatesHeading p, .songCandidateError p { margin: 0; color: var(--sm-text-secondary); font-size: 11px; line-height: 1.5; }
 .songCandidate { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 7px 0; }
+/* 封面与歌名整块是展开歌词的开关；歌词抽屉复用搜索结果的展开动画。 */
+.songCandidateToggle { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; margin: -4px 0 -4px -6px; padding: 4px 6px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 140ms var(--sm-ease-out); }
+.songCandidateToggle:hover:not(:disabled) { background: var(--sm-fill-hover); }
+.songCandidateToggle:active:not(:disabled) { background: var(--sm-fill-active); }
+.songCandidateToggle:disabled { cursor: default; }
+.songCandidateToggle:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 1px; }
+.songCandidateChevron { flex-shrink: 0; color: var(--sm-text-secondary); transition: transform 200ms var(--sm-ease-out); }
+.songCandidateToggle[aria-expanded='true'] .songCandidateChevron { transform: rotate(180deg); }
+.songCandidateLyrics { margin: 0 0 6px 48px; padding: 8px 12px; border-radius: 8px; background: var(--sm-fill-subtle); }
+.songCandidateLyrics p { margin: 0; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.songCandidateLyrics p span { display: block; color: var(--sm-text-secondary); font-size: 11px; line-height: 1.5; }
+.songCandidateLyrics p + p { margin-top: 2px; }
+.songCandidateLyrics .songCandidateLyricsHint { color: var(--sm-text-secondary); font-size: 11px; }
+@media (prefers-reduced-motion: reduce) { .songCandidateChevron { transition: none; } }
 .songCandidateCover { display: block; flex-shrink: 0; width: 38px; height: 38px; overflow: hidden; border-radius: 6px; background: var(--sm-fill-subtle); }
 .songCandidateCover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .songCandidateInfo { display: grid; flex: 1; gap: 3px; min-width: 0; }
 .songCandidateInfo strong, .songCandidateInfo > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .songCandidateInfo strong { font-size: 13px; font-weight: 500; }
 .songCandidateInfo > span { color: var(--sm-text-secondary); font-size: 11px; }
+.songCandidateInfo > .songCandidateTitle { display: flex; align-items: center; gap: 6px; min-width: 0; color: inherit; font-size: inherit; }
+.songCandidateTitle strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.songCandidateCurrent { flex-shrink: 0; padding: 1px 7px; border-radius: var(--sm-radius-pill); background: color-mix(in srgb, var(--sm-accent) 14%, transparent); color: var(--sm-accent); font-size: 10px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
 .songCandidateScore { flex-shrink: 0; color: var(--sm-text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
 .songCandidate > button { flex-shrink: 0; }
 .songCandidateError { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 0; }
@@ -58,7 +98,8 @@
 @keyframes lyricsRetrySpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .retry[data-busy] svg { animation: none; } }
 .source { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 10px 12px; border: 0; border-radius: 12px; background: transparent; box-shadow: inset 0 0 0 1px transparent; color: var(--sm-text-primary); text-align: left; transition: background 160ms var(--sm-ease-out), box-shadow 160ms var(--sm-ease-out); }
-.source:hover:not(:disabled):not([data-selected='true']) { background: var(--sm-fill-subtle); }
+/* 悬停底色由列表级滑动高亮提供（src/lib/glide-hover.ts），沿用原悬停色。 */
+.source { --glide-bg: var(--sm-fill-subtle); }
 .source:active:not(:disabled):not([data-selected='true']) { background: var(--sm-fill-hover); }
 /* 选中项：抬一层底并描一圈强调色细边，与伴奏浮层「当前版本」同款 */
 .source[data-selected='true'] { background: var(--sm-fill-active); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sm-accent) 55%, transparent); }
@@ -71,7 +112,7 @@
 .sourceHead small { padding: 1px 7px; border-radius: var(--sm-radius-pill); background: var(--sm-fill-subtle); box-shadow: inset 0 0 0 1px var(--sm-border); color: var(--sm-text-secondary); font-size: 10px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
 .sourceHint, .capabilities { margin: 0; color: var(--sm-text-secondary); font-size: 11px; line-height: 1.5; }
 .sources > .sourceHint { padding: 10px 12px; }
-.sourceAction { align-self: flex-start; margin: 2px 12px 6px; padding: 2px 0; border: 0; background: transparent; color: var(--sm-text-primary); font-size: 12px !important; text-decoration: underline; text-underline-offset: 3px; }
+.sourceAction { align-self: flex-start; margin: 2px 4px 6px; }
 /* 预览是内嵌的浅底区，不再与来源列表用竖线切开 */
 .preview { min-width: 0; padding: 16px 18px; max-height: min(360px, calc(100vh - 230px)); overflow: auto; overscroll-behavior: contain; border-radius: 16px; background: var(--sm-fill-subtle); }
 .preview h3 { margin: 0 0 4px; color: var(--sm-text-secondary); font-size: 12px; font-weight: 600; }
@@ -90,17 +131,33 @@
 .previewEmpty { margin: 18px 0; color: var(--sm-text-muted); font-size: 12px; line-height: 1.8; }
 .footer { display: flex; flex-shrink: 0; justify-content: space-between; align-items: flex-end; gap: 20px; padding: 16px 20px 18px 26px; }
 .saveOptions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
-.remember { display: flex; align-items: center; gap: 8px; color: var(--sm-text-primary); font-size: 12px; cursor: pointer; }
-.remember input { width: 14px; height: 14px; margin: 0; accent-color: var(--sm-accent); }
 .hint { margin: 0; color: var(--sm-text-secondary); font-size: 11px; line-height: 1.5; }
-.settingsLink { padding: 0; border: 0; background: transparent; color: var(--sm-text-secondary); font-size: 11px !important; transition: color 140ms var(--sm-ease-out); }
-.settingsLink:hover { color: var(--sm-text-primary); }
+/*
+ * 弹窗按钮（图标幽灵）：次要操作无底，悬停出底并描 --ctl-ring 细边；主操作走 --ctl-cta-*，
+ * 两者都随界面风格（简单 / 毛玻璃 / 流体玻璃）切换。图标用 mask 着 currentColor，跟随文字颜色。
+ */
+.ghost, .primary { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; white-space: nowrap; transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out), box-shadow 140ms var(--sm-ease-out); }
+.ghost { height: 28px; padding: 0 10px; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-primary); font-size: 12px !important; }
+.ghost[data-size='sm'] { height: 26px; padding: 0 9px 0 8px; color: var(--sm-text-secondary); font-size: 11px !important; }
+.ghost:hover:not(:disabled) { background: var(--sm-fill-hover); box-shadow: var(--ctl-ring); color: var(--sm-text-primary); }
+.ghost:active:not(:disabled) { background: var(--sm-fill-active); }
+.ghost[aria-expanded='true'] { color: var(--sm-text-primary); }
+.primary { height: 36px; padding: 0 18px 0 15px; border-radius: var(--sm-radius-pill); background: var(--ctl-cta-bg); box-shadow: var(--ctl-cta-ring); color: var(--ctl-cta-text); font-size: 13px !important; font-weight: 600; }
+.primary:hover:not(:disabled), .primary:active:not(:disabled) { background: var(--ctl-cta-hover-bg); }
+.ghost[data-icon]::before, .primary[data-icon]::before { content: ''; flex-shrink: 0; width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.ghost[data-size='sm'][data-icon]::before { width: 13px; height: 13px; }
+.primary[data-icon]::before { width: 15px; height: 15px; }
+[data-icon='check'] { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 12.5l4.5 4.5L19 7.5%22/%3E%3C/svg%3E"); }
+[data-icon='search'] { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2211%22 cy=%2211%22 r=%226.5%22/%3E%3Cpath d=%22m20 20-4.2-4.2%22/%3E%3C/svg%3E"); }
+[data-icon='back'] { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 14 4 9l5-5%22/%3E%3Cpath d=%22M4 9h10.5a5.5 5.5 0 0 1 0 11H11%22/%3E%3C/svg%3E"); }
+[data-icon='settings'] { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h9M17 7h3M4 17h3M11 17h9%22/%3E%3Ccircle cx=%2215%22 cy=%227%22 r=%222%22/%3E%3Ccircle cx=%229%22 cy=%2217%22 r=%222%22/%3E%3C/svg%3E"); }
+[data-icon='refresh'] { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7%22/%3E%3C/svg%3E"); }
+/* 进行中：图标换成转圈，文字不变宽，按钮不跳动。 */
+.ghost[data-busy][data-icon]::before, .primary[data-busy][data-icon]::before { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4a8 8 0 1 0 8 8%22/%3E%3C/svg%3E"); animation: lyricsRetrySpin 900ms linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ghost[data-busy]::before, .primary[data-busy]::before { animation: none; } }
 .applyArea { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-.apply { min-height: 34px; padding: 0 18px; border: 0; border-radius: var(--sm-radius-pill); background: var(--sm-accent); color: var(--sm-text-on-accent); font-size: 13px !important; font-weight: 600; white-space: nowrap; transition: background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out); }
-.apply:hover:not(:disabled) { background: var(--sm-accent-hover); }
-.apply:active:not(:disabled) { background: var(--sm-accent-pressed); }
-/* 不可提交时降为轻底，不再是一块灰色实心按钮 */
-.dialog .apply:disabled { opacity: 1; background: var(--sm-fill-subtle); color: var(--sm-text-muted); font-weight: 500; }
 .error { max-width: 230px; margin: 0; color: var(--sm-text-primary); font-size: 12px; line-height: 1.5; }
 @media (max-height: 600px) { .header { padding-top: 17px; padding-bottom: 10px; } .footer { padding-top: 12px; padding-bottom: 13px; } .previewLines { margin-top: 12px; margin-bottom: 12px; } }
 @media (max-width: 580px) { .body { grid-template-columns: minmax(160px, 0.9fr) minmax(0, 1fr); padding: 0 10px; } .header, .footer, .searchPanel { padding-left: 16px; padding-right: 16px; } .preview { padding: 14px 12px; } .source { padding: 10px 8px; } }
+/* 搜索行里的按钮与输入框同高，保证同一基线。 */
+.searchForm > .ghost, .searchForm > .ghost[data-size] { height: 32px; }

@@ -26,7 +26,7 @@ Windows 与 Linux 关闭主窗口时默认弹出应用内确认框：选择“�
 - `modules/update-installer.ts` + `update-installer-logic.ts` — 安装更新包:Windows 走 NSIS `/S --force-run` 静默安装并自动重启;macOS(adhoc 签名,用不了 Squirrel.Mac)先把 dmg 里的 `.app` 解到 `userData/updates/staging/` 并核对 bundle id/版本/可执行文件,再由 detached 脚本等主进程退出后做两次同卷 rename 替换、重启新版;预检或核对不满足就回退为 `shell.openPath` 打开 dmg,脚本失败则回滚旧版并打开 dmg。后者是可单测的纯逻辑(预检、脚本生成)。启动时 `cleanupUpdatesOnStartup` 清旧安装包与替换残留,上次替换结果经 IPC `app:last-update-install` 交渲染层提示一次。详见 [build-and-release.md](../build-and-release.md) §5。
 - `modules/safe-open.ts` — 外部链接统一出口 `openExternalSafely()`。`shell.openExternal` 会把 URL 交给系统协议处理器,`file://`、自定义 scheme 能拉起本地程序;而窗口里的链接不都可信(登录窗加载的是音乐平台页面,主窗渲染的歌词/评论/歌手简介来自上游接口),因此只放行 http/https/mailto。主窗还挡了 `will-navigate`:导航离开应用入口就等于把 preload 的 `desktop` 桥交给外部页面。
 - `platform/` — 平台能力接口(`getPlatform()`):win32 完整实现(快捷方式等),darwin/其它降级。
-- `preload/index.ts` — 主窗口桥:`window.desktop`(isDesktop/platform/serverPort/serverToken + 各 IPC 封装)。serverPort 经启动参数 `--simplemusic-server-port=` 传入,API token 经 `--simplemusic-server-token=` 传入。
+- `preload/index.ts` — 主窗口桥:`window.desktop`(isDesktop/platform/serverPort/serverToken + 各 IPC 封装)。serverPort 经启动参数 `--simplemusic-server-port=` 传入、全部监听端口经 `--simplemusic-server-ports=` 传入(`serverPorts`,见 `electron/server-ports.ts`),API token 经 `--simplemusic-server-token=` 传入。
 - `preload/overlay.ts` — 悬浮窗桥:`window.desktopOverlay`。
 - `ipc/` — 按域拆分注册,`ipc/index.ts` 统一 `registerIpc()`。
 - `ipc/apple-audio.ts` — 只允许播放宿主请求固定的 Apple 音频捕获动作，供可视化频谱使用；捕获失败不影响播放。

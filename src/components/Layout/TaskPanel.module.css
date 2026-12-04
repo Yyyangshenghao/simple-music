@@ -6,13 +6,12 @@
 .tabs { display: flex; position: relative; gap: 3px; margin-right: auto; }
 .tabs button { position: relative; height: 32px; padding: 0 12px; }
 .tabs button > span:last-child { position: relative; display: inline-flex; align-items: center; gap: 5px; }
-.tabs button[aria-selected='true'] { color: var(--sm-text-primary); }
+.tabs button[aria-selected='true'] { color: var(--ctl-active-text); }
 .tabs button:active, .menu button:active:not(:disabled), .queueStatus button:active { background: var(--sm-fill-active); color: var(--sm-text-primary); }
-.tabs button:hover .indicator { border-color: var(--sm-border-strong); }
 .count { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--sm-text-secondary); }
 .tabDot { width: 4px; height: 4px; border-radius: 50%; background: var(--sm-accent); }
 .tabDot[data-failed='true'] { background: var(--sm-color-danger); }
-.indicator { position: absolute; inset: 0; border: 1px solid var(--glass-border-card); border-radius: 10px; background: var(--sm-fill-subtle); }
+.indicator { position: absolute; inset: 0; border-radius: 10px; background: var(--ctl-active-bg); box-shadow: var(--ctl-active-ring); }
 .moreWrap { position: relative; }
 .menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 3; display: grid; gap: 2px; padding: 5px; border: 1px solid var(--glass-border-card); border-radius: 11px; background: var(--sm-bg-base); box-shadow: var(--sm-shadow); }
 .menu button { justify-content: flex-start; min-height: 32px; }

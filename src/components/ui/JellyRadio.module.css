@@ -1,16 +1,15 @@
 /* 果冻单选（参考 React Bits JellyRadio）。配色经变量覆盖：
-   --jr-chip 未选底色，--jr-text 未选文字，--jr-active / --jr-active-text 选中底色与文字，--jr-edge / --jr-active-edge 描边，--jr-active-shadow 选中投影。
+   --jr-chip 未选底色，--jr-text 未选文字，--jr-active / --jr-active-text 选中底色与文字，--jr-ring / --jr-active-ring 细边与投影（box-shadow 列表）。
    --jr-pad-x / --jr-pad-y 由组件按最宽一项测量后写入，给鼓起与挤开留空间。
-   默认值放在 :where() 里（零优先级），调用方的类名总能覆盖。 */
+   默认值放在 :where() 里（零优先级），调用方的类名总能覆盖；配色默认跟随界面风格（tokens.css 的 --ctl-*）。 */
 :where(.group) {
-  --jr-chip: var(--sm-fill-subtle);
+  --jr-chip: var(--ctl-surface);
   --jr-text: var(--sm-text-secondary);
   --jr-hover: var(--sm-text-primary);
-  --jr-active: var(--sm-accent);
-  --jr-active-text: var(--sm-text-on-accent);
-  --jr-edge: var(--sm-border);
-  --jr-active-edge: transparent;
-  --jr-active-shadow: 0 0 0 transparent;
+  --jr-active: var(--ctl-active-bg);
+  --jr-active-text: var(--ctl-active-text);
+  --jr-ring: var(--ctl-ring);
+  --jr-active-ring: var(--ctl-active-ring);
   --jr-gap: 6px;
   --jr-h: 32px;
   --jr-font: 12.5px;
@@ -74,7 +73,7 @@
   border-radius: var(--sm-radius-pill);
   overflow: hidden;
   background: var(--jr-chip);
-  box-shadow: inset 0 0 0 1px var(--jr-edge);
+  box-shadow: var(--jr-ring);
   color: var(--jr-text);
   font-size: var(--jr-font);
   font-weight: 500;
@@ -106,7 +105,7 @@
 
 .chip[data-on='true'] .skin {
   background: var(--jr-active);
-  box-shadow: inset 0 0 0 1px var(--jr-active-edge), var(--jr-active-shadow);
+  box-shadow: var(--jr-active-ring);
   color: var(--jr-active-text);
   font-weight: 600;
 }

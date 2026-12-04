@@ -1,4 +1,5 @@
 import { Select } from '../ui/Select'
+import { Button } from '@astryxdesign/core/Button'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMotion, usePageTransition } from '../../hooks/useMotion'
@@ -127,7 +128,7 @@ export function LyricsMemoryDialog({ onClose }: { onClose(): void }) {
   }
   const footer = confirm ? 'confirm' : selected.length ? 'batch' : 'idle'
 
-  return <dialog ref={dialog} className={`${styles.dialog} no-drag`} data-closing={closing || undefined} aria-labelledby="lyrics-memory-title"
+  return <dialog ref={dialog} className={`${styles.dialog} no-drag`} data-astryx-theme="neutral" data-closing={closing || undefined} aria-labelledby="lyrics-memory-title"
     onCancel={event => { event.preventDefault(); close() }}
     onClick={event => {
       if (event.target !== event.currentTarget) return
@@ -153,7 +154,7 @@ export function LyricsMemoryDialog({ onClose }: { onClose(): void }) {
         options={[{ value: 'recent', label: '最近添加' }, { value: 'name', label: '按歌名' }, { value: 'artist', label: '按歌手' }]} />
     </div>
     <div className={styles.filters}>
-      <JellyRadio<LyricOrigin | 'all'> items={filters} value={activeOrigin} size="sm" ariaLabel="按来源筛选" className={styles.jelly}
+      <JellyRadio<LyricOrigin | 'all'> items={filters} value={activeOrigin} size="sm" ariaLabel="按来源筛选"
         onChange={value => { setOrigin(value); reset() }} />
     </div>
     <div className={styles.listHead}>
@@ -206,15 +207,15 @@ export function LyricsMemoryDialog({ onClose }: { onClose(): void }) {
         {footer === 'confirm' ? <motion.div key="confirm" className={styles.confirm} role="alert" {...swap} transition={page(swapTransition)}>
           <p>{confirm === 'all' ? `清除全部 ${entries.length} 首歌曲的来源选择？` : `忘记所选 ${selected.length} 首歌曲的来源选择？`}当前歌词继续显示，之后按来源顺序查找。</p>
           <div>
-            <button type="button" className={styles.action} onClick={() => setConfirm(null)}>保留</button>
-            <button type="button" className={`${styles.action} ${styles.danger}`} onClick={() => confirm === 'all' ? clearAll() : forget(selected)}>{confirm === 'all' ? '清除全部' : '忘记所选'}</button>
+            <Button label="保留" variant="ghost" size="sm" onClick={() => setConfirm(null)} />
+            <Button label={confirm === 'all' ? '清除全部' : '忘记所选'} variant="destructive" size="sm" onClick={() => confirm === 'all' ? clearAll() : forget(selected)} />
           </div>
         </motion.div> : footer === 'batch' ? <motion.div key="batch" className={styles.batch} {...swap} transition={page(swapTransition)}>
           <span aria-label={`已选 ${selected.length} 首`}>已选 <RollingNumber value={selected.length} /> 首</span>
           <Select<LyricOrigin | ''> className={styles.select} aria-label="将所选歌曲改为" value="" placeholder="改为…"
             onChange={value => { if (value) change(selected, value) }}
             options={LYRIC_PRIORITY_SOURCES.map(item => ({ value: item, label: LYRIC_SOURCE_LABELS[item] }))} />
-          <button type="button" className={styles.action} onClick={() => selected.length > 1 ? setConfirm('selected') : forget(selected)}>忘记所选</button>
+          <Button label="忘记所选" variant="secondary" size="sm" onClick={() => selected.length > 1 ? setConfirm('selected') : forget(selected)} />
           <button type="button" className={styles.link} onClick={() => setPicked(new Set())}>取消选择</button>
         </motion.div> : <motion.div key="idle" className={styles.batch} {...swap} transition={page(swapTransition)}>
           <span className={styles.muted}>勾选歌曲可批量修改或忘记</span>

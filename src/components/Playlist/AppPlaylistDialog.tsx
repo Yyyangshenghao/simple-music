@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Button } from '@astryxdesign/core/Button'
 import { appPlaylistTrackKey, useAppPlaylistsStore } from '../../stores/app-playlists'
 import { useToastStore } from '../../stores/toast'
 import { countIncludedTracks, orderQuickAddTargets, readLastTarget, rememberTarget } from '../../stores/track-actions'
@@ -20,7 +21,7 @@ export function AppPlaylistModal({ title, onClose, children }: { title: string; 
     dialog?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus()
     return () => dialog?.close()
   }, [])
-  return <dialog ref={ref} className={`${styles.dialog} no-drag`} aria-labelledby={titleId}
+  return <dialog ref={ref} className={`${styles.dialog} no-drag`} aria-labelledby={titleId} data-astryx-theme="neutral"
     onCancel={event => { event.preventDefault(); onClose() }} onKeyDown={event => event.stopPropagation()}>
     <div className={styles.header}><h2 id={titleId}>{title}</h2><button type="button" aria-label="关闭对话框" onClick={onClose}><CloseIcon size={14} /></button></div>
     {children}
@@ -42,8 +43,8 @@ export function AppPlaylistNameDialog({ initialName = '', title, onSubmit, onClo
       </div>
       {error && <p className={nameStyles.error} role="alert">{error}</p>}
       <div className={nameStyles.actions}>
-        <button type="button" className={nameStyles.ghost} onClick={onClose}>取消</button>
-        <button type="submit" className={nameStyles.primary} disabled={!name.trim()}>{initialName ? '保存' : '创建'}</button>
+        <Button label="取消" variant="ghost" size="lg" onClick={onClose} />
+        <Button type="submit" label={initialName ? '保存' : '创建'} variant="primary" size="lg" isDisabled={!name.trim()} />
       </div>
     </form>
   </NameDialog>
@@ -109,8 +110,8 @@ export function AppPlaylistPicker({ loadTracks, tracks, onClose, onDone }: AddTr
         {!items.length && <p className={nameStyles.note}>不同平台的歌曲可以放进同一份歌单</p>}
         {error && <p className={nameStyles.error} role="alert">{error}</p>}
         <div className={nameStyles.actions}>
-          <button type="button" className={nameStyles.ghost} onClick={() => items.length ? setCreating(false) : close()}>{items.length ? '返回' : '取消'}</button>
-          <button type="submit" className={nameStyles.primary} disabled={busy || !name.trim()}>{busy ? <><span className={nameStyles.spinner} aria-hidden="true" />加入中</> : '创建并加入'}</button>
+          <Button label={items.length ? '返回' : '取消'} variant="ghost" size="lg" onClick={() => items.length ? setCreating(false) : close()} />
+          <Button type="submit" label={busy ? '加入中' : '创建并加入'} variant="primary" size="lg" isLoading={busy} isDisabled={busy || !name.trim()} />
         </div>
       </form>
       : <>
@@ -139,7 +140,7 @@ export function AppPlaylistPicker({ loadTracks, tracks, onClose, onDone }: AddTr
           {!ordered.length && <p className={nameStyles.empty}>没有匹配的歌单</p>}
         </div>
         {error && <p className={nameStyles.error} role="alert">{error}</p>}
-        <div className={nameStyles.actions}><button type="button" className={nameStyles.ghost} onClick={close}>取消</button></div>
+        <div className={nameStyles.actions}><Button label="取消" variant="ghost" size="lg" onClick={close} /></div>
       </>}
   </>
 }

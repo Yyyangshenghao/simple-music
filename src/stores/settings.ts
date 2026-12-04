@@ -12,9 +12,11 @@ import {
   MINI_PLAYER_MAX_WIDTH,
   MINI_PLAYER_MIN_WIDTH
 } from '../lib/mini-player-config'
-import type { HotkeyBinding, MiniPlayerAppearance } from '../types/ipc'
+import type { HotkeyBinding, MiniPlayerAppearance, NotchAppearance } from '../types/ipc'
+import { clampNotchLyricWidth, DEFAULT_NOTCH_APPEARANCE } from '../lib/notch-layout'
 import { DEFAULT_KARAOKE_MODEL, isKaraokeModelId, type KaraokeModelId } from '../types/karaoke'
-import type { AudioQuality, FxArchive, Lyrics3dEffect, Lyrics3dParams, Lyrics3dStyle, LyricsLayoutParams, LyricsPanelMode, PerformanceFlags, PlayMode } from '../types/domain'
+import type { AudioQuality, FxArchive, Lyrics3dEffect, Lyrics3dParams, Lyrics3dStyle, LyricsLayoutParams, LyricsPanelMode, PerformanceFlags, PlayMode, SurfaceStyle } from '../types/domain'
+import { SURFACE_STYLES } from '../types/domain'
 
 export const SETTINGS_STORAGE_KEY = 'simplemusic-settings'
 export const CONTENT_GUTTER_MIN = 16
@@ -27,10 +29,12 @@ function normalizeContentGutter(value: unknown): number {
     : CONTENT_GUTTER_DEFAULT
 }
 
+const LATER_SHORTCUT_ACTIONS: string[] = ['settings', 'game-mode', 'notch']
+
 // 仅升级完整的旧默认配置；任何自定义或主动清除的绑定都保留。
 function migrateShortcutDefaults(value: unknown, scope: ShortcutScope, platform: string): unknown {
   if (!Array.isArray(value)) return value
-  const defaults = defaultShortcuts(scope).filter((binding) => binding.action !== 'settings' && binding.action !== 'game-mode')
+  const defaults = defaultShortcuts(scope).filter((binding) => !LATER_SHORTCUT_ACTIONS.includes(binding.action))
   const isOldDefault = value.length === defaults.length && defaults.every((binding) => {
     const old = binding.action === 'mini-player'
       ? scope === 'local' ? 'CommandOrControl+Shift+M' : 'CommandOrControl+Alt+M'
@@ -39,9 +43,9 @@ function migrateShortcutDefaults(value: unknown, scope: ShortcutScope, platform:
       && normalizeAccelerator(item.accelerator, platform) === normalizeAccelerator(old, platform))
   })
   const bindings = isOldDefault ? defaultShortcuts(scope) : value
-  // 后加的动作（设置入口、游戏模式）：旧存档补上默认键，已自定义或主动清除此项时保留。
+  // 后加的动作（设置入口、游戏模式、灵动岛）：旧存档补上默认键，已自定义或主动清除此项时保留。
   const added = defaultShortcuts(scope).filter((binding) => binding.accelerator
-    && (binding.action === 'settings' || binding.action === 'game-mode')
+    && LATER_SHORTCUT_ACTIONS.includes(binding.action)
     && !bindings.some((item) => item?.action === binding.action))
   return added.length ? [...bindings, ...added] : bindings
 }
@@ -96,7 +100,6 @@ export const DEFAULT_PERFORMANCE: PerformanceFlags = {
   cardSpotlightEffect: true,
   gradientTextMotion: true,
   audioGlowEffect: true,
-  reduceTransparency: false,
 }
 
 function normalizeLyrics3dFpsCap(fps: number): number {
@@ -113,8 +116,8 @@ export function controlMotionFlags(enabled: boolean): Record<(typeof CONTROL_MOT
   return Object.fromEntries(CONTROL_MOTION_KEYS.map(key => [key, enabled])) as Record<(typeof CONTROL_MOTION_KEYS)[number], boolean>
 }
 
-/** 动效预设控制界面与装饰效果；透明度与 3D 歌词保持独立。 */
-export const PERFORMANCE_PRESETS: Record<PerformancePreset, Omit<PerformanceFlags, 'reduceTransparency'>> = {
+/** 动效预设控制界面与装饰效果；界面风格与 3D 歌词保持独立。 */
+export const PERFORMANCE_PRESETS: Record<PerformancePreset, PerformanceFlags> = {
   standard: { pageTransitionMotion: true, ...controlMotionFlags(true), smoothScrollMotion: true, lyricsLineMotion: true, textRevealMotion: true, lyricsWordMotion: true, bgFluidMotion: true, bgPointerMotion: true, cardTiltEffect: true, cardSpotlightEffect: true, gradientTextMotion: true, audioGlowEffect: true },
   simple: { pageTransitionMotion: true, ...controlMotionFlags(true), smoothScrollMotion: true, lyricsLineMotion: true, textRevealMotion: false, lyricsWordMotion: true, bgFluidMotion: false, bgPointerMotion: false, cardTiltEffect: true, cardSpotlightEffect: true, gradientTextMotion: true, audioGlowEffect: true },
   minimal: { pageTransitionMotion: false, ...controlMotionFlags(false), smoothScrollMotion: false, lyricsLineMotion: false, textRevealMotion: false, lyricsWordMotion: false, bgFluidMotion: false, bgPointerMotion: false, cardTiltEffect: false, cardSpotlightEffect: false, gradientTextMotion: false, audioGlowEffect: false },
@@ -174,6 +177,8 @@ interface PersistedSettings {
   accentMode: AccentMode
   accentCustom: string
   contentLayout: 'framed' | 'full'
+  /** 界面风格：面板、菜单与弹窗表面统一切换。 */
+  surfaceStyle: SurfaceStyle
   topMenu: TopMenuItem[]
   contentGutter: number
   audioQuality: AudioQuality
@@ -204,6 +209,12 @@ interface PersistedSettings {
   miniPlayerWidth: number
   /** 迷你播放条外观参数。 */
   miniPlayerAppearance: MiniPlayerAppearance
+  /** 右键点击托盘弹出带封面的小播放器（左键打开主窗口）；关闭时沿用原生托盘菜单。 */
+  trayPlayerEnabled: boolean
+  /** 灵动岛：带刘海的 Mac 贴合刘海，其余屏幕在顶部显示浮岛。 */
+  notchEnabled: boolean
+  /** 刘海外观：歌词位置/宽度、频谱。 */
+  notchAppearance: NotchAppearance
 }
 
 /** 伴奏默认留一半和声、不留导唱：保住说唱叠轨与和声的厚度，主唱仍让给演唱者。 */
@@ -258,6 +269,7 @@ interface SettingsStore extends PersistedSettings {
   setThemeMode(m: 'auto' | 'light' | 'dark'): void
   setAccent(mode: AccentMode, custom?: string): void
   setContentLayout(layout: 'framed' | 'full'): void
+  setSurfaceStyle(style: SurfaceStyle): void
   setContentGutter(value: number): void
   setTopMenuItemEnabled(id: TopMenuId, enabled: boolean): void
   moveTopMenuItem(id: TopMenuId, to: number): void
@@ -277,6 +289,9 @@ interface SettingsStore extends PersistedSettings {
   setMiniPlayerEnabled(v: boolean): void
   setMiniPlayerWidth(v: number): void
   setMiniPlayerAppearance(patch: Partial<MiniPlayerAppearance>): void
+  setTrayPlayerEnabled(v: boolean): void
+  setNotchEnabled(v: boolean): void
+  setNotchAppearance(patch: Partial<NotchAppearance>): void
   saveToLocal(): void
   loadFromLocal(): void
   exportArchive(name?: string): string
@@ -321,6 +336,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   accentMode: 'mono',
   accentCustom: '#6366f1',
   contentLayout: 'framed',
+  surfaceStyle: 'frosted',
   topMenu: DEFAULT_TOP_MENU,
   contentGutter: CONTENT_GUTTER_DEFAULT,
   audioQuality: 'max',
@@ -338,6 +354,9 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   miniPlayerEnabled: false,
   miniPlayerWidth: MINI_PLAYER_DEFAULT_WIDTH,
   miniPlayerAppearance: { ...DEFAULT_MINI_PLAYER_APPEARANCE },
+  trayPlayerEnabled: true,
+  notchEnabled: false,
+  notchAppearance: { ...DEFAULT_NOTCH_APPEARANCE },
 
   setHotkeys(hotkeys) {
     set({ hotkeys })
@@ -507,6 +526,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     set({ contentLayout })
     get().saveToLocal()
   },
+  setSurfaceStyle(surfaceStyle) {
+    if (!SURFACE_STYLES.includes(surfaceStyle)) return
+    set({ surfaceStyle })
+    get().saveToLocal()
+  },
   setTopMenuItemEnabled(id, enabled) {
     const { topMenu, saveToLocal } = get()
     if (typeof enabled !== 'boolean' || !topMenu.some(item => item.id === id && item.enabled !== enabled)) return
@@ -589,11 +613,24 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     set({ miniPlayerAppearance: { ...get().miniPlayerAppearance, ...patch } })
     get().saveToLocal()
   },
+  setTrayPlayerEnabled(v) {
+    set({ trayPlayerEnabled: v })
+    get().saveToLocal()
+  },
+  setNotchEnabled(v) {
+    set({ notchEnabled: v })
+    get().saveToLocal()
+  },
+  setNotchAppearance(patch) {
+    const next = { ...get().notchAppearance, ...patch }
+    set({ notchAppearance: { ...next, lyricWidth: clampNotchLyricWidth(next.lyricWidth) } })
+    get().saveToLocal()
+  },
 
   saveToLocal() {
     if (typeof localStorage === 'undefined') return
-    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance } = get()
-    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance }
+    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance } = get()
+    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance }
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data))
   },
 
@@ -676,6 +713,9 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         accentMode: ACCENT_MODES.includes(data.accentMode as AccentMode) ? data.accentMode as AccentMode : 'mono',
         accentCustom: isHexColor(data.accentCustom) ? data.accentCustom : '#6366f1',
         contentLayout: data.contentLayout === 'full' ? 'full' : 'framed',
+        // 旧「减少透明度」开关并入界面风格：开着的用户迁为简单风格。
+        surfaceStyle: SURFACE_STYLES.includes(data.surfaceStyle as SurfaceStyle) ? data.surfaceStyle as SurfaceStyle
+          : (data.performance as { reduceTransparency?: boolean } | undefined)?.reduceTransparency === true ? 'plain' : 'frosted',
         topMenu: normalizeTopMenu(data.topMenu),
         contentGutter: normalizeContentGutter(data.contentGutter),
         audioQuality: data.audioQuality ?? 'max',
@@ -697,7 +737,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           // 移除旧全局火花和立体歌词总开关；跟随/光斑继承旧组合选择，已单独配置时原样保留。
           // 旧「减少动态效果」总开关拆成四项：开着的用户四项都关，之后各自独立。
           // 「控件动效」又拆成七项：旧的单一选择带到每一项。
-          const { clickSparkEffect: _removed, lyrics3dEnabled: _removed3dGate, reduceMotion, controlMotion, ...stored } = (data.performance ?? {}) as Partial<PerformanceFlags> & { clickSparkEffect?: boolean; lyrics3dEnabled?: boolean; reduceMotion?: boolean; controlMotion?: boolean }
+          const { clickSparkEffect: _removed, lyrics3dEnabled: _removed3dGate, reduceTransparency: _surfaceStyle, reduceMotion, controlMotion, ...stored } = (data.performance ?? {}) as Partial<PerformanceFlags> & { clickSparkEffect?: boolean; lyrics3dEnabled?: boolean; reduceTransparency?: boolean; reduceMotion?: boolean; controlMotion?: boolean }
           const legacyMotion = {
             ...(reduceMotion === true ? { pageTransitionMotion: false, smoothScrollMotion: false, lyricsLineMotion: false, ...controlMotionFlags(false) } : {}),
             ...(typeof controlMotion === 'boolean' ? controlMotionFlags(controlMotion) : {}),
@@ -724,6 +764,13 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           )
         ),
         miniPlayerAppearance: { ...DEFAULT_MINI_PLAYER_APPEARANCE, ...(data.miniPlayerAppearance ?? {}) },
+        trayPlayerEnabled: typeof data.trayPlayerEnabled === 'boolean' ? data.trayPlayerEnabled : true,
+        notchEnabled: typeof data.notchEnabled === 'boolean' ? data.notchEnabled : false,
+        notchAppearance: {
+          lyrics: data.notchAppearance?.lyrics === 'left' || data.notchAppearance?.lyrics === 'off' ? data.notchAppearance.lyrics : 'right',
+          lyricWidth: clampNotchLyricWidth(data.notchAppearance?.lyricWidth),
+          spectrum: typeof data.notchAppearance?.spectrum === 'boolean' ? data.notchAppearance.spectrum : true,
+        },
       })
     } catch {
       /* ignore malformed */

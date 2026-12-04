@@ -26,7 +26,7 @@
 }
 
 /* 去掉背景模糊后，用随主题调整的不透明底色隔开页面内容。 */
-[data-reduce-transparency="1"] .panel {
+[data-surface-style='plain'] .panel {
   background: var(--sm-bg-base);
 }
 
@@ -84,24 +84,27 @@
 .playAll {
   border: none;
   cursor: pointer;
-  background: var(--sm-accent);
-  color: var(--sm-text-on-accent);
+  background: var(--ctl-cta-bg);
+  color: var(--ctl-cta-text);
+  box-shadow: var(--ctl-cta-ring);
   font-size: 13px;
   font-weight: 600;
   padding: 8px 18px;
   border-radius: var(--sm-radius-pill);
 }
 
+.playAll:hover:not(:disabled) { background: var(--ctl-cta-hover-bg); }
 .playAll:disabled { opacity: 0.5; cursor: default; }
 
 .openBtn {
-  border: 1px solid var(--sm-border);
+  border: none;
   cursor: pointer;
-  background: var(--sm-bg-elevated);
+  background: var(--ctl-surface);
+  box-shadow: var(--ctl-ring);
   color: var(--sm-text-primary);
   font-size: 13px;
   font-weight: 600;
-  padding: 7px 16px;
+  padding: 8px 17px;
   border-radius: var(--sm-radius-pill);
 }
 

@@ -13,6 +13,17 @@ function hasCopyableSelection(): boolean {
 export function blockKeyboardControl(event: KeyboardEvent, platform: string): void {
   if (event.isComposing || event.keyCode === 229) return
   if (!event.defaultPrevented) {
+    // Esc 先关闭 top layer 的下拉，避免同一按键同时关闭外层面板。
+    if (event.key === 'Escape' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
+      && typeof document !== 'undefined') {
+      const select = document.querySelector?.<HTMLElement>('[data-glide-select]:popover-open')
+      if (select) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        select.hidePopover()
+        return
+      }
+    }
     if (event.key !== 'Tab' && shouldIgnoreShortcut(event.target)) return
     const accelerator = acceleratorFromEvent(event, platform)
     if (accelerator && isSystemReservedAccelerator(accelerator, platform)) return

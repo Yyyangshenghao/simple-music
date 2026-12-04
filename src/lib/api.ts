@@ -8,6 +8,25 @@ export function apiBase(): string {
   return port ? `http://127.0.0.1:${port}` : ''
 }
 
+/** 内嵌 API 的全部监听端口；第一个是主端口。旧 preload 或分离页只有主端口。 */
+function apiPorts(): number[] {
+  if (typeof window === 'undefined') return []
+  const ports = window.desktop?.serverPorts
+  if (Array.isArray(ports) && ports.length) return ports
+  const port = window.desktop?.serverPort
+  return port ? [port] : []
+}
+
+/**
+ * 浏览器对同一主机端口最多 6 个并发连接，主窗口与播放宿主共用；按地址把请求固定分到多个端口，
+ * 避免慢的上游请求占满连接时本地查询排队。同一地址总落到同一端口，图片与媒体缓存照常命中。
+ */
+function portFor(key: string, ports: number[]): number {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 0x01000193)
+  return ports[(hash >>> 0) % ports.length]
+}
+
 /** 主进程随端口注入的一次性访问 token；未注入(纯前端/独立 server)时为空，server 侧对应放行。 */
 function apiToken(): string | undefined {
   return typeof window !== 'undefined' ? window.desktop?.serverToken : undefined
@@ -57,6 +76,8 @@ function buildUrl(path: string, params?: QueryParams): string {
       if (v !== undefined && v !== null) url.searchParams.set(k, String(v))
     }
   }
+  const ports = apiPorts()
+  if (base && ports.length > 1) url.port = String(portFor(`${url.pathname}${url.search}`, ports))
   // token 走 query：<audio src>/<img src> 直连只能这样带；fetch/get/post 复用同一构造。
   // 本地音乐的 url/cover 也经此拼出，token 一并落到 query，不影响 isLocalApiUrl 的 startsWith 判定。
   const token = apiToken()
@@ -131,7 +152,8 @@ export function tokenPathBase(prefix: string, token = apiToken()): string {
  */
 export function isLocalApiUrl(url: string): boolean {
   const base = apiBase()
-  return !!base && url.startsWith(base)
+  if (!base) return false
+  return apiPorts().some(port => url.startsWith(`http://127.0.0.1:${port}/`)) || url.startsWith(base)
 }
 
 /**

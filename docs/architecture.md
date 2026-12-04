@@ -45,7 +45,7 @@ Simple Music（包名 `simplemusic`）是一个 Electron 桌面音乐播放器�
 关键决策：
 
 - **为什么内嵌 HTTP server 而不是全走 IPC**：音源请求逻辑（cookie 管理、上游封装、字段映射、音频流代理）是纯 Node 逻辑，做成独立 server 后可以 `npm run server:dev` 脱离 Electron 单独跑、单独测（vitest 直接 import route/lib），渲染层在浏览器里也能调试（`api.ts` 无端口时回退同源）。IPC 用于窗口/系统类操作，以及主界面与独立播放宿主之间的命令、回执和状态快照。
-- **端口随机 + 参数注入**：server 监听 `127.0.0.1:0`（随机端口），端口与持久化在 `userData/api-token` 的访问 token 经 `BrowserWindow webPreferences.additionalArguments` 注入 preload，分别挂到 `window.desktop.serverPort` / `serverToken`。避免固定端口被占用，并阻止本机其它网页只靠扫描端口访问 API；server 仍只监听 loopback，不暴露到局域网。
+- **端口随机 + 参数注入**：server 监听 `127.0.0.1:0`（随机端口），端口与持久化在 `userData/api-token` 的访问 token 经 `BrowserWindow webPreferences.additionalArguments` 注入 preload，分别挂到 `window.desktop.serverPort` / `serverToken`。同一处理函数另监听两个随机端口（`--simplemusic-server-ports=` 注入 `serverPorts`），`api.ts` 按请求路径与参数的哈希把地址固定分到各端口：Chromium 对同一主机端口最多 6 个并发连接且主窗口与播放宿主共用，单端口时慢的上游请求会让本地查询排队数百毫秒。服务端生成的本地地址（本地音乐、封面）仍用主端口，判断本地地址统一用 `isLocalApiUrl()`。避免固定端口被占用，并阻止本机其它网页只靠扫描端口访问 API；server 仍只监听 loopback，不暴露到局域网。
 - **两套 tsconfig 隔离**：`tsconfig.node.json`（electron/ + server/，Node 环境）与 `tsconfig.json`（src/ + overlays/，DOM 环境），`npm run typecheck` 两套全跑。`src/types/ipc.ts` 统一两侧的 IPC 类型契约；主进程还运行时复用 `src/lib/shortcuts.ts`、`desktop-lyrics-layout.ts` 与 `mini-player-state.ts` 等无 DOM 的纯逻辑模块，共享模块不能依赖浏览器或渲染层 store。
 
 ## 2. 四个顶层模块

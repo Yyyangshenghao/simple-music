@@ -1,4 +1,5 @@
 import { api } from './api'
+import { bilibiliPlayParams } from './bilibili-service'
 import { providerAccountSession } from './provider-account-session'
 import type { Track } from '../types/domain'
 
@@ -33,7 +34,7 @@ function requestTrackQualities(track: Track): Promise<QualityProbeResult> {
   }
   const req =
     track.source === 'bilibili'
-      ? api.get<QualityResponse>('/api/bilibili/song/qualities', { bvid: String(track.bvid ?? track.id ?? '') })
+      ? api.get<QualityResponse>('/api/bilibili/song/qualities', bilibiliPlayParams(track))
       : track.source === 'qq'
       ? api.get<QualityResponse>(
           '/api/qq/song/qualities',

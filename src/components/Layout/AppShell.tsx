@@ -72,7 +72,7 @@ export function AppShell() {
   }
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-app-shell>
       <div className={styles.contentRegion} aria-hidden="true" />
       {/* Suspense 必须在 motion.div 内:lazy 页首挂载的挂起若发生在 AnimatePresence
           子节点层,会打断旧页 exit,旧页永久滞留盖住新页(首次导航跳转失效) */}
@@ -84,7 +84,7 @@ export function AppShell() {
             key={page.key}
             className={`${styles.page}${page.hidden ? ` ${styles.retainedPage}` : ''}`}
             aria-hidden={page.hidden || undefined}
-            {...(page.hidden ? { inert: '' } : {})}
+            {...(page.hidden ? { inert: true } : {})}
             custom={dir}
             variants={pageVariants}
             initial={reducedMotion || isDetailView(page.view) ? false : 'enter'}

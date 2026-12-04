@@ -21,7 +21,7 @@ const modules = {
 
 // 与探索页现有栏目对应；不为平台尚未提供的内容创建空模块。
 export const EXPLORE_MODULES: Record<ProviderId, readonly ExploreModule[]> = {
-  netease: [modules.recommendations, modules.featured, modules.listening, modules.playlists, modules.recent, modules.toplists],
+  netease: [modules.recommendations, modules['listening-modes'], modules.featured, modules.listening, modules.playlists, modules.recent, modules.toplists],
   qq: [modules.recommendations, modules.playlists, { ...modules.recent, label: '最近听过' }, modules.toplists],
   apple: [modules['apple-recommendations'], modules['apple-library'], modules.playlists],
   kugou: [modules.recommendations, modules.playlists, modules.toplists],

@@ -63,17 +63,8 @@
   pointer-events: none;
 }
 
-.untimed.active .char {
+.solidFill .char {
   color: var(--lyric-fill-hi, rgba(255, 255, 255, 1));
-}
-
-.line:not(.active) .charFill,
-.untimed.active .charFill {
-  clip-path: inset(0 0 0 0);
-}
-
-.dim:not(.past) .charFill {
-  clip-path: inset(0 100% 0 0);
 }
 
 /* 左对齐变体(歌词页左右布局):放大从左侧锚点展开,不横移 */

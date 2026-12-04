@@ -142,7 +142,8 @@ export const qqRoutes: RouteHandler = async (req, res, url, ctx) => {
       const kw = url.searchParams.get('keywords') || ''
       const limit = Math.max(4, Math.min(20, parseInt(url.searchParams.get('limit') || '8', 10) || 8))
       // guest=1：独立歌词来源的游客查询，显式不带账号 Cookie。
-      const songs = await handleQQSearch(url.searchParams.get('guest') === '1' ? '' : getCookie(ctx, 'qq'), kw, limit)
+      const songs = await handleQQSearch(url.searchParams.get('guest') === '1' ? '' : getCookie(ctx, 'qq'), kw, limit,
+        url.searchParams.get('type') === 'lyric' ? 'lyric' : 'song')
       sendJson(res, { provider: 'qq', songs })
     } catch (err) {
       console.error('[QQSearch]', err)

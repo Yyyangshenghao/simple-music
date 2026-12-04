@@ -35,6 +35,7 @@ beforeEach(() => {
     pause: vi.fn(), loadTrack: vi.fn(), _frequencyData: () => new Uint8Array([1, 2]),
   }))
   h.stores.downloads = createStore<Record<string, unknown>>(() => ({ jobs: [], saveMany: vi.fn() }))
+  h.stores.lyrics = createStore<Record<string, unknown>>(() => ({ currentIndex: -1, currentCharProgress: 0 }))
 })
 afterEach(() => { stop?.(); stop = undefined; vi.useRealTimers(); vi.unstubAllGlobals() })
 
@@ -79,6 +80,22 @@ describe('独立播放宿主', () => {
     expect(restored.stores.player.position).toBe(42)
     expect(h.startRuntime).toHaveBeenCalledOnce()
     expect(h.stores.player.getState().loadTrack).not.toHaveBeenCalled()
+  })
+
+  it('换句立即发送给界面，其余状态仍合并到 100ms 后', async () => {
+    const host = await import('./playback-host-runtime')
+    stop = host.startPlaybackHost()
+    await host.handlePlaybackRequest({ type: 'connect', storage: {} })
+    h.publish.mockClear()
+    h.stores.player.setState({ position: 3 })
+    expect(h.publish).not.toHaveBeenCalled()
+    h.stores.lyrics.setState({ currentIndex: 4 })
+    expect(h.publish).toHaveBeenCalledOnce()
+    expect(h.publish.mock.calls[0][0].stores).toMatchObject({ lyrics: { currentIndex: 4 }, player: { position: 3 } })
+    h.stores.lyrics.setState({ currentCharProgress: 0.5 })
+    expect(h.publish).toHaveBeenCalledOnce()
+    vi.advanceTimersByTime(100)
+    expect(h.publish).toHaveBeenCalledTimes(2)
   })
 
   it('取消在途下载目录等待，把宿主signal标记中止', async () => {

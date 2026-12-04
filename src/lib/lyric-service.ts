@@ -48,10 +48,22 @@ export function lyricServiceSources(): ProviderId[] {
   return sources
 }
 
-/** 游客搜索：只发送关键词（歌名与歌手），结果按平台补齐来源字段。 */
-export async function searchGuestTracks(source: LyricCatalogSource, keyword: string, signal?: AbortSignal): Promise<Track[]> {
-  const path = source === 'qq' ? '/api/qq/search' : '/api/search'
+/** 游客搜索：只发送关键词（歌名与歌手），结果按平台补齐来源字段。酷狗搜索本就不带账号，供 B 站识别兜底。 */
+export async function searchGuestTracks(source: LyricCatalogSource | 'kugou', keyword: string, signal?: AbortSignal): Promise<Track[]> {
+  const path = source === 'qq' ? '/api/qq/search' : source === 'kugou' ? '/api/kugou/search' : '/api/search'
   const res = await api.get<{ songs?: Track[]; error?: string }>(path, { keywords: keyword, limit: 20, guest: '1' }, { signal })
+  if (res.error) throw new Error(res.error)
+  return (Array.isArray(res.songs) ? res.songs : []).map(track => ({ ...track, provider: source, source }))
+}
+
+/** 歌词手动搜索：按歌名歌手或按歌词片段搜索，账号或游客身份与歌词来源一致。只发送关键词。 */
+export async function searchLyricCatalog(
+  source: LyricCatalogSource, keyword: string, mode: 'song' | 'lyric', guest: boolean, limit: number, signal?: AbortSignal,
+): Promise<Track[]> {
+  const path = source === 'qq' ? '/api/qq/search' : '/api/search'
+  const res = await api.get<{ songs?: Track[]; error?: string }>(path, {
+    keywords: keyword, limit, ...(guest ? { guest: '1' } : {}), ...(mode === 'lyric' ? { type: 'lyric' } : {}),
+  }, { signal })
   if (res.error) throw new Error(res.error)
   return (Array.isArray(res.songs) ? res.songs : []).map(track => ({ ...track, provider: source, source }))
 }

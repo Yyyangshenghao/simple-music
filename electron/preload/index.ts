@@ -12,6 +12,7 @@ import type {
   WindowCloseChoice,
   GameModeState,
   TrayPlaybackState,
+  NotchLyricsPayload,
   LoginResult,
   QrLoginPoll,
   OkResult,
@@ -32,6 +33,12 @@ import type { DevMetricsSnapshot } from '../../src/types/dev-metrics'
 function readServerPort(): number {
   const arg = process.argv.find((a) => a.startsWith('--simplemusic-server-port='))
   return arg ? Number(arg.split('=')[1]) || 0 : 0
+}
+
+function readServerPorts(): number[] {
+  const arg = process.argv.find((a) => a.startsWith('--simplemusic-server-ports='))
+  const ports = arg ? arg.split('=')[1].split(',').map(Number).filter(port => port > 0) : []
+  return ports.length ? ports : [readServerPort()].filter(port => port > 0)
 }
 
 function readServerToken(): string {
@@ -58,6 +65,7 @@ const api = {
   platform: process.platform,
   isPortable: process.platform === 'win32' && Boolean(process.env.PORTABLE_EXECUTABLE_DIR || process.env.PORTABLE_EXECUTABLE_FILE),
   serverPort: readServerPort(),
+  serverPorts: readServerPorts(),
   serverToken: readServerToken(),
 
   // 窗口
@@ -77,6 +85,8 @@ const api = {
   setGameMode: (state: GameModeState): Promise<GameModeState> => ipcRenderer.invoke('game-mode:set-state', state),
   onGameModeChange: (cb: (state: GameModeState) => void) => on<GameModeState>('game-mode:state-changed', cb),
   updateTrayPlayback: (state: TrayPlaybackState): Promise<OkResult> => ipcRenderer.invoke('tray:update-playback', state),
+  pushNotchSpectrum: (bars: number[]): void => ipcRenderer.send('notch:spectrum', bars),
+  pushNotchLyrics: (payload: NotchLyricsPayload): void => ipcRenderer.send('notch:lyrics', payload),
   startAppleAudioCapture: (): Promise<boolean> => ipcRenderer.invoke('apple:audio-capture-start'),
   onFlushListeningReports: (cb: () => Promise<void>): (() => void) => on<unknown>('playback:flush-listening', (id) => {
     if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) return

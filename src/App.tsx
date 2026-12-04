@@ -12,6 +12,7 @@ import { useNowPlayingCoverPreload } from './hooks/useNowPlayingCoverPreload'
 import { useAmbientPalette } from './hooks/useAmbientPalette'
 import { useAccentTheme } from './hooks/useAccentTheme'
 import { useIdleHide } from './hooks/useIdleHide'
+import { useLargeRenderViewport } from './hooks/useLargeRenderViewport'
 import { useSettingsStore } from './stores/settings'
 import { startUpdateAutoCheck } from './stores/update'
 import { useBackdropStore } from './stores/backdrop'
@@ -36,13 +37,14 @@ import { Toast } from './components/ui/Toast'
 import { QrLoginDialog } from './components/Settings/QrLoginDialog'
 import { TrackActionLayer } from './components/Playlist/TrackActionLayer'
 import { UpdateBanner } from './components/Update/UpdateBanner'
+import { UpdateNotesDialog } from './components/Update/UpdateNotesDialog'
 
 // 资源监控浮层只在开发模式加载，生产构建会整段剔除
 const DevMetricsHud = import.meta.env.DEV ? lazy(() => import('./components/Dev/DevMetricsHud')) : null
 
 const APPEARANCE_KEYS = [
   'themeMode', 'contentLayout', 'contentGutter', 'fontFamily', 'fontFamilyCjk', 'lyricsFontFamily',
-  'lyricsFontFamilyCjk', 'lyrics3dFontFamily', 'lyrics3dFontFamilyCjk'
+  'lyricsFontFamilyCjk', 'lyrics3dFontFamily', 'lyrics3dFontFamilyCjk', 'surfaceStyle'
 ] as const
 
 export default function App() {
@@ -59,12 +61,14 @@ export default function App() {
     root.toggleAttribute('data-toggle-motion-off', !motionFlags.toggleMotion)
     root.toggleAttribute('data-slider-motion-off', !motionFlags.sliderMotion)
     root.toggleAttribute('data-icon-motion-off', !motionFlags.iconMotion)
-  }, [reducedMotion, lyricsLineMotion, motionFlags.tapFeedbackMotion, motionFlags.hoverLiftMotion, motionFlags.toggleMotion, motionFlags.sliderMotion, motionFlags.iconMotion])
+    root.toggleAttribute('data-popover-sprout-motion-off', !motionFlags.popoverSproutMotion)
+  }, [reducedMotion, lyricsLineMotion, motionFlags.tapFeedbackMotion, motionFlags.hoverLiftMotion, motionFlags.toggleMotion, motionFlags.sliderMotion, motionFlags.iconMotion, motionFlags.popoverSproutMotion])
   const gameEnabled = useGameModeStore((s) => s.enabled)
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const storedLyricsMode = useSettingsStore((s) => s.lyricsPanelMode)
   const lyricStyle = useLyricStylesStore((s) => s.style)
   const lyricsMode = resolveLyricsView({ mode: storedLyricsMode, style: lyricStyle })
+  const largeRenderViewport = useLargeRenderViewport()
   const lyricsSourceOpen = useLyricsSourceDialogStore((s) => s.open)
   // 歌词页打开时,鼠标/键盘空闲 3s 进入沉浸模式,淡出播放栏与歌词页控件
   const controlsHidden = useIdleHide(lyricsOpen && !gameEnabled && !lyricsSourceOpen)
@@ -117,7 +121,7 @@ export default function App() {
         lyricsFontFamilyCjk,
         lyrics3dFontFamily,
         lyrics3dFontFamilyCjk,
-        performance
+        surfaceStyle
       } = useSettingsStore.getState()
       const root = document.documentElement
       if (themeMode === 'auto') root.removeAttribute('data-theme')
@@ -139,14 +143,12 @@ export default function App() {
           fontFamilyCssValue(lyrics3dFontFamily || fontFamily, lyrics3dFontFamilyCjk || fontFamilyCjk)
         )
       } else root.style.removeProperty('--sm-lyrics-3d-font-sans')
-      // 减少透明度:tokens.css 用属性选择器把玻璃层降为无模糊/高不透明
-      if (performance.reduceTransparency) root.setAttribute('data-reduce-transparency', '1')
-      else root.removeAttribute('data-reduce-transparency')
+      // 界面风格:tokens.css 按属性切换按钮与面板表面
+      root.setAttribute('data-surface-style', surfaceStyle)
     }
     sync()
     const stopSettingsSync = useSettingsStore.subscribe((state, previous) => {
-      if (state.performance.reduceTransparency !== previous.performance.reduceTransparency
-        || APPEARANCE_KEYS.some((key) => state[key] !== previous[key])) sync()
+      if (APPEARANCE_KEYS.some((key) => state[key] !== previous[key])) sync()
     })
     return () => {
       stopSettingsSync()
@@ -161,11 +163,14 @@ export default function App() {
       <UnlikeConfirmDialog />
       {mainVisible && !gameEnabled && <MotionConfig reducedMotion="never">
       <WindowChrome lyricsOpen={lyricsOpen}>
-        <div data-app-root className={styles.root} data-view={currentView === 'shuange' ? 'shuange' : undefined}>
+        <div data-app-root data-large-render-viewport={largeRenderViewport || undefined} className={styles.root} data-view={currentView === 'shuange' ? 'shuange' : undefined}>
           {/* 详情页只是用封面盖住背景，不能卸载：卸载会重建视频解码与壁纸 WebGL，返回时闪白。 */}
           <AmbientBackground
             hidden={lyricsOpen && lyricsMode !== 'lyrics' && lyricStyleInfo(lyricsMode).webgl}
             covered={!!detailBackdropCover}
+            ordinaryLyricsOpen={lyricsOpen && lyricsMode === 'lyrics'}
+            paused={largeRenderViewport && lyricsOpen && lyricsMode === 'lyrics'}
+            pauseWhileScrolling={largeRenderViewport}
           />
           <DetailBackdrop />
           <TopBar hidden={lyricsOpen} />
@@ -178,6 +183,7 @@ export default function App() {
           <QrLoginDialog />
           <Toast />
           <UpdateBanner />
+          <UpdateNotesDialog />
         </div>
       </WindowChrome>
       </MotionConfig>}
