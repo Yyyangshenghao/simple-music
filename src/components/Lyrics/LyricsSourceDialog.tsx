@@ -24,8 +24,17 @@ const STATUS_LABELS = {
 /** 查过但没找到（含连接失败）的来源：在行右侧给重新查找图标。 */
 const NOT_FOUND = new Set<LyricSourceCandidate['status']>(['empty', 'mismatch', 'error'])
 
+/** 有搜索结果的来源本身可用：某条结果取不到词只说明这一条，不让整个来源变灰或挪到失效组。需登录、已停用等仍按来源失效处理。 */
+const hitFailed = (candidate: LyricSourceCandidate) => !!candidate.hits?.length && NOT_FOUND.has(candidate.status)
+
+function hitFailure(candidate: LyricSourceCandidate): string {
+  const subject = candidate.hitId ? '这条结果' : '前几条结果'
+  return subject + (candidate.status === 'mismatch' ? '与本曲时长不符' : candidate.status === 'error' ? '取词失败' : '没有歌词')
+}
+
 function candidateDescription(candidate: LyricSourceCandidate): string {
   const count = candidate.hits && candidate.hits.length > 1 ? `${candidate.hits.length} 条结果` : ''
+  if (hitFailed(candidate)) return [hitFailure(candidate), count].filter(Boolean).join(' · ')
   if (candidate.status !== 'ready') return [candidate.message || STATUS_LABELS[candidate.status], candidate.status !== 'loading' && count].filter(Boolean).join(' · ')
   return [candidate.wordTimed ? '逐字' : '逐行', candidate.hasTranslation && '翻译', candidate.hasRomaji && '音译', count].filter(Boolean).join(' · ')
 }
@@ -125,7 +134,7 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
     ? requestedOrigin !== 'auto' || !!remembered || defaultChanged
     : !searchChanged && selectedCandidate?.status === 'ready' && (!!activeSearch || !sameSelection || (remember && !savedSelection)))
   for (const candidate of candidates) {
-    if (candidate.status !== 'loading' && candidate.status !== 'idle') settled.set(candidate.origin, candidate.status)
+    if (candidate.status !== 'loading' && candidate.status !== 'idle') settled.set(candidate.origin, hitFailed(candidate) ? 'ready' : candidate.status)
   }
   const invalid = (origin: LyricOrigin) => { const status = settled.get(origin); return !!status && status !== 'ready' }
   // 可用的在前、失效的（未找到、需登录、已停用等）在后，两组内各按设置里的歌词来源顺序；本地歌词不在顺序里，组内最前。
@@ -277,13 +286,14 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
                 : defaultSource === 'auto' ? '按默认规则选择' : `优先${LYRIC_SOURCE_LABELS[defaultSource]}`}</span>
             </LyricOriginRow>
           </button>
-          {sortedCandidates.map((candidate) => <div className={styles.sourceItem} key={candidate.origin}>
-            <button type="button" role="radio" aria-checked={selected === candidate.origin} className={styles.source} data-glide-item data-selected={selected === candidate.origin} data-available={candidate.status === 'ready' || candidate.status === 'loading' || candidate.status === 'idle'} disabled={busy} onClick={() => {
+          {sortedCandidates.map((candidate) => { const usable = hitFailed(candidate) || candidate.status === 'ready' || candidate.status === 'loading' || candidate.status === 'idle'
+            return <div className={styles.sourceItem} key={candidate.origin}>
+            <button type="button" role="radio" aria-checked={selected === candidate.origin} className={styles.source} data-glide-item data-selected={selected === candidate.origin} data-available={usable} disabled={busy} onClick={() => {
               setSelected(candidate.origin)
               setError('')
               if (candidate.status === 'ready' || candidate.status === 'idle') query(candidate.origin)
             }}>
-              <LyricOriginRow origin={candidate.origin} dim={!(candidate.status === 'ready' || candidate.status === 'loading' || candidate.status === 'idle')}>
+              <LyricOriginRow origin={candidate.origin} dim={!usable}>
                 <span className={styles.sourceHead}><span>{LYRIC_SOURCE_LABELS[candidate.origin]}</span><span className={styles.badges}>
                   {!autoActive && appliedOrigin === candidate.origin && <small>使用中</small>}{remembered?.origin === candidate.origin && <small>已记住</small>}
                 </span></span>
@@ -299,7 +309,7 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
               && <HitList candidate={candidate} disabled={busy} onSelect={hitId => selectHit(candidate.origin as LyricHitOrigin, hitId)} />}
             {selected === candidate.origin && (candidate.status === 'login' || (candidate.status === 'unavailable' && candidate.message === '需启用可匹配的平台')) && <button type="button" className={`${styles.ghost} ${styles.sourceAction}`} data-size="sm" data-icon="settings" onClick={() => openSettings('music')}>音源设置…</button>}
             {selected === candidate.origin && candidate.status === 'disabled' && <button type="button" className={`${styles.ghost} ${styles.sourceAction}`} data-size="sm" data-icon="settings" onClick={() => openSettings(candidate.origin === 'apple' && candidate.message !== '已在设置中关闭' ? 'music' : 'lyrics')}>前往启用…</button>}
-          </div>)}
+          </div> })}
           {candidates.length === 0 && <>
             <p className={styles.sourceHint} role="status">{error ? '未能获取来源信息' : '正在查找歌词来源…'}</p>
             {error && <button type="button" className={`${styles.ghost} ${styles.sourceAction}`} data-size="sm" data-icon="refresh" onClick={() => { setError(''); if (activeSearch) search(activeSearch); else query() }}>重试查询</button>}
@@ -317,7 +327,7 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
               {selectedCandidate.hasTranslation && <p>翻译：{LYRIC_SOURCE_LABELS[selectedCandidate.translationOrigin ?? selectedCandidate.origin]}</p>}
               {selectedCandidate.hasRomaji && <p>音译：{LYRIC_SOURCE_LABELS[selectedCandidate.romajiOrigin ?? selectedCandidate.origin]}</p>}
             </details>
-          </> : <p className={styles.previewEmpty}>{selectedCandidate ? candidateDescription(selectedCandidate) : activeSearch ? '选择一个搜索到的来源预览歌词。' : '选择来源后可预览歌词，播放中的歌词保持不变。'}</p>}
+          </> : <p className={styles.previewEmpty}>{selectedCandidate ? hitFailed(selectedCandidate) ? `${hitFailure(selectedCandidate)}，请在左侧点选其他结果预览。` : candidateDescription(selectedCandidate) : activeSearch ? '选择一个搜索到的来源预览歌词。' : '选择来源后可预览歌词，播放中的歌词保持不变。'}</p>}
           {track.source === 'local' && <p className={styles.capabilities}>本地歌词读取同名 .lrc 或文件内嵌的同步歌词；在线来源按文件标签匹配，只发送歌名、歌手与时长，不上传文件或路径</p>}
         </section>
       </div>
