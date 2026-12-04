@@ -6,6 +6,7 @@ import { useBilibiliCoverStore } from '../../stores/bilibili-covers'
 import { sizedImage } from '../../lib/image-size'
 import { fetchCandidateLyrics, type CandidateLyricLine } from '../../lib/bilibili-candidate-lyrics'
 import { usePlayerStore } from '../../stores/player'
+import { normalizeMatchText } from '../../lib/match-text'
 import styles from './LyricsSourceDialog.module.css'
 
 interface Props {
@@ -18,6 +19,8 @@ interface Props {
 type LyricPreview = { status: 'loading' } | { status: 'ready'; lines: CandidateLyricLine[] } | { status: 'error' }
 
 const candidateKey = (candidate: Track) => `${candidate.source}:${String(candidate.mid ?? candidate.id)}`
+/** 候选列表已合并跨平台副本，按歌名与歌手认同一录音。 */
+const recordingKey = (song: Track) => `${normalizeMatchText(song.name)}#${normalizeMatchText(song.artist)}`
 
 /** 候选仅供确认歌曲身份，不会在预览时更换正在播放的音频；点开候选可先看歌词片段再决定。 */
 export function BilibiliSongCandidates({ track, disabled, onBusyChange, onConfirmed }: Props) {
@@ -28,6 +31,7 @@ export function BilibiliSongCandidates({ track, disabled, onBusyChange, onConfir
   const [retry, setRetry] = useState(0)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [previews, setPreviews] = useState<Record<string, LyricPreview>>({})
+  const [lyricSong, setLyricSong] = useState<Track | undefined>(undefined)
   const request = useRef<AbortController | undefined>(undefined)
   const identity = bilibiliIdentityKey(track)
 
@@ -40,8 +44,15 @@ export function BilibiliSongCandidates({ track, disabled, onBusyChange, onConfir
     setLoading(true)
     setChoosing(false)
     setError('')
+    setLyricSong(undefined)
     void useBilibiliCoverStore.getState().querySongCandidates(track, retry > 0)
-      .then(found => { if (!controller.signal.aborted) setCandidates(found.slice(0, 3)) })
+      .then(found => {
+        if (controller.signal.aborted) return
+        setCandidates(found.slice(0, 3))
+        // 自动取词已按某首候选取到歌词时标出来；查不到不影响确认。
+        if (found.length) void useBilibiliCoverStore.getState().currentLyricIdentity(track, controller.signal)
+          .then(song => { if (!controller.signal.aborted) setLyricSong(song) }, () => {})
+      })
       .catch(() => { if (!controller.signal.aborted) setError('歌曲识别失败，请重试') })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => {
@@ -95,13 +106,17 @@ export function BilibiliSongCandidates({ track, disabled, onBusyChange, onConfir
       const key = candidateKey(candidate)
       const open = expanded === key
       const preview = previews[key]
+      const current = !!lyricSong && (candidateKey(lyricSong) === key || recordingKey(lyricSong) === recordingKey(candidate))
       return <div className={styles.songCandidateItem} key={key}>
         <div className={styles.songCandidate}>
           <button type="button" className={styles.songCandidateToggle} aria-expanded={open} aria-controls={`song-lyrics-${key}`}
             title={open ? '收起歌词' : '预览歌词'} disabled={loading || choosing} onClick={() => togglePreview(candidate)}>
             <span className={styles.songCandidateCover}>{candidate.cover && <img src={sizedImage(candidate.cover, 76)} alt="" loading="lazy" onError={event => { event.currentTarget.style.visibility = 'hidden' }} />}</span>
             <span className={styles.songCandidateInfo}>
-              <strong>{candidate.name}</strong>
+              <span className={styles.songCandidateTitle}>
+                <strong>{candidate.name}</strong>
+                {current && <small className={styles.songCandidateCurrent} title="当前歌词按这首歌取得，可改选其他歌曲">当前歌词</small>}
+              </span>
               <span>{candidate.artist}{candidate.album ? ` · ${candidate.album}` : ''}</span>
             </span>
             <svg className={styles.songCandidateChevron} viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>

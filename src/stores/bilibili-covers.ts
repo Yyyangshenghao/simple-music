@@ -41,6 +41,8 @@ interface BilibiliCoverStore {
   rememberIdentity(track: Track, match: Track, confirmed?: boolean, lyricProbe?: Track): void
   querySongCandidates(track: Track, refresh?: boolean): Promise<TrackMatchResult[]>
   confirmSongCandidate(track: Track, candidate: Track): Promise<void>
+  /** 当前取词用的歌曲（严格识别或多平台评分选出的），与取词共用同一次计算。 */
+  currentLyricIdentity(track: Track, signal?: AbortSignal): Promise<Track | undefined>
   /** 只识别当前播放项；列表只复用已有结果。 */
   request(track: Track): void
 }
@@ -105,6 +107,10 @@ export const useBilibiliCoverStore = create<BilibiliCoverStore>((set, get) => ({
     const current = usePlayerStore.getState().currentTrack
     if (!current || current.source !== 'bilibili' || bilibiliIdentityKey(current) !== bilibiliIdentityKey(track)) throw new Error('播放曲目已变化')
     confirmBilibiliSongCandidate(current, candidate)
+  },
+  async currentLyricIdentity(track, signal) {
+    const { resolveBilibiliLyricIdentity } = await import('../lib/bilibili-song-identity')
+    return (await resolveBilibiliLyricIdentity(track, signal))?.track
   },
   request(track) {
     if (track?.source !== 'bilibili') return

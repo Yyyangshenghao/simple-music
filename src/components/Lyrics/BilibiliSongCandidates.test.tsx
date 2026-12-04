@@ -6,7 +6,7 @@ import type { TrackMatchResult } from '../../lib/track-match'
 const h = vi.hoisted(() => ({
   values: [] as unknown[], stateIndex: 0, refs: [] as Array<{ current: any }>, refIndex: 0,
   effects: [] as Array<() => void | (() => void)>,
-  querySongCandidates: vi.fn(), confirmSongCandidate: vi.fn(), confirmed: vi.fn(), busy: vi.fn(), fetchCandidateLyrics: vi.fn(),
+  querySongCandidates: vi.fn(), confirmSongCandidate: vi.fn(), currentLyricIdentity: vi.fn(), confirmed: vi.fn(), busy: vi.fn(), fetchCandidateLyrics: vi.fn(),
 }))
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(),
@@ -54,6 +54,7 @@ beforeEach(() => {
   h.refs = []
   h.querySongCandidates.mockResolvedValue([song('1', 87), song('2', 85), song('3', 83), song('4', 80)])
   h.confirmSongCandidate.mockResolvedValue(undefined)
+  h.currentLyricIdentity.mockResolvedValue(undefined)
   h.confirmed.mockResolvedValue(undefined)
 })
 
@@ -161,5 +162,26 @@ describe('B 站候选歌曲确认', () => {
     h.effects[0]()
     await flush()
     expect(render()).toBeNull()
+  })
+
+  it('标出当前歌词所用的候选，跨平台副本按歌名歌手认同一首', async () => {
+    h.currentLyricIdentity.mockResolvedValue({ ...song('2', 0).track, id: 'qq-2', source: 'qq', provider: 'qq' })
+    render()
+    h.effects[0]()
+    await flush()
+    const marks = elements(render(), 'small').map(item => item.props.children)
+    expect(marks).toEqual(['当前歌词'])
+    const items = elements(render(), 'strong').map(item => item.props.children)
+    expect(items).toEqual(['晴天1', '晴天2', '晴天3'])
+    expect(h.currentLyricIdentity).toHaveBeenCalledWith(track, expect.anything())
+  })
+
+  it('查不到当前歌词所用歌曲时不标记，也不影响候选', async () => {
+    h.currentLyricIdentity.mockRejectedValue(new Error('offline'))
+    render()
+    h.effects[0]()
+    await flush()
+    expect(elements(render(), 'small')).toEqual([])
+    expect(confirmButtons(render())).toHaveLength(3)
   })
 })

@@ -79,6 +79,9 @@
 .songCandidateInfo strong, .songCandidateInfo > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .songCandidateInfo strong { font-size: 13px; font-weight: 500; }
 .songCandidateInfo > span { color: var(--sm-text-secondary); font-size: 11px; }
+.songCandidateInfo > .songCandidateTitle { display: flex; align-items: center; gap: 6px; min-width: 0; color: inherit; font-size: inherit; }
+.songCandidateTitle strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.songCandidateCurrent { flex-shrink: 0; padding: 1px 7px; border-radius: var(--sm-radius-pill); background: color-mix(in srgb, var(--sm-accent) 14%, transparent); color: var(--sm-accent); font-size: 10px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
 .songCandidateScore { flex-shrink: 0; color: var(--sm-text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
 .songCandidate > button { flex-shrink: 0; }
 .songCandidateError { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 0; }
