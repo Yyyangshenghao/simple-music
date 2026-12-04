@@ -8,8 +8,15 @@ import { lyricServiceMode, searchGuestTracks } from './lyric-service'
 import { providerAccountSession } from './provider-account-session'
 import { TrackMatchMismatchError, type TrackMatchResult } from './track-match'
 
-const CATALOGS = ['netease', 'qq'] as const
+/**
+ * 主曲库并行查询：网易、QQ 走游客搜索，酷狗搜索本身不需要登录（实测约 0.3 秒）。
+ * 任一家失败（如 QQ 匿名搜索被风控）时其余几家仍能认出歌曲。
+ */
+const CATALOGS = ['netease', 'qq', 'kugou'] as const
+/** 主曲库都没有候选时才查的兜底曲库：汽水慢（约 1.4 秒）且翻唱多，但能补上抖音独有的歌；遵守歌词设置里的汽水开关。 */
+const FALLBACK_CATALOGS = ['qishui'] as const
 const isGuestCatalog = (source: ProviderId) => source === 'netease' || source === 'qq'
+const isIdentityCatalog = (source: ProviderId) => isGuestCatalog(source) || source === 'kugou'
 const MAX_ENTRIES = 200
 const MISS_TTL_MS = 5 * 60_000
 const HIT_TTL_MS = 30 * 24 * 60 * 60_000
@@ -26,7 +33,7 @@ const cache = new Map<string, { value: Identification; expiresAt: number }>()
 const cancelled = () => new DOMException('Song identification cancelled', 'AbortError')
 
 function context(sources: readonly ProviderId[]): string {
-  return JSON.stringify(['bilibili-guest-v1', sources.filter(source => !isGuestCatalog(source))
+  return JSON.stringify(['bilibili-guest-v1', sources.filter(source => !isIdentityCatalog(source))
     .map(source => [source, lyricServiceMode(source), providerAccountSession(source)])])
 }
 
@@ -70,7 +77,7 @@ function shared(key: string, work: (signal: AbortSignal) => Promise<Identificati
 }
 
 async function search(track: Track, source: ProviderId, signal: AbortSignal, current: () => void): Promise<Identification> {
-  const mode = isGuestCatalog(source) ? 'guest' : lyricServiceMode(source)
+  const mode = isIdentityCatalog(source) ? 'guest' : lyricServiceMode(source)
   if (!mode) return { match: null, mismatch: false }
   const queries = bilibiliMatchQueries(track)
   const readings = typeof track.bilibiliLyricVersionTitle === 'string' ? [track]
@@ -83,7 +90,7 @@ async function search(track: Track, source: ProviderId, signal: AbortSignal, cur
     let timer: ReturnType<typeof setTimeout> | undefined
     let found: Track[]
     try {
-      const request = mode === 'guest' && (source === 'netease' || source === 'qq')
+      const request = mode === 'guest' && isIdentityCatalog(source)
         ? searchGuestTracks(source, keyword, signal)
         : providerFor(source).catalog.searchTracks(keyword)
       found = await Promise.race([request, new Promise<never>((_, reject) => {
@@ -106,6 +113,10 @@ async function search(track: Track, source: ProviderId, signal: AbortSignal, cur
   const match = selectBilibiliSongMatch(track, candidates)
   return { match, candidates, failure, mismatch: candidates.length > 0, ambiguous: !match && candidates.some(candidate => !!selectBilibiliSongMatch(track, [candidate])) }
 }
+
+/** 手动确认可接受的候选来源。识别缓存键不含汽水开关：它只在主曲库无候选时兜底，切换设置不必作废已有结果。 */
+const IDENTITY_SOURCES = [...CATALOGS, ...FALLBACK_CATALOGS]
+const identityKey = (track: Track) => `identity:${bilibiliIdentityKey(track)}:${context(CATALOGS)}`
 
 function identify(track: Track, signal?: AbortSignal, refresh = false): Promise<Identification> {
   const session = context(CATALOGS)
@@ -132,7 +143,22 @@ function identify(track: Track, signal?: AbortSignal, refresh = false): Promise<
       } else failure = result.reason
     }
     current()
-    const match = selectBilibiliSongMatch(track, candidates)
+    let match = selectBilibiliSongMatch(track, candidates)
+    // 主曲库没有任何可用候选（含全部失败）时才查兜底曲库；已有歧义候选不靠换库掩盖。
+    if (!match && !rankBilibiliSongCandidates(track, candidates).length) {
+      for (const source of FALLBACK_CATALOGS) {
+        const extra = await search(track, source, operation, current).catch(error => {
+          current()
+          failure ||= error
+          return null
+        })
+        if (!extra) continue
+        candidates.push(...extra.candidates ?? [])
+        mismatch ||= extra.mismatch
+        if (extra.match) break
+      }
+      match = selectBilibiliSongMatch(track, candidates)
+    }
     if (match) {
       useBilibiliCoverStore.getState().rememberIdentity(track, match.track)
       return { match, mismatch: false, candidates }
@@ -151,12 +177,12 @@ export async function getBilibiliSongCandidates(track: Track, signal?: AbortSign
 
 /** 仅接受本次上下文实际提供过的候选，确认后复用曲库 ID，不能信任界面回传的元数据。 */
 export function confirmBilibiliSongCandidate(track: Track, candidate: Track): void {
-  const key = `identity:${bilibiliIdentityKey(track)}:${context(CATALOGS)}`
+  const key = identityKey(track)
   const entry = cache.get(key)
   const offered = entry && entry.expiresAt > Date.now() ? entry.value.candidates?.find(item =>
     item.source === candidate.source && String(item.mid ?? item.id) === String(candidate.mid ?? candidate.id)) : undefined
   const match = offered && rankBilibiliSongCandidates(track, [offered])[0]
-  if (!match || !isGuestCatalog(match.track.source as ProviderId)) throw new Error('歌曲候选已过期，请重新查找')
+  if (!match || !IDENTITY_SOURCES.includes(match.track.source as typeof IDENTITY_SOURCES[number])) throw new Error('歌曲候选已过期，请重新查找')
   pending.get(key)?.controller.abort()
   pending.delete(key)
   cache.set(key, { value: { match, mismatch: false }, expiresAt: Date.now() + HIT_TTL_MS })

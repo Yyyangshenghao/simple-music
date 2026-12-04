@@ -6,10 +6,10 @@ import { matchedBilibiliTrack, useBilibiliCoverStore } from '../stores/bilibili-
 import { advanceProviderAccountSession } from './provider-account-session'
 import { clearBilibiliSongIdentityCache, confirmBilibiliSongCandidate, getBilibiliSongCandidates, findBilibiliLyricMatch, resolveBilibiliSongIdentity } from './bilibili-song-identity'
 
-const h = vi.hoisted(() => ({ netease: vi.fn(), qq: vi.fn(), apple: vi.fn(), qishui: vi.fn() }))
-vi.mock('../providers/registry', () => ({ providerFor: (source: 'netease' | 'qq' | 'apple' | 'qishui') => ({ catalog: { searchTracks: h[source] } }) }))
+const h = vi.hoisted(() => ({ netease: vi.fn(), qq: vi.fn(), kugou: vi.fn(), apple: vi.fn(), qishui: vi.fn() }))
+vi.mock('../providers/registry', () => ({ providerFor: (source: 'netease' | 'qq' | 'kugou' | 'apple' | 'qishui') => ({ catalog: { searchTracks: h[source] } }) }))
 vi.mock('./lyric-service', async original => ({ ...(await original<typeof import('./lyric-service')>()),
-  searchGuestTracks: (source: 'netease' | 'qq', keyword: string) => h[source](keyword),
+  searchGuestTracks: (source: 'netease' | 'qq' | 'kugou', keyword: string) => h[source](keyword),
 }))
 vi.mock('./api', () => ({ api: { get: vi.fn() } }))
 
@@ -41,6 +41,7 @@ beforeEach(() => {
   } })
   h.netease.mockResolvedValue([song('netease')])
   h.qq.mockResolvedValue([song('qq')])
+  h.kugou.mockResolvedValue([])
 })
 
 describe('B 站统一歌曲识别', () => {
@@ -164,6 +165,36 @@ describe('B 站统一歌曲识别', () => {
     expect(matchedBilibiliTrack(video)).toMatchObject({ id: 'target-song', source })
     expect((await resolveBilibiliSongIdentity(video))?.track.id).toBe('target-song')
     expect(h.netease).toHaveBeenCalledTimes(2)
+  })
+
+  it('QQ 被风控失败、网易未收录时由酷狗认出，封面取酷狗专辑图', async () => {
+    h.netease.mockResolvedValue([])
+    h.qq.mockRejectedValue(new Error('QQ_SEARCH_FAILED (2001)'))
+    h.kugou.mockResolvedValue([{ ...song('netease'), id: 'kugou-hash', source: 'kugou', provider: 'kugou', cover: 'https://example.com/kugou.jpg' }])
+    expect((await resolveBilibiliSongIdentity(video))?.track).toMatchObject({ id: 'kugou-hash', source: 'kugou' })
+    expect(matchedBilibiliTrack(video)).toMatchObject({ source: 'kugou', cover: 'https://example.com/kugou.jpg' })
+    expect(h.kugou).toHaveBeenCalled()
+  })
+
+  it('汽水只在主曲库没有任何候选时兜底，且遵守汽水开关', async () => {
+    useSettingsStore.setState({ lyricsPlatformSources: { netease: true, qq: true, apple: false, qishui: true } })
+    h.qishui.mockResolvedValue([{ ...song('netease'), id: 'qishui-song', source: 'qishui', provider: 'qishui' }])
+    expect((await resolveBilibiliSongIdentity(video))?.track.source).not.toBe('qishui')
+    expect(h.qishui).not.toHaveBeenCalled()
+
+    clearBilibiliSongIdentityCache()
+    useBilibiliCoverStore.setState({ entries: {} })
+    h.netease.mockResolvedValue([])
+    h.qq.mockResolvedValue([])
+    expect((await resolveBilibiliSongIdentity(video))?.track.id).toBe('qishui-song')
+    expect(h.qishui).toHaveBeenCalled()
+
+    clearBilibiliSongIdentityCache()
+    useBilibiliCoverStore.setState({ entries: {} })
+    h.qishui.mockClear()
+    useSettingsStore.setState({ lyricsPlatformSources: { netease: true, qq: true, apple: false, qishui: false } })
+    expect(await resolveBilibiliSongIdentity(video)).toBeNull()
+    expect(h.qishui).not.toHaveBeenCalled()
   })
 
   it('主曲库连接失败不阻断明确选择的其他平台，取消错误仍丢弃', async () => {
