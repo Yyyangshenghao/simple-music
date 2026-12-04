@@ -7,6 +7,8 @@ import { usePlayerStore } from '../../stores/player'
 import { useProviderStore } from '../../stores/providers'
 import { useSettingsStore } from '../../stores/settings'
 import { useLyricsSourceDialogStore } from '../../stores/lyrics-source-dialog'
+import { useShortcutStore } from '../../stores/shortcuts'
+import { shouldIgnoreShortcut } from '../../lib/shortcuts'
 import { useVisualStore } from '../../stores/visual'
 import { useLightTheme } from '../../hooks/useLightTheme'
 import { useMotion } from '../../hooks/useMotion'
@@ -326,6 +328,13 @@ function LayoutSlider({ label, value, min, max, step, format, onChange }: Layout
   )
 }
 
+/** 是否有别的层（弹窗、下拉、歌曲菜单、播放栏展开的菜单）会处理这次 Esc；主内容区里的展开状态不算。 */
+function escapeHandledElsewhere(): boolean {
+  if (document.querySelector('dialog[open], :popover-open, [data-track-action-layer]')) return true
+  const shell = document.querySelector('[data-app-shell]')
+  return Array.from(document.querySelectorAll('[aria-expanded="true"]')).some(element => !shell?.contains(element))
+}
+
 export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps) {
   // 跟随当前行的滚动属于换句的一部分，由「歌词换句动画」统一控制。
   const reducedMotion = !useMotion('lyricsLineMotion')
@@ -398,6 +407,19 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
     setSettingsPopOpen(false)
     setStylePickerOpen(false)
   }, [sourceDialogOpen])
+  // Esc 收起歌词页。捕获阶段监听（快捷键层会拦下冒泡并 preventDefault，故不看 defaultPrevented）；
+  // 本页浮层、弹窗或播放栏菜单打开时 Esc 只关它们，同一次按键不连带收起歌词。
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      if (useShortcutStore.getState().recording || shouldIgnoreShortcut(event.target)) return
+      if (settingsPopOpen || stylePickerOpen || sourceDialogOpen || escapeHandledElsewhere()) return
+      onClose()
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [open, settingsPopOpen, stylePickerOpen, sourceDialogOpen, onClose])
   // 点浮层与齿轮以外的地方或按 Esc 收起设置浮层；Esc 走捕获阶段，全局快捷键层会拦下冒泡的按键。
   const settingsAnchorRef = useRef<HTMLDivElement>(null)
   const settingsGearRef = useRef<HTMLButtonElement>(null)

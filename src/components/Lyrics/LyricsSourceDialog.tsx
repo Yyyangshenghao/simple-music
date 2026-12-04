@@ -154,6 +154,19 @@ export function LyricsSourceSelection({ track }: { track: Track }) {
     }
   }, [trackKey, token])
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    // 全局快捷键层会对 Esc 调用 preventDefault，原生 cancel 不再触发；与其他浮层一样在捕获阶段处理。
+    // 先打开的下拉由快捷键层优先收起，不会到这里。preventDefault 避免输入框里的原生 cancel 再关一次。
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      event.preventDefault()
+      close()
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, []) // close 只读 ref 与 store，挂载期间不变。
+
   const selectHit = (origin: LyricHitOrigin, hitId: string) => {
     setSelected(origin)
     setError('')
