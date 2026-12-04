@@ -24,6 +24,7 @@ import { hasWordTiming } from './word-highlight-timeline'
 import { LYRIC_SOURCE_LABELS, type LyricOrigin, type LyricPrioritySource, type LyricSourceCandidate, type RememberedLyricSource, type LyricSearchInput, type LyricSearchHit } from '../types/lyrics-source'
 import type { Track } from '../types/domain'
 import { accompanimentOriginal } from './karaoke-library'
+import { resolveBilibiliSongIdentity } from './bilibili-song-identity'
 
 const BILIBILI_LYRICS_ORDER: LyricPrioritySource[] = ['netease', 'qq', 'amll', 'kugou']
 
@@ -290,6 +291,11 @@ export function initLyricsLoader(): () => void {
     track: Track, sources: ProviderId[], signal: AbortSignal, order: NonNullable<typeof activeSourceOrder>,
     chosen?: RememberedLyricSource, onProvisional?: (found: OrderedLyricsResult) => void,
   ) => {
+    // B 站先在整体请求下识别歌曲：识别不计入单个来源的超时，也不会因某来源超时被取消后每个来源从头重认。
+    if (track.source === 'bilibili' && !chosen && !matchedBilibiliTrack(track)) {
+      await resolveBilibiliSongIdentity(track, signal).catch(() => {})
+      if (signal.aborted) throw new DOMException('Cancelled', 'AbortError')
+    }
     const automaticOrder = track.source === 'bilibili' ? order.filter(origin => BILIBILI_LYRICS_ORDER.includes(origin)) : order
     const origins = lyricsOriginOrder(track, automaticOrder, chosen)
     const key = lyricTrackKey(track)
@@ -312,8 +318,8 @@ export function initLyricsLoader(): () => void {
       if (isReadyLyrics(response)) results.set(origin, response)
       else fallback(origin, response.message)
     }
-    // 本地与 B 站逐个查询：本地有词不联网；B 站识别身份后找到可用歌词即停止。
-    const found = cacheable && track.source !== 'bilibili'
+    // 本地逐个查询（本地有词不联网）；其余含 B 站（身份已先识别）各平台并发、按优先级落定。
+    const found = cacheable
       ? await resolveLyricsParallel({
         track, origins, sources, signal, chosen, existing,
         provisionalMs: onProvisional ? LYRICS_PROVISIONAL_MS : undefined, onProvisional, onSettled,
@@ -545,7 +551,14 @@ export function initLyricsLoader(): () => void {
     const track = usePlayerStore.getState().currentTrack
     if (track?.source !== 'bilibili') return
     const next = matchedBilibiliTrack(track, state.entries)
-    if (next?.bilibiliIdentityConfirmed !== true || next === matchedBilibiliTrack(track, previous.entries)) return
+    const prior = matchedBilibiliTrack(track, previous.entries)
+    if (!next || next === prior) return
+    if (next.bilibiliIdentityConfirmed !== true) {
+      // 自动识别晚于取词完成（如开播时请求超时）且当时没找到歌词：按新身份重取一次，已有歌词不打扰。
+      const lyrics = useLyricsStore.getState()
+      if (!prior && currentLanded && !lyrics.lines.length && lyrics.trackKey === lyricTrackKey(track)) sync()
+      return
+    }
     onceChoice = undefined
     useLyricsSourceStore.getState().forgetTrack(lyricTrackKey(track))
     sync()

@@ -19,6 +19,7 @@ vi.mock('./lyrics-source-query', () => ({
   isLyricHitOrigin: (origin: string) => origin === 'netease' || origin === 'qq',
   lyricHitId: (item: Track) => `${item.source}:${String(item.mid ?? item.id)}`,
 }))
+vi.mock('./bilibili-song-identity', () => ({ resolveBilibiliSongIdentity: async () => null }))
 import { initLyricsLoader } from './lyrics-loader'
 import { handlePlaybackRequest, takePlaybackSnapshot } from './playback-host-runtime'
 
