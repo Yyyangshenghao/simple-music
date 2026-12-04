@@ -24,11 +24,11 @@
 - **歌词显示**：支持滚动歌词、逐字高亮、翻译、音译，以及跃字、云阶、拼版、凝彩、商籁、镜台、粒光七种动态样式。
 - **歌词来源选择**：支持网易云、QQ、Apple Music、AMLL 逐字歌词库、酷狗音乐与汽水音乐，可调整查找顺序、预览候选、手动搜索，并记住单首歌曲的选择。
 - **播放控制**：播放队列、下一首播放、顺序调整、断点续播、睡眠定时，以及可配置的应用内和全局快捷键。
-- **桌面功能**：桌面歌词、迷你播放条和 Windows 动态桌面壁纸。
+- **桌面功能**：桌面歌词、迷你播放条、灵动岛播放器、托盘小播放器和 Windows 动态桌面壁纸。
 - **游戏模式**：收起主界面，后台继续播放；保留托盘控制和已开启的桌面歌词。
 - **K 歌**：在本机用 AI 模型分离伴奏，可按比例保留和声与导唱，播放中与原唱无缝切换；不支持 WebGPU 的设备使用实时人声消除。
 - **下载与离线**：网易云、QQ、酷狗的可下载歌曲支持单曲和批量下载，下载与伴奏生成统一在任务队列中管理，并提供播放缓存和离线保留。
-- **界面设置**：深浅主题、封面取色、自定义主题色、字体和动效；支持流体、图片、视频和 Wallpaper Engine 应用背景。
+- **界面设置**：简单、毛玻璃、流体玻璃三种界面风格，深浅主题、封面取色、自定义主题色、字体和动效；支持流体、图片、视频和 Wallpaper Engine 应用背景。
 
 ## 截图
 
@@ -167,6 +167,7 @@ npm test              # 运行测试
 - [qishui-music-api](https://github.com/GSQZ/qishui-music-api)（MIT，sayqz）—— 汽水音乐接口封装，作为直接依赖使用。
 - [MakcRe/KuGouMusicApi](https://github.com/MakcRe/KuGouMusicApi)（MIT）—— 酷狗接口协议的实现参考，未直接引入代码。
 - [Folia](https://github.com/chthollyphile/folia-major) —— 动态歌词样式与交互的参考，本项目按自身架构重新实现。
+- [Astryx](https://github.com/meta/astryx)（MIT，Meta）—— 部分设置界面控件使用的设计系统，作为直接依赖使用。
 - [React Bits](https://github.com/DavidHDev/react-bits) —— 部分界面组件、交互动效与流体背景的来源和参考。
 - [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db) 及其贡献者 —— 提供社区制作的逐字歌词。
 - [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) 的 MDX-Net 模型 —— K 歌伴奏分离使用的模型；「HQ3 省显存」为本项目由官方 HQ3 转换的半精度版本。
