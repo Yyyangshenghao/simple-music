@@ -74,8 +74,8 @@ export function BilibiliSongCandidates({ track, disabled, onBusyChange, onConfir
         <span>{candidate.artist}{candidate.album ? ` · ${candidate.album}` : ''}</span>
       </div>
       <span className={styles.songCandidateScore} data-tip="匹配分用于比较候选，不代表识别正确率">{score} 分</span>
-      <button type="button" className={styles.searchButton} aria-label={`使用此歌曲：${candidate.name} · ${candidate.artist}`} disabled={disabled || choosing || loading} onClick={() => void confirm(candidate)}>{choosing ? '更新中…' : '使用此歌曲'}</button>
+      <button type="button" className={styles.ghost} data-icon="check" data-busy={choosing || undefined} aria-label={`使用此歌曲：${candidate.name} · ${candidate.artist}`} disabled={disabled || choosing || loading} onClick={() => void confirm(candidate)}>{choosing ? '更新中…' : '使用此歌曲'}</button>
     </div>)}
-    {error && <div className={styles.songCandidateError}><p role="alert">{error}</p><button type="button" className={styles.settingsLink} disabled={disabled || choosing} onClick={() => setRetry(value => value + 1)}>重新查找</button></div>}
+    {error && <div className={styles.songCandidateError}><p role="alert">{error}</p><button type="button" className={styles.ghost} data-size="sm" data-icon="refresh" disabled={disabled || choosing} onClick={() => setRetry(value => value + 1)}>重新查找</button></div>}
   </section>
 }
