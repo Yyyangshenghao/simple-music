@@ -25,6 +25,7 @@
     "build:linux": "npm run build && electron-builder --linux",
     "server:dev": "tsx server/index.ts",
     "eval:lyrics": "tsx scripts/lyrics-eval/run.mts",
+    "eval:bilibili": "tsx scripts/bilibili-eval/run.mts",
     "release:check": "node scripts/release/check-release.mjs"
   },
   "dependencies": {

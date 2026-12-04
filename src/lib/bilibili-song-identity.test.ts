@@ -84,7 +84,10 @@ describe('B 站统一歌曲识别', () => {
     useBilibiliCoverStore.setState({ entries: {} })
     h.netease.mockResolvedValue([song('netease'), song('netease', { id: 'other', name: '周杰伦', artist: '晴天', artists: [{ id: 2, name: '晴天' }] })])
     h.qq.mockClear()
-    await expect(findBilibiliLyricMatch({ ...video, videoTitle: '周杰伦 - 晴天' }, 'netease', undefined, true)).rejects.toThrow('TRACK_VERSION_MISMATCH')
+    const reversed = { ...video, videoTitle: '周杰伦 - 晴天' }
+    // 歌名展示的严格识别仍不猜；取词评分按「两个平台都收录、且是网易搜索第一」选出原唱读法。
+    expect(await resolveBilibiliSongIdentity(reversed)).toBeNull()
+    expect((await findBilibiliLyricMatch(reversed, 'netease', undefined, true))?.track).toMatchObject({ id: 186016, name: '晴天' })
     expect(h.qq).toHaveBeenCalledTimes(2)
   })
 
@@ -302,4 +305,44 @@ it('单个平台探测超时不阻塞已成功的平台', async () => {
     await vi.advanceTimersByTimeAsync(4501)
     expect((await pending)?.track.source).toBe('qq')
   } finally { vi.useRealTimers() }
+})
+
+describe('标题读不出歌名时按歌词反查', () => {
+  const lyricVideo: Track = {
+    ...video, id: 'BV1lyric0000', bvid: 'BV1lyric0000', name: '“还记得你说家是唯一的城堡”', videoTitle: '“还记得你说家是唯一的城堡”',
+    duration: 223_000, bilibiliTags: ['高音质', '周杰伦'],
+  }
+  const daoxiang = (extra: Partial<Track> = {}) => song('netease', { id: 'dx', name: '稻香', duration: 223_000, ...extra })
+
+  beforeEach(async () => {
+    const { api } = await import('./api')
+    vi.mocked(api.get).mockImplementation(async (path: string) => {
+      if (path === '/api/bilibili/lyric-clues') return { clues: ['还记得你说家是唯一的城堡'] }
+      // 歌词搜索排前面的多是翻唱：只取歌名。
+      if (path === '/api/search') return { songs: [daoxiang({ id: 'cover', artist: 'Lie', artists: [{ id: 9, name: 'Lie' }] }), daoxiang({ id: 'kid', name: '《稻香》童声' })] }
+      return {}
+    })
+    h.netease.mockImplementation(async (keyword: string) => keyword.includes('稻香') ? [daoxiang(), daoxiang({ id: 'other', artist: '其他歌手', artists: [{ id: 2, name: '其他歌手' }], duration: 223_500 })] : [])
+    h.qq.mockResolvedValue([])
+  })
+
+  it('歌词搜到歌名后按歌名识别，歌手由标签核验，结果记为歌词来源并可直接复用', async () => {
+    const match = await resolveBilibiliSongIdentity(lyricVideo)
+    expect(match?.track).toMatchObject({ id: 'dx', name: '稻香', artist: '周杰伦' })
+    expect(matchedBilibiliTrack(lyricVideo)).toMatchObject({ id: 'dx', bilibiliIdentityVia: 'lyrics' })
+    clearBilibiliSongIdentityCache()
+    h.netease.mockClear()
+    expect((await resolveBilibiliSongIdentity(lyricVideo))?.track.id).toBe('dx')
+    expect(h.netease).not.toHaveBeenCalled()
+  })
+
+  it('标签对不上歌手时同名多版本仍不猜', async () => {
+    expect(await resolveBilibiliSongIdentity({ ...lyricVideo, bilibiliTags: ['高音质'] })).toBeNull()
+  })
+
+  it('分 P 单集不用整部视频的简介与评论', async () => {
+    const { api } = await import('./api')
+    expect(await resolveBilibiliSongIdentity({ ...lyricVideo, id: 'BV1lyric0000:p2', page: 2 })).toBeNull()
+    expect(vi.mocked(api.get).mock.calls.some(([path]) => path === '/api/bilibili/lyric-clues')).toBe(false)
+  })
 })

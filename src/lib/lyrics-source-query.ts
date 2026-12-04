@@ -13,7 +13,8 @@ import { lyricPlatformEnabled, lyricServiceMode, searchLyricCatalog } from './ly
 import { matchSearchQueries, scoreTrackMatch, TrackMatchMismatchError } from './track-match'
 import { accompanimentOriginal } from './karaoke-library'
 import { realignCompanionLines } from './lyric-realign'
-import { resolveBilibiliSongIdentity } from './bilibili-song-identity'
+import { bilibiliLyricIdentity, resolveBilibiliLyricIdentity } from './bilibili-song-identity'
+import { isNonOriginalBilibiliVideo } from './bilibili-lyric-pick'
 import { bilibiliCanonicalTrack } from './bilibili-song-match'
 
 export interface LyricsSourceQueryResult {
@@ -282,9 +283,12 @@ async function queryLyricsSourceImpl(
       return failure ?? ready(null)
     }
     if (origin === 'kugou') {
+      // 演奏、翻唱、现场等不是原唱录音，不按标题去酷狗兜底取原曲歌词。
+      if (track.source === 'bilibili' && !search && isNonOriginalBilibiliVideo(track)
+        && bilibiliLyricIdentity(track)?.bilibiliIdentityConfirmed !== true) return ready(null)
       if (track.source === 'bilibili' && !search && matchingSources(sources, probe, track.source === 'bilibili').length) {
         try {
-          const identity = await resolveBilibiliSongIdentity(track, signal)
+          const identity = await resolveBilibiliLyricIdentity(track, signal)
           checkCurrent()
           if (identity) track = bilibiliCanonicalTrack(track, identity.track)
         } catch {

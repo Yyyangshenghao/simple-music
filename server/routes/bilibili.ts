@@ -1,6 +1,6 @@
 import type { RouteHandler } from '../types'
 import { sendJson } from '../lib/http'
-import { BilibiliRiskError, getBilibiliAlbum, getBilibiliPlayInfo, getBilibiliVideoTrack, isBvid, parseBilibiliCid, parseBilibiliKeyword, searchBilibiliBrowse, searchBilibiliTracks } from '../lib/bilibili-client'
+import { BilibiliRiskError, getBilibiliAlbum, getBilibiliLyricClues, getBilibiliPlayInfo, getBilibiliVideoTrack, isBvid, parseBilibiliCid, parseBilibiliKeyword, searchBilibiliBrowse, searchBilibiliTracks } from '../lib/bilibili-client'
 
 /**
  * 哔哩哔哩搜索与音频播放（只读游客接口，见 lib/bilibili-client.ts）：
@@ -9,6 +9,7 @@ import { BilibiliRiskError, getBilibiliAlbum, getBilibiliPlayInfo, getBilibiliVi
  * - GET /api/bilibili/album?bvid=…：视频的分 P 列表 { album, tracks }，每 P 一首
  * - GET /api/bilibili/song/url?bvid=…[&cid=…]：DASH 音频候选 { candidates: [{ url, level, quality, br }], expiresAt }
  * - GET /api/bilibili/song/qualities?bvid=…[&cid=…]：该视频（分 P）实际可得的游客档位 { qualities: [{ level, label, br }] }
+ * - GET /api/bilibili/lyric-clues?bvid=…：标题摘句、简介与评论里像歌词的句子 { clues }，供识别失败时按歌词搜歌
  * 音频地址交给 /api/audio 代理播放（补 Referer、经 SSRF 校验）。风控熔断时返回 503。
  */
 export const bilibiliRoutes: RouteHandler = async (req, res, url) => {
@@ -30,6 +31,15 @@ export const bilibiliRoutes: RouteHandler = async (req, res, url) => {
       } else {
         sendJson(res, { songs: await searchBilibiliTracks(keyword) })
       }
+      return true
+    }
+    if (pn === '/api/bilibili/lyric-clues') {
+      const bvid = url.searchParams.get('bvid')
+      if (!isBvid(bvid)) {
+        sendJson(res, { error: 'INVALID_PARAMS', clues: [] }, 400)
+        return true
+      }
+      sendJson(res, { clues: await getBilibiliLyricClues(bvid) })
       return true
     }
     if (pn === '/api/bilibili/song/detail' || pn === '/api/bilibili/song/url' || pn === '/api/bilibili/song/qualities' || pn === '/api/bilibili/album') {

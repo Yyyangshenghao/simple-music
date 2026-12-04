@@ -1,5 +1,6 @@
 import { bilibiliTitleText, readingFromDescription, readingsFromTitle, type TitleReading } from '../../src/lib/bilibili-title'
 import { isSafeUpstreamUrl } from './security'
+import { lyricLinesFromComments, lyricLinesFromText, titleLyricQuotes, type CommentLike } from './bilibili-lyric-clues'
 import { readStoredDeviceValue, writeStoredDeviceValue } from './device-identity'
 
 /**
@@ -49,6 +50,8 @@ export interface BilibiliTrack {
   uploader: string
   /** 原视频标题，供界面说明来源。 */
   videoTitle: string
+  /** 投稿标签：UP 主常把歌手写在标签里，供渲染层核对歌手。 */
+  bilibiliTags?: string[]
   bilibiliLyricHint?: TitleReading
   bilibiliDisplayReading?: TitleReading
   videoPartCount?: number
@@ -107,6 +110,7 @@ const state = {
 const searchCache = new Map<string, { tracks: BilibiliTrack[]; expiresAt: number }>()
 const cidCache = new Map<string, number>()
 const videoCache = new Map<string, { data: Record<string, unknown>; expiresAt: number }>()
+const tagCache = new Map<string, { tags: string[]; expiresAt: number }>()
 const playCache = new Map<string, BilibiliPlayInfo>()
 const browseCache = new Map<string, { songs: BilibiliTrack[]; albums: BilibiliCollection[]; expiresAt: number }>()
 /** 搜索接口不给分 P 数；不短于这个时长的视频按合集（专辑）展示。 */
@@ -119,6 +123,8 @@ export function resetBilibiliState(): void {
   searchCache.clear()
   cidCache.clear()
   videoCache.clear()
+  tagCache.clear()
+  clueCache.clear()
   playCache.clear()
   browseCache.clear()
 }
@@ -140,18 +146,25 @@ function trip(message: string): never {
   throw new BilibiliRiskError(message)
 }
 
-async function requestJson(path: string, params: Record<string, string>, fetchImpl: typeof fetch, cookie = ''): Promise<Record<string, unknown>> {
+/** riskTrips=false：可选的辅助请求（评论）被风控时只报错，不熔断播放与搜索。 */
+async function requestJson(path: string, params: Record<string, string>, fetchImpl: typeof fetch, cookie = '', riskTrips = true): Promise<Record<string, unknown>> {
   if (state.breakerUntil > Date.now()) throw new BilibiliRiskError('BILIBILI_BREAKER_OPEN')
   const target = `${API}${path}?${new URLSearchParams(params)}`
   if (!isSafeUpstreamUrl(target)) throw new Error('UNSAFE_UPSTREAM')
   const headers: Record<string, string> = { 'User-Agent': UA, Referer: BILIBILI_REFERER }
   if (cookie) headers.Cookie = cookie
   const res = await fetchImpl(target, { headers, redirect: 'error', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
-  if (res.status === 412) trip('BILIBILI_RISK_412')
+  if (res.status === 412) {
+    if (riskTrips) trip('BILIBILI_RISK_412')
+    throw new BilibiliRiskError('BILIBILI_RISK_412')
+  }
   if (!res.ok) throw new Error(`BILIBILI_HTTP_${res.status}`)
   const body = asObj(await res.json())
   const code = Number(body.code)
-  if (code === -412 || code === -352) trip(`BILIBILI_RISK_${code}`)
+  if (code === -412 || code === -352) {
+    if (riskTrips) trip(`BILIBILI_RISK_${code}`)
+    throw new BilibiliRiskError(`BILIBILI_RISK_${code}`)
+  }
   if (code !== 0) throw new Error(`BILIBILI_CODE_${code}:${String(body.message ?? '')}`)
   return asObj(body.data)
 }
@@ -177,6 +190,30 @@ export function parseDuration(value: unknown): number {
   return parts.reduce((sum, part) => sum * 60 + part, 0) * 1000
 }
 
+/** 搜索结果的 tag 是逗号分隔字符串，标签接口是 tag_name 列表；去重、限长。 */
+export function parseBilibiliTags(value: unknown): string[] {
+  const names = Array.isArray(value)
+    ? value.map((item) => typeof item === 'string' ? item : asObj(item).tag_name)
+    : String(value ?? '').split(/[,，]/u)
+  const tags = names
+    .map((name) => bilibiliTitleText(String(name ?? '')).trim())
+    .filter((name) => name && [...name].length <= 40)
+  return [...new Set(tags)].slice(0, 30)
+}
+
+/** 视频详情不含标签，另查一次；失败不影响曲目本身。 */
+async function tagsOf(bvid: string, fetchImpl: typeof fetch, cookie: string, now: number): Promise<string[]> {
+  const cached = tagCache.get(bvid)
+  if (cached && cached.expiresAt > now) return cached.tags
+  try {
+    const tags = parseBilibiliTags(await requestJson('/x/tag/archive/tags', { bvid }, fetchImpl, cookie, false))
+    remember(tagCache, bvid, { tags, expiresAt: now + SEARCH_TTL_MS })
+    return tags
+  } catch {
+    return []
+  }
+}
+
 function coverUrl(value: unknown): string {
   const text = String(value ?? '')
   if (!text) return ''
@@ -196,6 +233,7 @@ export function mapSearchVideo(item: unknown, mode: 'match' | 'browse' = 'match'
   const versionText = videoTitle.normalize('NFKC').replace(/「[^」]*」|『[^』]*』|[“"‘'][^”"’']{6,}[”"’']/gu, ' ')
   if (mode === 'match' && NOT_ORIGINAL.test(versionText)) return []
   const lyricHint = mode === 'browse' ? readingFromDescription(video.description) : undefined
+  const tags = parseBilibiliTags(video.tag)
   const readings = mode === 'browse'
     ? [{ name: videoTitle, artists: uploader ? [uploader] : [] }]
     : readingsFromTitle(String(video.title ?? ''), uploader)
@@ -213,6 +251,7 @@ export function mapSearchVideo(item: unknown, mode: 'match' | 'browse' = 'match'
     bvid,
     uploader,
     videoTitle,
+    ...(tags.length ? { bilibiliTags: tags } : {}),
     ...(lyricHint ? { bilibiliLyricHint: lyricHint } : {}),
   }))
 }
@@ -329,10 +368,43 @@ export async function getBilibiliVideoTrack(bvid: string, fetchImpl: typeof fetc
     pic: data.pic,
     duration: asObj(pages[0]).duration ?? data.duration,
     description: data.desc,
+    tag: await tagsOf(bvid, fetchImpl, cookie, now),
   }, 'browse')
   if (!track) throw new Error('BILIBILI_VIDEO_NOT_FOUND')
   remember(cidCache, bvid, videoCid(data))
   return pages.length > 1 ? { ...track, videoPartCount: pages.length } : track
+}
+
+const clueCache = new Map<string, { clues: string[]; expiresAt: number }>()
+
+/**
+ * 按歌词搜歌的线索：标题摘句、简介里的歌词，不够两句时再看评论（置顶优先、按点赞）。
+ * 评论接口游客只给少量热评；失败或风控时只是少一类线索。
+ */
+export async function getBilibiliLyricClues(bvid: string, fetchImpl: typeof fetch = fetch, now = Date.now()): Promise<string[]> {
+  if (!isBvid(bvid)) throw new Error('INVALID_BVID')
+  const cached = clueCache.get(bvid)
+  if (cached && cached.expiresAt > now) return cached.clues
+  const cookie = await guestCookie(fetchImpl)
+  const data = await videoOf(bvid, fetchImpl, cookie, now)
+  const clues = [...new Set([...titleLyricQuotes(String(data.title ?? '')), ...lyricLinesFromText(data.desc)])]
+  const aid = Number(data.aid)
+  if (clues.length < 2 && Number.isSafeInteger(aid) && aid > 0) {
+    try {
+      const replies = await requestJson('/x/v2/reply/main', { oid: String(aid), type: '1', mode: '3' }, fetchImpl, cookie, false)
+      const toComment = (pinned: boolean) => (item: unknown): CommentLike => ({
+        message: String(asObj(asObj(item).content).message ?? ''), like: Number(asObj(item).like) || 0, pinned,
+      })
+      const comments = [
+        ...(Array.isArray(replies.top_replies) ? replies.top_replies.map(toComment(true)) : []),
+        ...(Array.isArray(replies.replies) ? replies.replies.map(toComment(false)) : []),
+      ]
+      for (const line of lyricLinesFromComments(comments)) if (!clues.includes(line)) clues.push(line)
+    } catch { /* 评论只是补充线索 */ }
+  }
+  const result = clues.slice(0, 4)
+  remember(clueCache, bvid, { clues: result, expiresAt: now + SEARCH_TTL_MS })
+  return result
 }
 
 /** 「001. 」「01 - 」「P3 」这类序号前缀；纯数字歌名（1874）后面没有分隔符，不会被剥掉。 */
@@ -419,6 +491,7 @@ export async function getBilibiliAlbum(bvid: string, fetchImpl: typeof fetch = f
     return { album, tracks: [{ ...track, album: album.name }] }
   }
   const readings = readPartTitles(pages.map((page) => String(page.part ?? '')), videoTitle)
+  const tags = await tagsOf(bvid, fetchImpl, cookie, now)
   const tracks = pages.map((page, index): BilibiliTrack => {
     const partTitle = partTitleText(String(page.part ?? '')) || `P${index + 1}`
     const reading = readings[index]
@@ -440,6 +513,7 @@ export async function getBilibiliAlbum(bvid: string, fetchImpl: typeof fetch = f
       videoTitle: partTitle,
       cid: Number(page.cid),
       page: pageNumber,
+      ...(tags.length ? { bilibiliTags: tags } : {}),
       ...(reading ? { bilibiliDisplayReading: reading } : {}),
       ...(reading?.artists.length === 1 ? { bilibiliLyricHint: reading } : {}),
     }

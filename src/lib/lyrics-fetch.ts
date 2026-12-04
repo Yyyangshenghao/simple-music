@@ -3,8 +3,7 @@ import { parseAppleLyrics } from './apple-lyric-parser'
 import { api } from './api'
 import { bilibiliSongReadings } from './bilibili-title'
 import { bilibiliCanonicalTrack, selectBilibiliSongMatch } from './bilibili-song-match'
-import { findBilibiliLyricMatch } from './bilibili-song-identity'
-import { matchedBilibiliTrack } from '../stores/bilibili-covers'
+import { bilibiliLyricIdentity, findBilibiliLyricMatch } from './bilibili-song-identity'
 import { accompanimentOriginal } from './karaoke-library'
 import { localMusicService } from './local-music-service'
 import { qqLyricIdentifiers } from './qq-lyric-identifiers'
@@ -84,7 +83,7 @@ function hasTimedLyrics(result: LyricsResult): boolean {
 /** 视频标题与 UP 主用于展示；查歌词时只使用从标题解析的歌曲信息。 */
 function lyricIdentities(track: Track): Track[] {
   if (track.source !== 'bilibili' || typeof track.bilibiliLyricVersionTitle === 'string') return [track]
-  const matched = matchedBilibiliTrack(track)
+  const matched = bilibiliLyricIdentity(track)
   if (matched) return [bilibiliCanonicalTrack(track, matched)]
   const videoTitle = typeof track.videoTitle === 'string' && track.videoTitle.trim() ? track.videoTitle : track.name
   const readings = bilibiliSongReadings(videoTitle, track.bilibiliLyricHint)
@@ -97,7 +96,7 @@ function lyricIdentities(track: Track): Track[] {
 /** 歌词要求同一录音与可靠时长，不能把现场、翻唱或不同 ISRC 的时间轴套进来。 */
 export function isLyricMatch(track: Track, target: Track): boolean {
   if (track.source === 'bilibili' && !isManualLyricSearch(track)) {
-    const matched = matchedBilibiliTrack(track)
+    const matched = bilibiliLyricIdentity(track)
     return !!selectBilibiliSongMatch(matched ? bilibiliCanonicalTrack(track, matched) : track, [target])
   }
   const profile = isManualLyricSearch(track) ? 'manual' : 'lyrics'

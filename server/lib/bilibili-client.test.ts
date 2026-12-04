@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   BilibiliRiskError,
   getBilibiliAlbum,
+  getBilibiliLyricClues,
   getBilibiliPlayInfo,
   parseBilibiliCid,
   partTitleText,
@@ -58,6 +59,8 @@ describe('视频标题拆成歌名/歌手读法', () => {
     expect(mapSearchVideo({ ...base, typename: '音乐综合', title: '《晴天》周杰伦「从前从前 现场的风」' })).toHaveLength(1)
     expect(mapSearchVideo({ ...base, typename: '音乐综合', title: '【AI Ado】米津玄师-Lemon' })).toEqual([])
     expect(mapSearchVideo({ ...base, typename: '音乐综合', title: '【AI-MV】起风了-买辣椒也用券' })).toHaveLength(2)
+    expect(mapSearchVideo({ ...base, typename: '音乐综合', title: '《稻香》', tag: '高音质,周杰伦, 周杰伦,<em>稻香</em>' })[0].bilibiliTags).toEqual(['高音质', '周杰伦', '稻香'])
+    expect(mapSearchVideo({ ...base, typename: '音乐综合', title: '《稻香》' })[0]).not.toHaveProperty('bilibiliTags')
     expect(mapSearchVideo({ ...base, bvid: 'bad', typename: 'MV', title: '《晴天》' })).toEqual([])
     expect(mapSearchVideo({ ...base, typename: '翻唱', title: '《<em>晴天</em>》现场翻唱' }, 'browse'))
       .toMatchObject([{ id: base.bvid, name: '《晴天》现场翻唱', artist: 'UP', duration: 270000 }])
@@ -165,13 +168,14 @@ describe('直达视频详情', () => {
         expect(url.searchParams.get('bvid')).toBe(bvid)
         return json({ code: 0, data: video })
       }
+      if (url.pathname.endsWith('/x/tag/archive/tags')) return json({ code: 0, data: [{ tag_name: '周杰伦' }, { tag_name: '晴天' }] })
       expect(url.searchParams.get('cid')).toBe('42')
       return json({ code: 0, data: { dash: { audio: [{ id: 30280, baseUrl: 'https://upos-sz-mirrorcos.bilivideo.com/a.m4s' }] } } })
     }) as unknown as typeof fetch
     const track = await getBilibiliVideoTrack(bvid, fetchImpl)
     expect(track).toMatchObject({ id: bvid, bvid, source: 'bilibili', name: video.title, videoTitle: video.title,
       artist: '投稿者', uploader: '投稿者', duration: 180000, videoPartCount: 2, cover: 'https://i0.hdslb.com/a.jpg',
-      bilibiliLyricHint: { name: '晴天', artists: ['现场歌手'] } })
+      bilibiliLyricHint: { name: '晴天', artists: ['现场歌手'] }, bilibiliTags: ['周杰伦', '晴天'] })
     expect(await getBilibiliVideoTrack(bvid, fetchImpl)).toEqual(track)
     await getBilibiliPlayInfo(bvid, fetchImpl)
     expect(vi.mocked(fetchImpl).mock.calls.filter(([input]) => String(input).includes('/view'))).toHaveLength(1)
@@ -262,5 +266,36 @@ describe('分 P 合集当专辑', () => {
     expect(parseBilibiliCid('42')).toBe(42)
     expect(parseBilibiliCid('0')).toBeNaN()
     expect(parseBilibiliCid('1e3')).toBeNaN()
+  })
+})
+
+describe('歌词线索', () => {
+  const bvid = 'BV1BZbSzZEGT'
+  it('标题摘句不足两句时看评论；评论被风控只少一类线索，不熔断播放与搜索', async () => {
+    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(String(input))
+      if (url.pathname.includes('finger/spi')) return json({ code: 0, data: { b_3: 'buvid-x' } })
+      if (url.pathname.endsWith('/view')) return json({ code: 0, data: { bvid, aid: 7, cid: 42, title: '“还记得你说家是唯一的城堡”《稻香》', desc: '' } })
+      if (url.pathname.endsWith('/reply/main')) return json({ code: -352, message: 'risk' })
+      return json({ code: 0, data: { result: [] } })
+    }) as unknown as typeof fetch
+    expect(await getBilibiliLyricClues(bvid, fetchImpl)).toEqual(['还记得你说家是唯一的城堡'])
+    expect(vi.mocked(fetchImpl).mock.calls.some(([input]) => String(input).includes('oid=7'))).toBe(true)
+    await expect(searchBilibiliTracks('稻香', fetchImpl)).resolves.toEqual([])
+  })
+})
+
+describe('标签接口风控', () => {
+  it('标签请求被风控不熔断播放与搜索', async () => {
+    const bvid = 'BV1BZbSzZEGT'
+    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(String(input))
+      if (url.pathname.includes('finger/spi')) return json({ code: 0, data: { b_3: 'buvid-x' } })
+      if (url.pathname.endsWith('/view')) return json({ code: 0, data: { bvid, aid: 7, cid: 42, title: '《晴天》', pages: [{ cid: 42, duration: 269 }] } })
+      if (url.pathname.endsWith('/x/tag/archive/tags')) return json({ code: -352, message: 'risk' })
+      return json({ code: 0, data: { result: [] } })
+    }) as unknown as typeof fetch
+    expect(await getBilibiliVideoTrack(bvid, fetchImpl)).not.toHaveProperty('bilibiliTags')
+    await expect(searchBilibiliTracks('晴天', fetchImpl)).resolves.toEqual([])
   })
 })

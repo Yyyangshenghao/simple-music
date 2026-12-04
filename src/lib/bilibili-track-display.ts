@@ -1,6 +1,8 @@
 import type { Track } from '../types/domain'
 import { bilibiliSongReadings } from './bilibili-title'
-import { selectBilibiliSongMatch } from './bilibili-song-match'
+import { bilibiliTagSet, NOT_ORIGINAL_RECORDING, selectBilibiliSongMatch } from './bilibili-song-match'
+import { bilibiliTitleText } from './bilibili-title'
+import { normalizeMatchText } from './match-text'
 
 export function bilibiliVideoTitle(track: Track): string {
   return typeof track.videoTitle === 'string' && track.videoTitle.trim() ? track.videoTitle : track.name
@@ -21,6 +23,32 @@ function partReading(track: Track): { name: string; artists: string[] } | undefi
   return Number(track.page) > 0 && typeof saved?.name === 'string' && saved.name.trim() && Array.isArray(saved.artists) ? saved : undefined
 }
 
+const GENERIC_SEGMENT = /^(?:循环(?:歌曲|播放|歌单)?|单曲循环|歌单|纯享|现场|完整版|原版|和声伴奏|伴奏|纯伴奏|原版伴奏|[男女]声)$/u
+
+/**
+ * 未经曲库确认时用投稿标签校正标题拆出的歌手：标签里的段保留；段首尾带着标签（「大声听刘若英」）只取标签；
+ * 都对不上时取与【】内容一致的标签。有段被标签确认时，其余宣传尾句丢掉；完全对不上则原样保留。
+ */
+function tagCheckedArtists(track: Track, name: string, artists: string[]): string[] {
+  const tags = bilibiliTagSet(track)
+  if (!tags.size) return artists
+  const nameKey = normalizeMatchText(name)
+  const tagNames = (track.bilibiliTags as unknown[]).filter((tag): tag is string => typeof tag === 'string')
+    .filter(tag => { const key = normalizeMatchText(tag); return tags.has(key) && key !== nameKey && !GENERIC_SEGMENT.test(tag) })
+  const confirmed = artists.flatMap(artist => {
+    const key = normalizeMatchText(artist)
+    if (tagNames.some(tag => normalizeMatchText(tag) === key)) return [artist]
+    const edge = tagNames.filter(tag => { const value = normalizeMatchText(tag); return key.startsWith(value) || key.endsWith(value) })
+      .sort((a, b) => b.length - a.length)[0]
+    return edge ? [edge] : []
+  })
+  if (confirmed.length) return [...new Set(confirmed)]
+  const brackets = [...bilibiliTitleText(bilibiliVideoTitle(track)).normalize('NFKC').matchAll(/【([^】]+)】|\[([^\]]+)\]/gu)]
+    .map(match => normalizeMatchText(match[1] ?? match[2]))
+  const bracketed = tagNames.filter(tag => brackets.includes(normalizeMatchText(tag)))
+  return bracketed.length ? bracketed : artists
+}
+
 export function bilibiliTrackDisplay(track?: Track | null, matched?: Track) {
   if (track?.source !== 'bilibili') return undefined
   const original = bilibiliVideoTitle(track)
@@ -38,10 +66,11 @@ export function bilibiliTrackDisplay(track?: Track | null, matched?: Track) {
   const saved = track.bilibiliDisplayReading
   const reading = readings.length === 1 ? readings[0] : readings.find(item => item.name === saved?.name
     && Array.isArray(saved.artists) && item.artists.join(' / ') === saved.artists.join(' / '))
-  const inferredCover = reading !== track.bilibiliLyricHint && /翻唱|翻自|[男女]声(?:完整)?版|\bcover\b/iu.test(original)
-  const artists = inferredCover ? [] : reading?.artists
+  const inferredCover = reading !== track.bilibiliLyricHint && NOT_ORIGINAL_RECORDING.test(original)
+  const titleArtists = inferredCover ? [] : reading?.artists
     .map(artist => reading === track.bilibiliLyricHint ? artist : artist.replace(/\s*[(（](?:和声伴奏|伴奏|纯伴奏|原版伴奏)[)）]$/u, '').trim())
-    .filter(artist => artist && !/^(?:循环(?:歌曲|播放)?|纯享|现场|完整版|原版|和声伴奏|伴奏|纯伴奏|原版伴奏|[男女]声)$/u.test(artist))
+    .filter(artist => artist && !GENERIC_SEGMENT.test(artist))
+  const artists = reading && titleArtists && reading !== track.bilibiliLyricHint ? tagCheckedArtists(track, reading.name, titleArtists) : titleArtists
   const uploader = typeof track.uploader === 'string' ? track.uploader : track.artist
   return {
     name: reading?.name ?? original,
