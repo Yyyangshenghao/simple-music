@@ -269,7 +269,7 @@ export async function findBilibiliLyricMatch(track: Track, source: ProviderId, s
   })
   if (signal?.aborted) throw cancelled()
   // 演奏、翻唱、现场等非原唱录音：即使认出了是哪首歌，也不套原曲时间轴；用户手动确认过的除外。
-  if (isNonOriginalBilibiliVideo(track) && identified.match?.track.bilibiliIdentityConfirmed !== true) {
+  if (isNonOriginalBilibiliVideo(track) && !userConfirmed(track)) {
     if (strict && (identified.match || identified.mismatch)) throw new TrackMatchMismatchError()
     return null
   }
@@ -323,6 +323,9 @@ const PICK_MISS_TTL_MS = 5 * 60_000
 const pickKey = (track: Track) => JSON.stringify([bilibiliIdentityKey(track), Array.isArray(track.bilibiliTags) ? track.bilibiliTags : null])
 /** 参与歌词核验的候选数：每个都要取一次歌词。 */
 const VERIFY_CANDIDATES = 3
+
+/** 用户在选择歌曲里确认过：确认标记记在封面存档里，识别缓存中的候选曲目本身不带标记。 */
+const userConfirmed = (track: Track) => matchedBilibiliTrack(track)?.bilibiliIdentityConfirmed === true
 
 /** 取词用的歌曲身份：严格识别结果优先，其次是取词评分选出的。 */
 export function bilibiliLyricIdentity(track: Track): Track | undefined {
@@ -396,8 +399,7 @@ async function runLyricPick(track: Track, identified: Identification, signal: Ab
 /** 取词用身份：严格识别，认不出时按多平台评分。非原唱录音（演奏、翻唱、现场等）不取原曲歌词。 */
 export async function resolveBilibiliLyricIdentity(track: Track, signal?: AbortSignal): Promise<TrackMatchResult | null> {
   const identified = await identify(track, signal)
-  if (identified.match?.track.bilibiliIdentityConfirmed === true) return identified.match
-  if (isNonOriginalBilibiliVideo(track)) return null
+  if (isNonOriginalBilibiliVideo(track) && !userConfirmed(track)) return null
   if (identified.match) return identified.match
   return pickLyricIdentity(track, identified, signal ?? new AbortController().signal)
 }

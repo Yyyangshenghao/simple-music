@@ -4,7 +4,7 @@ import { useProviderStore } from '../stores/providers'
 import { useSettingsStore } from '../stores/settings'
 import { matchedBilibiliTrack, useBilibiliCoverStore } from '../stores/bilibili-covers'
 import { advanceProviderAccountSession } from './provider-account-session'
-import { clearBilibiliSongIdentityCache, confirmBilibiliSongCandidate, getBilibiliSongCandidates, findBilibiliLyricMatch, resolveBilibiliSongIdentity } from './bilibili-song-identity'
+import { bilibiliLyricIdentity, clearBilibiliSongIdentityCache, confirmBilibiliSongCandidate, getBilibiliSongCandidates, findBilibiliLyricMatch, resolveBilibiliSongIdentity } from './bilibili-song-identity'
 
 const h = vi.hoisted(() => ({ netease: vi.fn(), qq: vi.fn(), kugou: vi.fn(), apple: vi.fn(), qishui: vi.fn() }))
 vi.mock('../providers/registry', () => ({ providerFor: (source: 'netease' | 'qq' | 'kugou' | 'apple' | 'qishui') => ({ catalog: { searchTracks: h[source] } }) }))
@@ -344,5 +344,27 @@ describe('标题读不出歌名时按歌词反查', () => {
     const { api } = await import('./api')
     expect(await resolveBilibiliSongIdentity({ ...lyricVideo, id: 'BV1lyric0000:p2', page: 2 })).toBeNull()
     expect(vi.mocked(api.get).mock.calls.some(([path]) => path === '/api/bilibili/lyric-clues')).toBe(false)
+  })
+})
+
+describe('取词评分与手动确认', () => {
+  it('评分先选了一首，用户确认另一首后取词以确认为准，非原唱视频也照常取词', async () => {
+    const titleOnly = { ...video, id: 'BV1confirm00', bvid: 'BV1confirm00', name: '《晴天》', videoTitle: '《晴天》' }
+    const other = song('netease', { id: 'other', artist: '其他歌手', artists: [{ id: 2, name: '其他歌手' }], duration: 269_500 })
+    h.netease.mockResolvedValue([song('netease'), other])
+    h.qq.mockResolvedValue([song('qq')])
+    // 严格识别分不开（同名不同歌手），评分按两个平台都收录选周杰伦版取词。
+    expect(await resolveBilibiliSongIdentity(titleOnly)).toBeNull()
+    expect((await findBilibiliLyricMatch(titleOnly, 'netease'))?.track.id).toBe(186016)
+    const offered = await getBilibiliSongCandidates(titleOnly)
+    expect(offered.map(item => item.track.id)).toEqual(expect.arrayContaining([186016, 'other']))
+    confirmBilibiliSongCandidate(titleOnly, offered.find(item => item.track.id === 'other')!.track)
+    expect((await findBilibiliLyricMatch(titleOnly, 'netease'))?.track.id).toBe('other')
+    expect(bilibiliLyricIdentity(titleOnly)?.id).toBe('other')
+    const drums = { ...titleOnly, id: 'BV1drums0000', bvid: 'BV1drums0000', name: '《晴天》动态鼓谱', videoTitle: '《晴天》动态鼓谱' }
+    expect(await findBilibiliLyricMatch(drums, 'netease')).toBeNull()
+    const drumOffered = await getBilibiliSongCandidates(drums)
+    confirmBilibiliSongCandidate(drums, drumOffered.find(item => item.track.id === 186016)!.track)
+    expect((await findBilibiliLyricMatch(drums, 'netease'))?.track.id).toBe(186016)
   })
 })
