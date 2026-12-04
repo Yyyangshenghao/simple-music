@@ -763,3 +763,5 @@
 
 .proxyInput::placeholder { color: color-mix(in srgb, var(--sm-text-primary) 40%, transparent); }
 .proxyInput:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 2px; }
+
+.rowActions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../lib/api'
-import { AUTO_CHECK_INTERVAL_MS, FOCUS_CHECK_MIN_GAP_MS, lastUpdateInstallMessage, startUpdateAutoCheck, supportsInAppUpdate, useUpdateStore, type DownloadJob, type UpdateInfo } from './update'
+import { AUTO_CHECK_INTERVAL_MS, FOCUS_CHECK_MIN_GAP_MS, LAST_RUN_VERSION_KEY, lastUpdateInstallMessage, takeUpdatedFromVersion, startUpdateAutoCheck, supportsInAppUpdate, useUpdateStore, type DownloadJob, type UpdateInfo } from './update'
 
 vi.mock('../lib/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
 
@@ -231,6 +231,46 @@ describe('开着时的自动检查', () => {
     win.dispatchEvent(new Event('focus'))
     await vi.advanceTimersByTimeAsync(AUTO_CHECK_INTERVAL_MS)
     expect(api.get).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('takeUpdatedFromVersion', () => {
+  let store: Map<string, string>
+
+  beforeEach(() => {
+    store = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, value) },
+    })
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('首次运行只记录版本，不当作刚更新', () => {
+    expect(takeUpdatedFromVersion('2.8.0')).toBe('')
+    expect(store.get(LAST_RUN_VERSION_KEY)).toBe('2.8.0')
+  })
+
+  it('版本变大时返回更新前的版本，只返回一次', () => {
+    store.set(LAST_RUN_VERSION_KEY, '2.6.2')
+    expect(takeUpdatedFromVersion('2.8.0')).toBe('2.6.2')
+    expect(takeUpdatedFromVersion('2.8.0')).toBe('')
+  })
+
+  it('版本相同或回退时不提示', () => {
+    store.set(LAST_RUN_VERSION_KEY, '2.8.0')
+    expect(takeUpdatedFromVersion('2.8.0')).toBe('')
+    expect(takeUpdatedFromVersion('2.7.0')).toBe('')
+  })
+
+  it('没有记录时用原地替换留下的来源版本兜底', () => {
+    expect(takeUpdatedFromVersion('2.8.0', '2.7.0')).toBe('2.7.0')
+  })
+
+  it('存储不可用时静默跳过', () => {
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked') }, setItem: () => undefined })
+    expect(takeUpdatedFromVersion('2.8.0', '2.7.0')).toBe('')
   })
 })
 

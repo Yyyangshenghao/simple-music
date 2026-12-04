@@ -169,6 +169,8 @@ export interface UpdateRelease {
   patchAvailable?: boolean
   summary: string
   notes: string[]
+  /** 发行说明原文（Markdown），渲染层据此展示完整更新内容；备用线路拿不到时为空。 */
+  body?: string
 }
 export interface UpdateInfo {
   configured: boolean
@@ -328,6 +330,10 @@ function cleanReleaseLine(line: unknown): string {
     .replace(/\*\*/g, '')
     .replace(/`/g, '')
     .trim()
+}
+const RELEASE_BODY_MAX = 20000
+function releaseBody(body: unknown): string {
+  return typeof body === 'string' ? body.slice(0, RELEASE_BODY_MAX) : ''
 }
 function extractReleaseNotes(body: unknown): string[] {
   const notes: string[] = []
@@ -529,6 +535,7 @@ function normalizeManifestUpdateInfo(input: unknown): UpdateInfo {
       patchAvailable: !!(patchInfo && patchInfo.downloadUrl && compareVersions(latestVersion, APP_VERSION) > 0),
       summary: String(release.summary || data.summary || notes[0] || '发现新版本，建议更新。'),
       notes,
+      body: releaseBody(release.body || data.body),
     },
     source: 'manifest',
   }
@@ -828,6 +835,7 @@ export async function fetchLatestUpdateInfo(): Promise<UpdateInfo> {
         patchAvailable: !!(patch && patch.downloadUrl && compareVersions(latestVersion, APP_VERSION) > 0),
         summary: notes[0] || '发现新版本，建议更新。',
         notes,
+        body: releaseBody(data.body),
       },
     }
   } catch (err) {

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { supportsInAppUpdate, useUpdateStore } from '../../stores/update'
+import { useUpdateStore } from '../../stores/update'
+import { useUpdateAction } from './useUpdateAction'
 import { springGentle, springSnappy, tapScale } from '../../lib/motion-presets'
 import { CloseIcon } from '../ui/CloseIcon'
 import styles from './UpdateBanner.module.css'
@@ -10,38 +11,12 @@ export function UpdateBanner() {
   const pageTransition = usePageTransition()
   const tap = useFeedback('tapFeedbackMotion')
   const info = useUpdateStore((s) => s.info)
-  const job = useUpdateStore((s) => s.job)
-  const downloading = useUpdateStore((s) => s.downloading)
   const dismissedVersion = useUpdateStore((s) => s.dismissedVersion)
-  const startDownload = useUpdateStore((s) => s.startDownload)
-  const installUpdate = useUpdateStore((s) => s.installUpdate)
-  const installing = useUpdateStore((s) => s.installing)
   const dismiss = useUpdateStore((s) => s.dismiss)
+  const openNotes = useUpdateStore((s) => s.openNotes)
+  const action = useUpdateAction()
 
   const visible = !!info?.updateAvailable && info.release.version !== dismissedVersion && !!window.desktop?.isDesktop
-
-  // Linux 没有应用内安装链路（AppImage 由用户手动替换），只提供前往 Release 页的入口。
-  const manualDownload = !supportsInAppUpdate()
-  const ready = job?.status === 'ready'
-  const errored = job?.status === 'error'
-
-  const actionLabel = manualDownload
-    ? '前往下载'
-    : ready
-      ? installing
-        ? '正在安装…'
-        : '重启并安装'
-      : downloading
-        ? `下载中 ${job?.progress ?? 0}%`
-        : errored
-          ? '重试下载'
-          : '下载更新'
-
-  const handleAction = (): void => {
-    if (manualDownload) return
-    if (ready) void installUpdate()
-    else void startDownload()
-  }
 
   return (
     <div className={styles.root} aria-live="polite">
@@ -58,30 +33,33 @@ export function UpdateBanner() {
               <span className={styles.title}>发现新版本 v{info.release.version}</span>
               <span className={styles.summary}>{info.release.summary}</span>
             </div>
-            {downloading && !ready && (
+            {action.showProgress && (
               <div className={styles.progressTrack}>
-                <div className={styles.progressFill} style={{ width: `${job?.progress ?? 0}%` }} />
+                <div className={styles.progressFill} style={{ width: `${action.progress}%` }} />
               </div>
             )}
             <div className={styles.actions}>
-              {manualDownload ? (
+              <button type="button" className={styles.notesBtn} onClick={() => openNotes('preview')}>
+                更新内容
+              </button>
+              {action.manual ? (
                 <a
                   className={styles.actionBtn}
-                  href={info.release.htmlUrl}
+                  href={action.href}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {actionLabel}
+                  {action.label}
                 </a>
               ) : (
                 <motion.button
                   className={styles.actionBtn}
-                  onClick={handleAction}
+                  onClick={action.run}
                   whileTap={tap(tapScale)}
                   transition={springSnappy}
-                  disabled={(downloading && !ready && !errored) || installing}
+                  disabled={action.disabled}
                 >
-                  {actionLabel}
+                  {action.label}
                 </motion.button>
               )}
               <button className={styles.dismissBtn} onClick={dismiss} aria-label="关闭更新提示">

@@ -1721,6 +1721,10 @@ export function SettingsPage() {
                   </div>
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>{updateStatusText}</span>
+                    <span className={styles.rowActions}>
+                    {updateInfo?.updateAvailable && (
+                      <Button label="更新内容" variant="ghost" size="sm" className="no-drag" onClick={() => useUpdateStore.getState().openNotes('preview')} />
+                    )}
                     {ready ? (
                       <Button label="重启并安装" variant="primary" size="sm" className="no-drag" isLoading={installing} isDisabled={installing} onClick={() => void installUpdate()} />
                     ) : downloading ? (
@@ -1734,6 +1738,7 @@ export function SettingsPage() {
                     ) : (
                       <Button label="检查更新" variant="secondary" size="sm" className="no-drag" isLoading={checking} isDisabled={checking} onClick={() => void checkForUpdate()} />
                     )}
+                    </span>
                   </div>
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>更新日志</span>

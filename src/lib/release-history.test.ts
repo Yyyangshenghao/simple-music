@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { version } from '../../package.json'
-import { buildReleaseHistory, getReleaseHistory } from './release-history'
+import { buildReleaseHistory, compareVersions, getReleaseHistory, parseReleaseNotes } from './release-history'
 
 const notes = `## 更新日志
 
@@ -116,5 +116,26 @@ describe('离线发行历史', () => {
     expect(entry.updates[4]).toEqual({ type: 'feat', title: '商籁', description: '动态字体与几何线稿。' })
     expect(entry.updates[5]).toEqual({ type: 'fix', title: '音质切换', description: '不再一直沿用旧音质的缓存。' })
     expect(entry.compatibility).toEqual(['沿用现有设置。'])
+  })
+
+  it('给出起始版本时只取之后到当前版本之间的说明（更新后展示跨过的版本）', () => {
+    const releases = buildReleaseHistory({
+      '/docs/release-notes-2.6.0.md': notes,
+      '/docs/release-notes-2.6.2.md': notes,
+      '/docs/release-notes-2.7.0.md': notes,
+      '/docs/release-notes-2.8.0.md': notes,
+    }, '2.7.0', '2.6.0')
+    expect(releases.map((entry) => entry.version)).toEqual(['2.7.0', '2.6.2'])
+  })
+
+  it('单份发行说明可直接解析，没有更新内容时返回空', () => {
+    expect(parseReleaseNotes(notes, '2.8.0')?.version).toBe('2.8.0')
+    expect(parseReleaseNotes('## 预发版\n\n仅供维护者验收。', '2.8.0-beta.1')).toBeNull()
+  })
+
+  it('版本比较忽略 v 前缀与预发后缀', () => {
+    expect(compareVersions('v2.10.0', '2.9.9')).toBeGreaterThan(0)
+    expect(compareVersions('3.0.0-beta.1', '3.0.0')).toBe(0)
+    expect(compareVersions('2.7', '2.7.0')).toBe(0)
   })
 })

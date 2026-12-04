@@ -37,6 +37,7 @@ import { Toast } from './components/ui/Toast'
 import { QrLoginDialog } from './components/Settings/QrLoginDialog'
 import { TrackActionLayer } from './components/Playlist/TrackActionLayer'
 import { UpdateBanner } from './components/Update/UpdateBanner'
+import { UpdateNotesDialog } from './components/Update/UpdateNotesDialog'
 
 // 资源监控浮层只在开发模式加载，生产构建会整段剔除
 const DevMetricsHud = import.meta.env.DEV ? lazy(() => import('./components/Dev/DevMetricsHud')) : null
@@ -182,6 +183,7 @@ export default function App() {
           <QrLoginDialog />
           <Toast />
           <UpdateBanner />
+          <UpdateNotesDialog />
         </div>
       </WindowChrome>
       </MotionConfig>}
