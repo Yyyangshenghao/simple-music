@@ -59,6 +59,20 @@
 .songCandidatesHeading h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
 .songCandidatesHeading p, .songCandidateError p { margin: 0; color: var(--sm-text-secondary); font-size: 11px; line-height: 1.5; }
 .songCandidate { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 7px 0; }
+/* 封面与歌名整块是展开歌词的开关；歌词抽屉复用搜索结果的展开动画。 */
+.songCandidateToggle { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; margin: -4px 0 -4px -6px; padding: 4px 6px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 140ms var(--sm-ease-out); }
+.songCandidateToggle:hover:not(:disabled) { background: var(--sm-fill-hover); }
+.songCandidateToggle:active:not(:disabled) { background: var(--sm-fill-active); }
+.songCandidateToggle:disabled { cursor: default; }
+.songCandidateToggle:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 1px; }
+.songCandidateChevron { flex-shrink: 0; color: var(--sm-text-secondary); transition: transform 200ms var(--sm-ease-out); }
+.songCandidateToggle[aria-expanded='true'] .songCandidateChevron { transform: rotate(180deg); }
+.songCandidateLyrics { margin: 0 0 6px 48px; padding: 8px 12px; border-radius: 8px; background: var(--sm-fill-subtle); }
+.songCandidateLyrics p { margin: 0; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.songCandidateLyrics p span { display: block; color: var(--sm-text-secondary); font-size: 11px; line-height: 1.5; }
+.songCandidateLyrics p + p { margin-top: 2px; }
+.songCandidateLyrics .songCandidateLyricsHint { color: var(--sm-text-secondary); font-size: 11px; }
+@media (prefers-reduced-motion: reduce) { .songCandidateChevron { transition: none; } }
 .songCandidateCover { display: block; flex-shrink: 0; width: 38px; height: 38px; overflow: hidden; border-radius: 6px; background: var(--sm-fill-subtle); }
 .songCandidateCover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .songCandidateInfo { display: grid; flex: 1; gap: 3px; min-width: 0; }

@@ -6,7 +6,7 @@ import type { TrackMatchResult } from '../../lib/track-match'
 const h = vi.hoisted(() => ({
   values: [] as unknown[], stateIndex: 0, refs: [] as Array<{ current: any }>, refIndex: 0,
   effects: [] as Array<() => void | (() => void)>,
-  querySongCandidates: vi.fn(), confirmSongCandidate: vi.fn(), confirmed: vi.fn(), busy: vi.fn(),
+  querySongCandidates: vi.fn(), confirmSongCandidate: vi.fn(), confirmed: vi.fn(), busy: vi.fn(), fetchCandidateLyrics: vi.fn(),
 }))
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(),
@@ -22,6 +22,8 @@ vi.mock('react', async original => ({
   useEffect: (effect: typeof h.effects[number]) => h.effects.push(effect),
 }))
 vi.mock('../../stores/bilibili-covers', () => ({ useBilibiliCoverStore: { getState: () => h } }))
+vi.mock('../../stores/player', () => ({ usePlayerStore: { getState: () => ({ position: 42 }) } }))
+vi.mock('../../lib/bilibili-candidate-lyrics', () => ({ fetchCandidateLyrics: h.fetchCandidateLyrics }))
 
 import { BilibiliSongCandidates } from './BilibiliSongCandidates'
 
@@ -41,6 +43,9 @@ function render() {
   h.effects = []
   return BilibiliSongCandidates({ track, disabled: false, onBusyChange: h.busy, onConfirmed: h.confirmed })
 }
+const confirmButtons = (view: unknown) => elements(view, 'button').filter(item => String(item.props['aria-label'] ?? '').startsWith('使用此歌曲'))
+const previewToggles = (view: unknown) => elements(view, 'button').filter(item => 'aria-expanded' in item.props)
+const texts = (view: unknown) => elements(view, 'p').map(item => [item.props.children].flat().filter(child => typeof child === 'string').join(''))
 const flush = async () => { for (let count = 0; count < 8; count++) await Promise.resolve() }
 
 beforeEach(() => {
@@ -68,7 +73,7 @@ describe('B 站候选歌曲确认', () => {
     render()
     h.effects[0]()
     await flush()
-    elements(render(), 'button')[0].props.onClick()
+    confirmButtons(render())[0].props.onClick()
     expect(h.busy).toHaveBeenCalledWith(true)
     expect(elements(render(), 'button').every(item => item.props.disabled)).toBe(true)
     await flush()
@@ -83,7 +88,7 @@ describe('B 站候选歌曲确认', () => {
     render()
     h.effects[0]()
     await flush()
-    elements(render(), 'button')[0].props.onClick()
+    confirmButtons(render())[0].props.onClick()
     await flush()
     const view = render()
     expect(elements(view, 'p').some(item => item.props.role === 'alert')).toBe(true)
@@ -109,11 +114,45 @@ describe('B 站候选歌曲确认', () => {
     render()
     const cleanup = h.effects[0]()
     await flush()
-    elements(render(), 'button')[0].props.onClick()
+    confirmButtons(render())[0].props.onClick()
     cleanup?.()
     resolve()
     await flush()
     expect(h.confirmed).not.toHaveBeenCalled()
+  })
+
+  it('点开候选按当前播放位置取歌词预览，不确认歌曲；再次点开复用结果', async () => {
+    h.fetchCandidateLyrics.mockResolvedValue([{ time: 40, text: '故事的小黄花', translation: 'little flower' }, { time: 44, text: '从出生那年就飘着' }])
+    render()
+    h.effects[0]()
+    await flush()
+    previewToggles(render())[1].props.onClick()
+    expect(previewToggles(render())[1].props['aria-expanded']).toBe(true)
+    expect(texts(render())).toContain('正在获取歌词…')
+    await flush()
+    const view = render()
+    expect(texts(view)).toEqual(expect.arrayContaining(['故事的小黄花', '从出生那年就飘着']))
+    expect(h.fetchCandidateLyrics).toHaveBeenCalledWith(song('2', 85).track, 42, expect.any(AbortSignal))
+    expect(h.confirmSongCandidate).not.toHaveBeenCalled()
+    previewToggles(view)[1].props.onClick()
+    expect(previewToggles(render())[1].props['aria-expanded']).toBe(false)
+    previewToggles(render())[1].props.onClick()
+    expect(h.fetchCandidateLyrics).toHaveBeenCalledOnce()
+  })
+
+  it('同一时间只展开一首；没有歌词或失败时如实提示', async () => {
+    h.fetchCandidateLyrics.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('network'))
+    render()
+    h.effects[0]()
+    await flush()
+    previewToggles(render())[0].props.onClick()
+    await flush()
+    expect(texts(render())).toContain('这首歌没有收录歌词')
+    previewToggles(render())[2].props.onClick()
+    await flush()
+    const view = render()
+    expect(previewToggles(view).map(item => item.props['aria-expanded'])).toEqual([false, false, true])
+    expect(texts(view)).toContain('歌词获取失败，收起后再点开可重试')
   })
 
   it('高置信度已自动识别时不显示额外确认区', async () => {
