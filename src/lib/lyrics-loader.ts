@@ -209,8 +209,10 @@ export function initLyricsLoader(): () => void {
     const track = currentTrack()
     if (disposed || !lyricsEnabled() || !track || lyricTrackKey(track) !== key) throw new Error('当前歌曲已改变')
     if (!selection || selection.token !== token || selection.key !== key || search !== undefined) {
+      // 同一次打开的窗口里换搜索词时沿用已取过的逐条结果：取词按那首歌自身 ID，与搜索词无关，关窗即丢弃。
+      const hitResults = selection?.token === token && selection.key === key ? selection.hitResults : new Map()
       cancelDialog()
-      selection = { key, token, controller: new AbortController(), jobs: [], pending: new Set(), active: 0, search: search ?? undefined, manualResults: new Map(), hits: new Map(), hitResults: new Map(), versions: new Map() }
+      selection = { key, token, controller: new AbortController(), jobs: [], pending: new Set(), active: 0, search: search ?? undefined, manualResults: new Map(), hits: new Map(), hitResults, versions: new Map() }
       useLyricsSourceStore.setState({ candidateTrackKey: key, candidateToken: token, candidateSearch: search ?? null, candidates: sourceRows(track).map(origin => preview(origin, {
         ...candidateAvailability(track, origin, participatingSources(track), false, search ?? undefined),
       })) })
@@ -238,7 +240,7 @@ export function initLyricsLoader(): () => void {
             dialog.search || remembered?.search ? undefined : remembered?.match, { search: dialog.search })
           if (selection !== dialog || dialog.controller.signal.aborted || !sameAccounts(accounts)) return
           if (dialog.search && response.hits) dialog.hits.set(origin, response.hits)
-          if (dialog.search && response.match && response.status === 'ready') dialog.hitResults.set(lyricHitId(response.match), { response, accounts })
+          if (dialog.search && response.match && response.status === 'ready') dialog.hitResults.set(lyricHitId(response.match), { response: { ...response, hits: undefined }, accounts })
           // 用户已点选其他结果时，默认结果只补上列表，不覆盖其预览。
           if (!latest()) return
           if (response.status === 'ready') {
@@ -264,7 +266,8 @@ export function initLyricsLoader(): () => void {
     const latest = bumpVersion(dialog, origin)
     const cached = dialog.hitResults.get(hitId)
     if (cached && sameAccounts(cached.accounts)) {
-      dialog.manualResults.set(origin, cached)
+      if (cached.response.status === 'ready') dialog.manualResults.set(origin, cached)
+      else dialog.manualResults.delete(origin)
       updateCandidate(dialog, origin, cached.response, hitId)
       return
     }
@@ -276,7 +279,8 @@ export function initLyricsLoader(): () => void {
       try {
         const response = await queryLyricsSource(track, origin, participatingSources(track), dialog.controller.signal, target, { search: dialog.search })
         if (selection !== dialog || dialog.controller.signal.aborted || !sameAccounts(accounts)) return
-        if (response.status === 'ready') dialog.hitResults.set(hitId, { response, accounts })
+        // 没有歌词、时长不符也是确定结果，一并缓存，反复点同一条不再请求；连接失败不缓存，再点可重试。
+        if (response.status === 'ready' || response.status === 'empty' || response.status === 'mismatch') dialog.hitResults.set(hitId, { response, accounts })
         if (!latest()) return
         if (response.status === 'ready') dialog.manualResults.set(origin, { response, accounts })
         updateCandidate(dialog, origin, response, hitId)

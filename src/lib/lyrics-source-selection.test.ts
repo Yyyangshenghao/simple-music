@@ -116,6 +116,42 @@ describe('歌词来源：宿主命令到正式快照', () => {
     await expect(action('selectHit', 'apple:a1', 'dialog-1', 'apple', 'x')).rejects.toThrow('无效')
   })
 
+  it('逐条结果在窗口关闭前缓存：没有歌词的一条也不重复请求，换搜索词后沿用，列表仍是新搜索的', async () => {
+    const hit = (id: string, name: string) => ({ ...track, source: 'netease' as const, provider: 'netease' as const, id, name })
+    const hits = [hit('n1', '第一条'), hit('n2', '没词'), hit('n3', '第三条')]
+    h.query.mockImplementation(async (_track: Track, origin: LyricOrigin, _sources: unknown, _signal: unknown, picked?: Track) => {
+      if (origin !== 'netease') return { status: 'empty' }
+      if (picked?.id === 'n2') return { status: 'empty', message: '未找到本曲歌词' }
+      return { status: 'ready', result: result(origin), match: picked ?? hits[0], ...(picked ? {} : { hits }) }
+    })
+    stop = initLyricsLoader()
+    await flush()
+    const row = () => useLyricsSourceStore.getState().candidates.find(candidate => candidate.origin === 'netease')!
+    const picks = () => h.query.mock.calls.filter(call => call[1] === 'netease' && call[4]).map(call => (call[4] as Track).id)
+    await action('queryCandidates', 'apple:a1', 'dialog-1', undefined, { name: '快餐', artist: '' })
+    await flush()
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n2')
+    await flush()
+    expect(row()).toMatchObject({ status: 'empty', hitId: 'netease:n2' })
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n3')
+    await flush()
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n2')
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n1')
+    await flush()
+    expect(picks()).toEqual(['n2', 'n3'])
+    expect(row()).toMatchObject({ status: 'ready', hitId: 'netease:n1' })
+
+    const newer = [hit('n3', '第三条'), hit('n4', '第四条')]
+    h.query.mockImplementation(async (_track: Track, origin: LyricOrigin, _sources: unknown, _signal: unknown, picked?: Track) =>
+      origin === 'netease' ? { status: 'ready', result: result(origin), match: picked ?? newer[1], ...(picked ? {} : { hits: newer }) } : { status: 'empty' })
+    await action('queryCandidates', 'apple:a1', 'dialog-1', undefined, { name: '快餐', artist: '歌手' })
+    await flush()
+    await action('selectHit', 'apple:a1', 'dialog-1', 'netease', 'netease:n3')
+    await flush()
+    expect(picks()).toEqual(['n2', 'n3'])
+    expect(row().hits?.map(item => item.id)).toEqual(['netease:n3', 'netease:n4'])
+  })
+
   it('新的手动搜索丢弃同一面板的晚到结果', async () => {
     stop = initLyricsLoader()
     await flush()
