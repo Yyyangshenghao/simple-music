@@ -21,6 +21,7 @@ import {
   pickQQPlaylistCover,
   qqPlaylistReference,
   qqAuthErrorStatus,
+  resetQQSearchThrottle,
 } from './qq-client'
 
 const LOGGED_IN_COOKIE = 'uin=12345; qm_keyst=some-key-value'
@@ -843,6 +844,45 @@ describe('QQ 标识与歌单详情契约', () => {
 describe('handleQQSearch 正式歌曲搜索', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    resetQQSearchThrottle()
+  })
+
+  it('新接口 2001 时不重试，改走旧接口并映射成同样的曲目；冷却期内直接走旧接口', async () => {
+    const legacy = { code: 0, data: { song: { list: [{
+      songid: 213086592, songmid: 'song-mid', songname: 'Lemon', interval: 256, type: 0,
+      singer: [{ id: 49236, mid: 'artist-mid', name: '米津玄師 (よねづ けんし)' }],
+      albummid: 'album-mid', albumname: 'Lemon', strMediaMid: 'media-mid', pay: { payplay: 1 },
+    }] } } }
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => ({ status: 200, text: async () => JSON.stringify(
+      String(url).includes('search_for_qq_cp') ? legacy : { code: 0, 'music.search.SearchCgiService': { code: 2001 } }) }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const [song] = await handleQQSearch('', 'Lemon 米津玄師', 20)
+    expect(fetchMock.mock.calls.map(([url]) => String(url).includes('search_for_qq_cp'))).toEqual([false, true])
+    expect(fetchMock.mock.calls[1][1]?.headers).not.toHaveProperty('Cookie')
+    expect(song).toMatchObject({
+      id: 'song-mid', mid: 'song-mid', qqId: 213086592, name: 'Lemon', mediaMid: 'media-mid',
+      album: 'Lemon', albumMid: 'album-mid', duration: 256000, fee: 1, artist: '米津玄師',
+    })
+    expect(song.cover).toContain('album-mid')
+    expect(song.artists).toEqual([
+      { id: 'artist-mid', mid: 'artist-mid', qqArtistId: 49236, name: '米津玄師', aliases: ['よねづ けんし'] },
+    ])
+
+    await handleQQSearch('', '晴天', 20)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(String(fetchMock.mock.calls[2][0])).toContain('search_for_qq_cp')
+  })
+
+  it('按歌词搜索不走旧接口兜底', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn().mockResolvedValue({ status: 200, text: async () => JSON.stringify({ code: 0, 'music.search.SearchCgiService': { code: 2001 } }) })
+    vi.stubGlobal('fetch', fetchMock)
+    const pending = expect(handleQQSearch('', '歌词', 20, 'lyric')).rejects.toThrow('2001')
+    await vi.advanceTimersByTimeAsync(1200)
+    await pending
+    vi.useRealTimers()
+    expect(fetchMock.mock.calls.every(([url]) => !String(url).includes('search_for_qq_cp'))).toBe(true)
   })
 
   it('只发送一次特殊信封请求并映射完整歌曲标识', async () => {
@@ -1002,9 +1042,13 @@ describe.each([
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
+    resetQQSearchThrottle()
   })
 
-  it.each([
+  // 歌曲搜索的 2001 改走旧接口兜底，见下方专门用例；重试只保留给歌手搜索。
+  const retryIt = kind === 'singer' ? it : it.skip
+
+  retryIt.each([
     { code: 0, [module]: { code: 2001 } },
     { code: 2001 },
   ])('2001 响应 %j 稍后重试一次并恢复结果', async (failure) => {
@@ -1020,7 +1064,7 @@ describe.each([
     expect(fetchMock.mock.calls[1][1].body).toBe(fetchMock.mock.calls[0][1].body)
   })
 
-  it('持续 2001 最多请求五次，保留错误码且不再等待', async () => {
+  retryIt('持续 2001 最多请求五次，保留错误码且不再等待', async () => {
     vi.useFakeTimers()
     const fetchMock = vi.fn().mockResolvedValue(response({ code: 0, [module]: { code: 2001 } }))
     vi.stubGlobal('fetch', fetchMock)
@@ -1032,7 +1076,7 @@ describe.each([
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('前四次 2001，第五次成功仍返回结果', async () => {
+  retryIt('前四次 2001，第五次成功仍返回结果', async () => {
     vi.useFakeTimers()
     const failure = response({ code: 0, [module]: { code: 2001 } })
     const fetchMock = vi.fn()
