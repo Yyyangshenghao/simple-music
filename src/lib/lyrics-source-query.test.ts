@@ -537,6 +537,28 @@ describe('游客歌词来源', () => {
     expect(candidateAvailability(song('apple'), 'qq', ['qq'])).toMatchObject({ status: 'disabled' })
   })
 
+  it('手动搜索不需要登录：未登录且关闭游客查询时仍以游客身份搜索、取词，设置中关闭的平台除外', async () => {
+    useSettingsStore.setState({ lyricsGuestSources: { netease: false, qq: false } })
+    const search = { name: '快餐', artist: 'PGone' }
+    expect(candidateAvailability(song('apple'), 'netease', [], false, search)).toEqual({ status: 'idle' })
+    expect(candidateAvailability(song('apple'), 'qq', [], false, search)).toEqual({ status: 'idle' })
+    expect(candidateAvailability(song('apple'), 'amll', [], false, search)).toEqual({ status: 'idle' })
+    const response = await queryLyricsSource(song('apple'), 'netease', [], undefined, undefined, { search })
+    expect(response).toMatchObject({ status: 'ready', match: { source: 'netease' } })
+    const calls = vi.mocked(api.get).mock.calls
+    expect(calls.map(([path]) => path)).toEqual(expect.arrayContaining(['/api/search', '/api/lyric']))
+    expect(calls.every(([, params]) => (params as Record<string, string>).guest === '1')).toBe(true)
+    useSettingsStore.setState({ lyricsPlatformSources: { netease: false, qq: true, apple: true, qishui: true } })
+    expect(candidateAvailability(song('apple'), 'netease', [], false, search)).toMatchObject({ status: 'disabled', message: '已在设置中关闭' })
+    useSettingsStore.setState({ lyricsPlatformSources: { netease: true, qq: true, apple: true, qishui: true } })
+  })
+
+  it('手动搜索时已登录参与的平台仍用账号查询', async () => {
+    useProviderStore.setState({ byId: { ...useProviderStore.getState().byId, netease: { enabled: true, auth: 'authenticated' } } })
+    await queryLyricsSource(song('apple'), 'netease', ['netease'], undefined, undefined, { search: { name: '晴天', artist: '周杰伦' } })
+    expect(vi.mocked(api.get).mock.calls.some(([, params]) => (params as Record<string, string>).guest === '1')).toBe(false)
+  })
+
   it('设置中关闭平台后，即使已登录也显示已关闭', () => {
     useSettingsStore.setState({ lyricsGuestSources: { netease: true, qq: true }, lyricsPlatformSources: { netease: false, qq: true, apple: true, qishui: true } })
     expect(candidateAvailability(song('apple'), 'netease', ['netease'])).toMatchObject({ status: 'disabled', message: '已在设置中关闭' })

@@ -40,10 +40,14 @@ function isBilibiliGuestSource(track: Track, origin: LyricOrigin): boolean {
   return track.source === 'bilibili' && (origin === 'netease' || origin === 'qq')
 }
 
-/** 平台作为歌词来源是否可用：网易云、QQ 未登录时可按设置以游客身份查询；Apple Music 需要已连接且启用的账号。 */
-function providerAvailability(origin: ProviderId, sources: ProviderId[], probe = false, systemGuest = false): Availability {
+/**
+ * 平台作为歌词来源是否可用：网易云、QQ 未登录时可按设置以游客身份查询；Apple Music 需要已连接且启用的账号。
+ * 手动搜索（searchGuest）是用户主动发起的：网易云、QQ 只要没在设置中关闭，未登录也以游客身份搜索取词，不受游客开关限制。
+ */
+function providerAvailability(origin: ProviderId, sources: ProviderId[], probe = false, systemGuest = false, searchGuest = false): Availability {
   if (systemGuest && (origin === 'netease' || origin === 'qq')) return { status: 'idle' }
   if (!lyricPlatformEnabled(origin)) return { status: 'disabled', message: '已在设置中关闭' }
+  if (searchGuest && (origin === 'netease' || origin === 'qq')) return { status: 'idle' }
   if (!lyricServiceMode(origin)) {
     if (useProviderStore.getState().byId[origin].auth !== 'authenticated') {
       return { status: 'login', message: '登录后可查找' }
@@ -54,8 +58,9 @@ function providerAvailability(origin: ProviderId, sources: ProviderId[], probe =
   return { status: 'idle' }
 }
 
-function matchingSources(sources: ProviderId[], probe = false, systemGuest = false): Array<'netease' | 'qq'> {
+function matchingSources(sources: ProviderId[], probe = false, systemGuest = false, searchGuest = false): Array<'netease' | 'qq'> {
   if (systemGuest) return ['netease', 'qq']
+  if (searchGuest) return (['netease', 'qq'] as const).filter(source => lyricPlatformEnabled(source))
   return [...new Set(sources)].filter((source): source is 'netease' | 'qq' =>
     (source === 'netease' || source === 'qq') && providerAvailability(source, sources, probe, systemGuest).status === 'idle')
 }
@@ -71,11 +76,11 @@ export function candidateAvailability(track: Track, origin: LyricOrigin, sources
   if (origin === 'amll') {
     if (!settings.lyricsAmllFallback) return { status: 'disabled', message: '已在设置中关闭' }
     // Apple 曲目可直接按自身 ID 查 AMLL 的 Apple 分区，不依赖网易云、QQ。
-    if ((search || !appleCatalogId(track)) && !matchingSources(sources, probe, track.source === 'bilibili').length) return { status: 'unavailable', message: '需启用可匹配的平台' }
+    if ((search || !appleCatalogId(track)) && !matchingSources(sources, probe, track.source === 'bilibili', !!search).length) return { status: 'unavailable', message: '需启用可匹配的平台' }
   } else if (origin === 'kugou') {
     if (!settings.lyricsKugouFallback) return { status: 'disabled', message: '已在设置中关闭' }
   } else {
-    const availability = providerAvailability(origin, sources, probe, track.source === 'bilibili')
+    const availability = providerAvailability(origin, sources, probe, track.source === 'bilibili', !!search)
     if (availability.status !== 'idle') return availability
   }
   // 手动搜索由用户预览确认，不要求本曲时长。
@@ -138,7 +143,8 @@ function manualSearchTrack(playing: Track, search: LyricSearchInput): Track {
  * 按歌词时保持平台相关度。两者都把时长与本曲相近（±3 秒）的录音提前，方便找到同一版本。
  */
 async function searchLyricHits(playing: Track, source: LyricHitOrigin, search: LyricSearchInput, signal?: AbortSignal, probe = false): Promise<Track[]> {
-  const guest = playing.source === 'bilibili' || lyricServiceMode(source) === 'guest'
+  // 已登录且参与歌词时用账号搜索，其余一律游客搜索。
+  const guest = playing.source === 'bilibili' || lyricServiceMode(source) !== 'account'
   const identity = manualSearchTrack(playing, search)
   const lyric = search.mode === 'lyric'
   const keywords = lyric ? [search.name] : matchSearchQueries(identity).slice(0, 2)
@@ -228,7 +234,7 @@ async function queryLyricsSourceImpl(
     const current = candidateAvailability(playing, origin, sources, probe, search)
     if (current.status !== 'idle') return current
     if (origin === 'amll' && match && (match.source === 'netease' || match.source === 'qq')) {
-      const mapping = providerAvailability(match.source, sources, probe, systemGuest)
+      const mapping = providerAvailability(match.source, sources, probe, systemGuest, !!search)
       if (mapping.status !== 'idle') return mapping
     }
     if (!result?.main.length) return { status: 'empty', message: '未找到本曲歌词' }
@@ -239,7 +245,7 @@ async function queryLyricsSourceImpl(
   try {
     checkCurrent()
     if (origin === 'amll') {
-      const targets: ProviderId[] = [...(!search && appleCatalogId(track) ? ['apple' as const] : []), ...matchingSources(sources, probe, track.source === 'bilibili')]
+      const targets: ProviderId[] = [...(!search && appleCatalogId(track) ? ['apple' as const] : []), ...matchingSources(sources, probe, track.source === 'bilibili', !!search)]
       // 本曲平台与已核验的记忆匹配优先；不同映射 ID 不产生重复候选。
       targets.sort((a, b) => Number(b === track.source) - Number(a === track.source)
         || Number(b === rememberedMatch?.source) - Number(a === rememberedMatch?.source))
@@ -249,7 +255,7 @@ async function queryLyricsSourceImpl(
           for (const target of await findTargets(source)) {
             checkCurrent()
             // 按 Apple 自身 ID 查 AMLL 不需要 Apple 账号参与歌词来源。
-            if (source !== 'apple' && providerAvailability(source, sources, probe, systemGuest).status !== 'idle') break
+            if (source !== 'apple' && providerAvailability(source, sources, probe, systemGuest, !!search).status !== 'idle') break
             // 可选翻译只读取现有缓存，不能阻塞目标库或把依赖故障归给 AMLL。
             const native = !probe && !systemGuest ? cachedLyrics(target) : undefined
             const base = { ...(native ?? emptyLyrics), source, wordLines: [] }
@@ -296,7 +302,9 @@ async function queryLyricsSourceImpl(
       checkCurrent()
       const current = candidateAvailability(playing, origin, sources, probe, search)
       if (current.status !== 'idle') return current
-      const result = systemGuest && (target.source === 'netease' || target.source === 'qq')
+      // 手动搜索未登录（或未参与歌词）时同样按游客取词，不带账号 Cookie。
+      const guestFetch = (target.source === 'netease' || target.source === 'qq') && (systemGuest || (!!search && lyricServiceMode(target.source) !== 'account'))
+      const result = guestFetch
         ? await fetchLyrics(target, [], signal, origin === 'qq', true, probe, 'guest')
         : await fetchLyrics(target, [], signal, origin === 'qq', true, probe)
       const candidate = ready(result, target)
