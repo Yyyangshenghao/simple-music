@@ -16,6 +16,11 @@ const WINDOW_HEIGHT = TRAY_PLAYER_CARD.height + SHADOW_NEAR + SHADOW_FAR
 const IDLE_DESTROY_MS = 45_000
 /** 点托盘图标时窗口先因失焦隐藏，紧随其后的 click 不应立刻重新弹出。 */
 const REOPEN_GUARD_MS = 300
+/**
+ * Windows 点托盘图标后，任务栏会在鼠标抬起时把前台抢回去，同一次右键还可能连发两次事件；
+ * 刚弹出的这段时间里失焦就把焦点拿回来，重复的切换请求直接忽略，否则窗口闪一下就没了。
+ */
+const SHOW_GRACE_MS = 450
 
 type Placement = 'below' | 'above'
 
@@ -23,6 +28,7 @@ let win: BrowserWindow | null = null
 let state: TrayPlaybackState | null = null
 let placement: Placement = 'below'
 let hiddenAt = 0
+let shownAt = 0
 let destroyTimer: ReturnType<typeof setTimeout> | undefined
 
 function clearDestroyTimer(): void {
@@ -35,9 +41,12 @@ function sendState(): void {
   win.webContents.send('overlay:tray-player-state', state)
 }
 
-/** 依托盘图标位置决定弹出方向：图标在屏幕上半（macOS 菜单栏）向下弹，否则（Windows 任务栏）向上弹。 */
-function computeBounds(anchor: Electron.Rectangle): { bounds: Electron.Rectangle; placement: Placement } {
-  const valid = anchor.width > 0 && anchor.height > 0
+/**
+ * 依锚点位置决定弹出方向：锚点在屏幕上半向下弹，否则向上弹。
+ * 不给锚点（Windows）时以鼠标位置为锚：任务栏可能被 MyDockFinder 之类的工具隐藏或替换，图标坐标不可信。
+ */
+function computeBounds(anchor?: Electron.Rectangle): { bounds: Electron.Rectangle; placement: Placement } {
+  const valid = !!anchor && anchor.width > 0 && anchor.height > 0
   const point = valid
     ? { x: Math.round(anchor.x + anchor.width / 2), y: Math.round(anchor.y + anchor.height / 2) }
     : screen.getCursorScreenPoint()
@@ -46,7 +55,7 @@ function computeBounds(anchor: Electron.Rectangle): { bounds: Electron.Rectangle
   const minX = area.x
   const maxX = area.x + Math.max(0, area.width - WINDOW_WIDTH)
   const x = Math.round(Math.min(maxX, Math.max(minX, point.x - WINDOW_WIDTH / 2)))
-  const edge = valid ? (below ? anchor.y + anchor.height : anchor.y) : point.y
+  const edge = valid && anchor ? (below ? anchor.y + anchor.height : anchor.y) : point.y
   const y = below
     ? Math.max(area.y, edge + 4 - SHADOW_NEAR)
     : Math.min(area.y + area.height - WINDOW_HEIGHT, edge - 4 - WINDOW_HEIGHT + SHADOW_NEAR)
@@ -88,7 +97,15 @@ function createWindow(): BrowserWindow {
   } catch (e) {
     console.warn('Tray player topmost setup skipped:', (e as Error).message)
   }
-  next.on('blur', () => hideTrayPlayer())
+  next.on('blur', () => {
+    if (Date.now() - shownAt < SHOW_GRACE_MS) {
+      setTimeout(() => {
+        if (!next.isDestroyed() && next.isVisible() && !next.isFocused()) next.focus()
+      }, 0)
+      return
+    }
+    hideTrayPlayer()
+  })
   next.webContents.on('did-finish-load', sendState)
   next.on('closed', () => {
     if (win === next) win = null
@@ -99,8 +116,9 @@ function createWindow(): BrowserWindow {
   return next
 }
 
-function present(target: BrowserWindow, anchor: Electron.Rectangle): void {
+function present(target: BrowserWindow, anchor?: Electron.Rectangle): void {
   const { bounds, placement: side } = computeBounds(anchor)
+  shownAt = Date.now()
   placement = side
   target.setBounds(bounds, false)
   target.webContents.send('overlay:tray-player-shown', { placement })
@@ -112,8 +130,9 @@ export function isTrayPlayerVisible(): boolean {
   return !!win && !win.isDestroyed() && win.isVisible()
 }
 
-/** 托盘左键：已显示则收起，否则在图标旁弹出。 */
-export function toggleTrayPlayer(anchor: Electron.Rectangle): void {
+/** 托盘右键：已显示则收起，否则在锚点（缺省为鼠标）旁弹出。 */
+export function toggleTrayPlayer(anchor?: Electron.Rectangle): void {
+  if (Date.now() - shownAt < SHOW_GRACE_MS) return
   if (isTrayPlayerVisible()) {
     hideTrayPlayer()
     return

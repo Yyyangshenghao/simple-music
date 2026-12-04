@@ -57,10 +57,11 @@ describe('托盘恢复迷你模式', () => {
   })
 
   // Linux 的 AppIndicator 不发出右键事件，实现里固定保留原生菜单。
-  it.skipIf(process.platform === 'linux')('小播放器开启时：右键在图标旁弹出，左键直接打开主窗口，不挂原生菜单', () => {
+  it.skipIf(process.platform === 'linux')('小播放器开启时：右键弹出（macOS 贴图标，Windows 跟随鼠标），左键直接打开主窗口，不挂原生菜单', () => {
     updateTrayPlayback({ title: '歌曲', artist: '', playing: true, hasTrack: true, canSkip: true, volume: 1, desktopLyrics: false, trayPlayer: true })
     h.events.get('right-click')!()
-    expect(h.toggle).toHaveBeenCalledWith({ x: 100, y: 0, width: 22, height: 24 })
+    if (process.platform === 'darwin') expect(h.toggle).toHaveBeenCalledWith({ x: 100, y: 0, width: 22, height: 24 })
+    else expect(h.toggle).toHaveBeenCalledWith(undefined)
     expect(h.restore).not.toHaveBeenCalled()
     h.events.get('click')!()
     expect(h.hide).toHaveBeenCalled()

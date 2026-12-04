@@ -122,7 +122,8 @@ function handleClick(): void {
 
 function handleRightClick(): void {
   if (!tray || tray.isDestroyed()) return
-  if (rightClickOpensPlayer()) toggleTrayPlayer(tray.getBounds())
+  // macOS 贴着菜单栏图标弹出；Windows 跟随鼠标，任务栏可能被隐藏或换成第三方 Dock，图标坐标不可信。
+  if (rightClickOpensPlayer()) toggleTrayPlayer(process.platform === 'darwin' ? tray.getBounds() : undefined)
 }
 
 /** 只在曲目、播放状态或控制设置变化时更新，不订阅高频进度。 */
