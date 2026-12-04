@@ -51,8 +51,8 @@ describe('快捷键设置持久化', () => {
   })
   it('升级完整旧默认组合，但保留自定义和主动清除的配置', () => {
     vi.stubGlobal('window', { desktop: { platform: 'darwin' } })
-    const oldGlobal = defaultShortcuts('global').filter((item) => item.action !== 'settings' && item.action !== 'game-mode').map((item) => ({ ...item, accelerator: item.action === 'mini-player' ? 'CommandOrControl+Alt+M' : item.accelerator.replace('+Shift', '') }))
-    const oldLocal = defaultShortcuts('local').filter((item) => item.action !== 'settings' && item.action !== 'game-mode').map((item) => ({ ...item, accelerator: item.action === 'mini-player' ? 'CommandOrControl+Shift+M' : item.accelerator }))
+    const oldGlobal = defaultShortcuts('global').filter((item) => !['settings', 'game-mode', 'notch'].includes(item.action)).map((item) => ({ ...item, accelerator: item.action === 'mini-player' ? 'CommandOrControl+Alt+M' : item.accelerator.replace('+Shift', '') }))
+    const oldLocal = defaultShortcuts('local').filter((item) => !['settings', 'game-mode', 'notch'].includes(item.action)).map((item) => ({ ...item, accelerator: item.action === 'mini-player' ? 'CommandOrControl+Shift+M' : item.accelerator }))
     const getItem = vi.fn(() => JSON.stringify({ hotkeys: oldGlobal, localHotkeys: oldLocal }))
     vi.stubGlobal('localStorage', { getItem })
     useSettingsStore.getState().loadFromLocal()
@@ -72,7 +72,10 @@ describe('快捷键设置持久化', () => {
     expect(useSettingsStore.getState().hotkeys).toEqual(defaultShortcuts('global'))
     getItem.mockReturnValue(JSON.stringify({ hotkeys: [], localHotkeys: [], globalHotkeysEnabled: false, mediaKeysEnabled: false }))
     useSettingsStore.getState().loadFromLocal()
-    expect(useSettingsStore.getState().hotkeys).toEqual([{ action: 'game-mode', accelerator: 'Control+Alt+Shift+G' }])
+    expect(useSettingsStore.getState().hotkeys).toEqual([
+      { action: 'notch', accelerator: 'Control+Alt+Shift+N' },
+      { action: 'game-mode', accelerator: 'Control+Alt+Shift+G' }
+    ])
     expect(useSettingsStore.getState().localHotkeys).toEqual([{ action: 'settings', accelerator: 'Control+,' }])
     expect(useSettingsStore.getState().globalHotkeysEnabled).toBe(false)
     expect(useSettingsStore.getState().mediaKeysEnabled).toBe(false)
@@ -81,9 +84,10 @@ describe('快捷键设置持久化', () => {
     vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ localHotkeys: [], hotkeys: [{ action: 'next', accelerator: 'F8' }] }) })
     useSettingsStore.getState().loadFromLocal()
     expect(useSettingsStore.getState().hotkeys).toContainEqual({ action: 'game-mode', accelerator: expect.stringMatching(/\+Alt\+Shift\+G$/) })
-    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ localHotkeys: [], hotkeys: [{ action: 'game-mode', accelerator: '' }] }) })
+    expect(useSettingsStore.getState().hotkeys).toContainEqual({ action: 'notch', accelerator: expect.stringMatching(/\+Alt\+Shift\+N$/) })
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ localHotkeys: [], hotkeys: [{ action: 'game-mode', accelerator: '' }, { action: 'notch', accelerator: '' }] }) })
     useSettingsStore.getState().loadFromLocal()
-    expect(useSettingsStore.getState().hotkeys).toEqual([{ action: 'game-mode', accelerator: '' }])
+    expect(useSettingsStore.getState().hotkeys).toEqual([{ action: 'game-mode', accelerator: '' }, { action: 'notch', accelerator: '' }])
   })
   it('编辑、清除与开关跨重启保留，恢复默认不改变其他设置', () => {
     let saved = ''

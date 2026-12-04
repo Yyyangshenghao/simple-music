@@ -29,10 +29,12 @@ function normalizeContentGutter(value: unknown): number {
     : CONTENT_GUTTER_DEFAULT
 }
 
+const LATER_SHORTCUT_ACTIONS: string[] = ['settings', 'game-mode', 'notch']
+
 // 仅升级完整的旧默认配置；任何自定义或主动清除的绑定都保留。
 function migrateShortcutDefaults(value: unknown, scope: ShortcutScope, platform: string): unknown {
   if (!Array.isArray(value)) return value
-  const defaults = defaultShortcuts(scope).filter((binding) => binding.action !== 'settings' && binding.action !== 'game-mode')
+  const defaults = defaultShortcuts(scope).filter((binding) => !LATER_SHORTCUT_ACTIONS.includes(binding.action))
   const isOldDefault = value.length === defaults.length && defaults.every((binding) => {
     const old = binding.action === 'mini-player'
       ? scope === 'local' ? 'CommandOrControl+Shift+M' : 'CommandOrControl+Alt+M'
@@ -41,9 +43,9 @@ function migrateShortcutDefaults(value: unknown, scope: ShortcutScope, platform:
       && normalizeAccelerator(item.accelerator, platform) === normalizeAccelerator(old, platform))
   })
   const bindings = isOldDefault ? defaultShortcuts(scope) : value
-  // 后加的动作（设置入口、游戏模式）：旧存档补上默认键，已自定义或主动清除此项时保留。
+  // 后加的动作（设置入口、游戏模式、灵动岛）：旧存档补上默认键，已自定义或主动清除此项时保留。
   const added = defaultShortcuts(scope).filter((binding) => binding.accelerator
-    && (binding.action === 'settings' || binding.action === 'game-mode')
+    && LATER_SHORTCUT_ACTIONS.includes(binding.action)
     && !bindings.some((item) => item?.action === binding.action))
   return added.length ? [...bindings, ...added] : bindings
 }
