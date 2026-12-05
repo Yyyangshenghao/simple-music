@@ -660,6 +660,8 @@ function AccentPicker() {
   const mode = useSettingsStore((s) => s.accentMode)
   const custom = useSettingsStore((s) => s.accentCustom)
   const setAccent = useSettingsStore((s) => s.setAccent)
+  const textTint = useSettingsStore((s) => s.textTint)
+  const setTextTint = useSettingsStore((s) => s.setTextTint)
   const coverColor = useAmbientStore((s) => s.palette[0])
   const light = useLightTheme()
   const idPrefix = useId()
@@ -668,7 +670,7 @@ function AccentPicker() {
     <div data-setting-row className={styles.row}>
       <span className={styles.rowLabel}>
         主题色
-        <InfoButton label="主题色" text={`作用于按钮、开关、选中状态，并给面板与弹窗染上一层淡色。${mode === 'cover' ? '随当前歌曲封面变化。' : ''}`} />
+        <InfoButton label="主题色" text={`作用于按钮、开关、选中状态与文字，并给面板与弹窗染上一层淡色。${mode === 'cover' ? '随当前歌曲封面变化。' : ''}`} />
       </span>
       <div className={styles.backgroundColors} role="group" aria-label="主题色">
         <button type="button" className={`${styles.backgroundSwatch} ${styles.accentMono} no-drag`} aria-pressed={mode === 'mono'} aria-label="单色" title="单色" onClick={() => setAccent('mono')} />
@@ -688,6 +690,14 @@ function AccentPicker() {
           <input id={`${idPrefix}-accent`} type="color" value={custom} aria-label="自定义主题色" onChange={(event) => setAccent('custom', event.target.value)} />
         </label>
       </div>
+    </div>
+    <div data-setting-row className={styles.row}>
+      <span className={styles.rowLabel}>
+        文字染色
+        <InfoButton label="文字染色" text={mode === 'mono' ? '选择主题色后可用。' : '让文字带上主题色：正文只染一点，次要文字多一些；正在播放的歌名和选中项直接用主题色。'} />
+      </span>
+      <SettingsSegmented label="文字染色" value={textTint} onChange={setTextTint} disabled={mode === 'mono'}
+        options={[{ value: 'off', label: '不染' }, { value: 'soft', label: '轻染' }, { value: 'strong', label: '明显' }] as const} />
     </div>
   </>
 }

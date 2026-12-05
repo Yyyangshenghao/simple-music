@@ -167,6 +167,26 @@ describe('界面动效预设', () => {
     expect(useSettingsStore.getState().performance).not.toHaveProperty('reduceTransparency')
   })
 
+  it.each([
+    [{}, 'soft'],
+    [{ textTint: 'strong' }, 'strong'],
+    [{ textTint: 'off' }, 'off'],
+    [{ textTint: 'bogus' }, 'soft'],
+  ] as const)('文字染色读档 %j → %s', (stored, expected) => {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(stored), setItem: vi.fn() })
+    useSettingsStore.getState().loadFromLocal()
+    expect(useSettingsStore.getState().textTint).toBe(expected)
+  })
+
+  it('文字染色只接受三档并持久化', () => {
+    let saved = '{}'
+    vi.stubGlobal('localStorage', { getItem: () => saved, setItem: (_key: string, value: string) => { saved = value } })
+    useSettingsStore.getState().setTextTint('strong')
+    expect(JSON.parse(saved).textTint).toBe('strong')
+    useSettingsStore.getState().setTextTint('nope' as never)
+    expect(useSettingsStore.getState().textTint).toBe('strong')
+  })
+
 
 })
 

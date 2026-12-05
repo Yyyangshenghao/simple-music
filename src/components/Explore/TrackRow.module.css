@@ -232,7 +232,7 @@
 
 /* 当前播放行保留氛围标记，曲名使用主题文字保证浅色主题也清晰。 */
 .rowActive { background: var(--sm-fill-subtle); }
-.rowActive .name { font-weight: 600; }
+.rowActive .name { font-weight: 600; color: var(--sm-text-emphasis); }
 
 /* 多选由外层选区提供反馈，保留当前播放标记。 */
 :global([data-selecting='true']) .row { background: none; }

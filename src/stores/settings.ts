@@ -15,8 +15,8 @@ import {
 import type { HotkeyBinding, MiniPlayerAppearance, NotchAppearance } from '../types/ipc'
 import { clampNotchLyricWidth, DEFAULT_NOTCH_APPEARANCE } from '../lib/notch-layout'
 import { DEFAULT_KARAOKE_MODEL, isKaraokeModelId, type KaraokeModelId } from '../types/karaoke'
-import type { AudioQuality, FxArchive, Lyrics3dEffect, Lyrics3dParams, Lyrics3dStyle, LyricsLayoutParams, LyricsPanelMode, PerformanceFlags, PlayMode, SurfaceStyle } from '../types/domain'
-import { SURFACE_STYLES } from '../types/domain'
+import type { AudioQuality, FxArchive, Lyrics3dEffect, Lyrics3dParams, Lyrics3dStyle, LyricsLayoutParams, LyricsPanelMode, PerformanceFlags, PlayMode, SurfaceStyle, TextTint } from '../types/domain'
+import { SURFACE_STYLES, TEXT_TINTS } from '../types/domain'
 
 export const SETTINGS_STORAGE_KEY = 'simplemusic-settings'
 export const CONTENT_GUTTER_MIN = 16
@@ -191,6 +191,8 @@ interface PersistedSettings {
   /** 主题色：mono=原黑白单色，cover=跟随封面主色，custom=accentCustom，其余为预设。 */
   accentMode: AccentMode
   accentCustom: string
+  /** 文字跟随主题色的程度：off=纯黑白，soft=轻染（默认），strong=明显；单色主题时不生效。 */
+  textTint: TextTint
   contentLayout: 'framed' | 'full'
   /** 界面风格：面板、菜单与弹窗表面统一切换。 */
   surfaceStyle: SurfaceStyle
@@ -287,6 +289,7 @@ interface SettingsStore extends PersistedSettings {
   setLyricsPlayerStyle(v: 'stage' | 'dock'): void
   setThemeMode(m: 'auto' | 'light' | 'dark'): void
   setAccent(mode: AccentMode, custom?: string): void
+  setTextTint(tint: TextTint): void
   setContentLayout(layout: 'framed' | 'full'): void
   setSurfaceStyle(style: SurfaceStyle): void
   setContentGutter(value: number): void
@@ -356,6 +359,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   themeMode: 'auto',
   accentMode: 'mono',
   accentCustom: '#6366f1',
+  textTint: 'soft',
   contentLayout: 'framed',
   surfaceStyle: 'frosted',
   topMenu: DEFAULT_TOP_MENU,
@@ -541,6 +545,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     set({ accentMode: mode, ...(isHexColor(custom) ? { accentCustom: custom } : {}) })
     get().saveToLocal()
   },
+  setTextTint(tint) {
+    if (!TEXT_TINTS.includes(tint)) return
+    set({ textTint: tint })
+    get().saveToLocal()
+  },
   setContentGutter(value) {
     set({ contentGutter: normalizeContentGutter(value) })
     get().saveToLocal()
@@ -660,8 +669,8 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   saveToLocal() {
     if (typeof localStorage === 'undefined') return
-    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, trackTransition, crossfadeSeconds, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance } = get()
-    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, trackTransition, crossfadeSeconds, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance }
+    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, textTint, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, trackTransition, crossfadeSeconds, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance } = get()
+    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, textTint, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, trackTransition, crossfadeSeconds, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance }
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data))
   },
 
@@ -743,6 +752,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         themeMode: data.themeMode ?? 'auto',
         accentMode: ACCENT_MODES.includes(data.accentMode as AccentMode) ? data.accentMode as AccentMode : 'mono',
         accentCustom: isHexColor(data.accentCustom) ? data.accentCustom : '#6366f1',
+        textTint: TEXT_TINTS.includes(data.textTint as TextTint) ? data.textTint as TextTint : 'soft',
         contentLayout: data.contentLayout === 'full' ? 'full' : 'framed',
         // 旧「减少透明度」开关并入界面风格：开着的用户迁为简单风格。
         surfaceStyle: SURFACE_STYLES.includes(data.surfaceStyle as SurfaceStyle) ? data.surfaceStyle as SurfaceStyle

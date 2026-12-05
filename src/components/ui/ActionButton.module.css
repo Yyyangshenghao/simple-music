@@ -16,7 +16,7 @@
   cursor: pointer;
   transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out);
 }
-.button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-emphasis); }
 .button:active:not(:disabled), .button[aria-expanded='true'] { background: var(--sm-fill-active); color: var(--sm-text-primary); }
 .button:disabled { opacity: .4; cursor: default; }
 .button[data-icon-action] { width: 32px; height: 32px; padding: 0; }
