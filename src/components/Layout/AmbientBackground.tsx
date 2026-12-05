@@ -18,7 +18,7 @@ import {
   wallpaperEngineVideoUrl,
   wallpaperEngineWebUrl
 } from '../../lib/wallpaper-engine'
-import { lumaStatsFromPixels, mediaTone, parseColor, scrimOpacity, type LumaStats } from '../../lib/theme-tone'
+import { fluidEffectiveLuma, inkBoostForLuma, lumaStatsFromPixels, mediaEffectiveLuma, mediaTone, parseColor, scrimOpacity, solidEffectiveLuma, UNKNOWN_INK_BOOST, type LumaStats } from '../../lib/theme-tone'
 import { SceneWallpaper } from './SceneWallpaper'
 import styles from './AmbientBackground.module.css'
 
@@ -172,6 +172,18 @@ export function AmbientBackground({ hidden, covered = false, paused = false, ord
       .catch(() => { /* 等下一次壁纸库读取 */ })
     return () => { canceled = true; unsubscribe() }
   }, [wallpaper?.type, wallpaper?.id, webToken])
+
+  // 次要文字的自适应加强：按背景处理后的实际亮度写到根节点，tokens.css 的文字色随之加深/提亮。
+  const knownLuma = mediaLuma?.id === mediaId ? mediaLuma.stats : null
+  const solidRgb = background.kind === 'solid' && background.solid === 'custom' ? parseColor(background.solidColor) : null
+  const inkBoost = media || wallpaper
+    ? knownLuma ? inkBoostForLuma(mediaEffectiveLuma(knownLuma, light, background.mediaDim), light) : UNKNOWN_INK_BOOST
+    : background.kind === 'solid'
+      ? solidRgb ? inkBoostForLuma(solidEffectiveLuma((0.2126 * solidRgb[0] + 0.7152 * solidRgb[1] + 0.0722 * solidRgb[2]) / 255, light), light) : 0
+      : inkBoostForLuma(fluidEffectiveLuma(palette, light), light)
+  useEffect(() => {
+    document.documentElement.style.setProperty('--sm-ink-boost', String(inkBoost))
+  }, [inkBoost])
 
   // 隐藏时释放 WebGL 上下文与纹理，避免与歌词场景同时占用显存。
   if (hidden) return null

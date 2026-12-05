@@ -13,8 +13,8 @@
 
 .kicker {
   margin: 0 0 6px;
-  color: var(--sm-text-muted);
-  font-size: 9px;
+  color: var(--sm-text-secondary);
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }

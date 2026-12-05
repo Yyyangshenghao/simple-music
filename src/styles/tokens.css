@@ -4,6 +4,8 @@
 @property --ambient-3 { syntax: '<color>'; inherits: true; initial-value: #b497cf; }
 /* inherits 必须为 false:该变量每帧被 JS 改写(useAudioEnergy),若可继承会让持有元素整个子树每帧重算样式 */
 @property --audio-energy { syntax: '<number>'; inherits: false; initial-value: 0; }
+/* 次要文字的自适应加强 0-1：AmbientBackground 按背景实际亮度写入；背景越靠近文字色，文字越实（见 theme-tone.inkBoostForLuma） */
+@property --sm-ink-boost { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 /* ── 深色模式（主） ── */
 :root {
@@ -17,12 +19,12 @@
   --sm-accent-hover:   color-mix(in srgb, var(--sm-accent) 88%, var(--sm-text-on-accent));
   --sm-accent-pressed: color-mix(in srgb, var(--sm-accent) 78%, var(--sm-text-on-accent));
   --sm-accent-warm:    rgba(255, 255, 255, 0.70);
-  --sm-text-primary:   rgba(255, 255, 255, 0.92);
-  --sm-text-secondary: rgba(255, 255, 255, 0.45);
+  --sm-text-primary:   rgba(255, 255, 255, calc(0.92 + 0.08 * var(--sm-ink-boost)));
+  --sm-text-secondary: rgba(255, 255, 255, calc(0.56 + 0.24 * var(--sm-ink-boost)));
   --sm-border:         rgba(255, 255, 255, 0.10);
   --sm-border-strong:  rgba(255, 255, 255, 0.22);
-  --sm-text-muted:     rgba(255, 255, 255, 0.32);
-  --sm-text-faint:     rgba(255, 255, 255, 0.20);
+  --sm-text-muted:     rgba(255, 255, 255, calc(0.42 + 0.26 * var(--sm-ink-boost)));
+  --sm-text-faint:     rgba(255, 255, 255, calc(0.26 + 0.2 * var(--sm-ink-boost)));
   --sm-fill-subtle:    rgba(255, 255, 255, 0.06);
   --sm-fill-hover:     rgba(255, 255, 255, 0.10);
   --sm-fill-active:    rgba(255, 255, 255, 0.14);
@@ -94,6 +96,11 @@
   --glow-ring: 0 0 0 1px color-mix(in srgb, var(--ambient-2) 35%, transparent),
                0 0 24px color-mix(in srgb, var(--ambient-1) 30%, transparent);
   --ambient-gradient: linear-gradient(120deg, var(--ambient-1), var(--ambient-2), var(--ambient-3));
+  /* 渐变标题：封面色往文字色方向混，保证任何封面下都读得清；背景越难读混得越多 */
+  --ambient-text-gradient: linear-gradient(120deg,
+    color-mix(in oklab, var(--ambient-1), white calc(30% + 30% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--ambient-2), white calc(22% + 30% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--ambient-3), white calc(26% + 30% * var(--sm-ink-boost))));
   --detail-cover-filter: blur(24px) brightness(0.55) saturate(1.2);
   --detail-cover-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.25) 40%, rgba(0, 0, 0, 0.5) 100%);
   --artist-cover-scrim-opacity: 1;
@@ -107,12 +114,12 @@
     --sm-bg-overlay:     color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(255, 255, 255, 0.88));
     --sm-accent:         rgba(0, 0, 0, 0.85);
     --sm-accent-warm:    rgba(0, 0, 0, 0.60);
-    --sm-text-primary:   rgba(0, 0, 0, 0.90);
-    --sm-text-secondary: rgba(0, 0, 0, 0.60);
+    --sm-text-primary:   rgba(0, 0, 0, calc(0.88 + 0.1 * var(--sm-ink-boost)));
+    --sm-text-secondary: rgba(0, 0, 0, calc(0.64 + 0.2 * var(--sm-ink-boost)));
     --sm-border:         rgba(0, 0, 0, 0.10);
     --sm-border-strong:  rgba(0, 0, 0, 0.16);
-    --sm-text-muted:     rgba(0, 0, 0, 0.45);
-    --sm-text-faint:     rgba(0, 0, 0, 0.35);
+    --sm-text-muted:     rgba(0, 0, 0, calc(0.52 + 0.24 * var(--sm-ink-boost)));
+    --sm-text-faint:     rgba(0, 0, 0, calc(0.38 + 0.2 * var(--sm-ink-boost)));
     --sm-fill-subtle:    rgba(0, 0, 0, 0.05);
     --sm-fill-hover:     rgba(0, 0, 0, 0.08);
     --sm-fill-active:    rgba(0, 0, 0, 0.10);
@@ -139,6 +146,10 @@
     --detail-cover-filter: blur(32px) brightness(1.05) saturate(0.72);
     --detail-cover-scrim: linear-gradient(180deg, rgba(246, 248, 250, 0.88) 0%, rgba(246, 248, 250, 0.82) 44%, rgba(246, 248, 250, 0.9) 100%);
     --artist-cover-scrim-opacity: 0.5;
+    --ambient-text-gradient: linear-gradient(120deg,
+      color-mix(in oklab, var(--ambient-1), black calc(36% + 24% * var(--sm-ink-boost))),
+      color-mix(in oklab, var(--ambient-2), black calc(44% + 24% * var(--sm-ink-boost))),
+      color-mix(in oklab, var(--ambient-3), black calc(40% + 24% * var(--sm-ink-boost))));
 
     /* 浅色模式：辉光减半，避免刺眼 */
     --glow-soft: 0 0 48px color-mix(in srgb, var(--ambient-1) 14%, transparent);
@@ -155,12 +166,12 @@
   --sm-bg-overlay:     color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(255, 255, 255, 0.88));
   --sm-accent:         rgba(0, 0, 0, 0.85);
   --sm-accent-warm:    rgba(0, 0, 0, 0.60);
-  --sm-text-primary:   rgba(0, 0, 0, 0.90);
-  --sm-text-secondary: rgba(0, 0, 0, 0.60);
+  --sm-text-primary:   rgba(0, 0, 0, calc(0.88 + 0.1 * var(--sm-ink-boost)));
+  --sm-text-secondary: rgba(0, 0, 0, calc(0.64 + 0.2 * var(--sm-ink-boost)));
   --sm-border:         rgba(0, 0, 0, 0.10);
   --sm-border-strong:  rgba(0, 0, 0, 0.16);
-  --sm-text-muted:     rgba(0, 0, 0, 0.45);
-  --sm-text-faint:     rgba(0, 0, 0, 0.35);
+  --sm-text-muted:     rgba(0, 0, 0, calc(0.52 + 0.24 * var(--sm-ink-boost)));
+  --sm-text-faint:     rgba(0, 0, 0, calc(0.38 + 0.2 * var(--sm-ink-boost)));
   --sm-fill-subtle:    rgba(0, 0, 0, 0.05);
   --sm-fill-hover:     rgba(0, 0, 0, 0.08);
   --sm-fill-active:    rgba(0, 0, 0, 0.10);
@@ -187,6 +198,10 @@
   --detail-cover-filter: blur(32px) brightness(1.05) saturate(0.72);
   --detail-cover-scrim: linear-gradient(180deg, rgba(246, 248, 250, 0.88) 0%, rgba(246, 248, 250, 0.82) 44%, rgba(246, 248, 250, 0.9) 100%);
   --artist-cover-scrim-opacity: 0.5;
+  --ambient-text-gradient: linear-gradient(120deg,
+    color-mix(in oklab, var(--ambient-1), black calc(36% + 24% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--ambient-2), black calc(44% + 24% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--ambient-3), black calc(40% + 24% * var(--sm-ink-boost))));
 
   /* 浅色模式：辉光减半，避免刺眼 */
   --glow-soft: 0 0 48px color-mix(in srgb, var(--ambient-1) 14%, transparent);
@@ -201,12 +216,12 @@
   --sm-bg-overlay:     color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(255, 255, 255, 0.10));
   --sm-accent:         rgba(255, 255, 255, 0.92);
   --sm-accent-warm:    rgba(255, 255, 255, 0.70);
-  --sm-text-primary:   rgba(255, 255, 255, 0.92);
-  --sm-text-secondary: rgba(255, 255, 255, 0.45);
+  --sm-text-primary:   rgba(255, 255, 255, calc(0.92 + 0.08 * var(--sm-ink-boost)));
+  --sm-text-secondary: rgba(255, 255, 255, calc(0.56 + 0.24 * var(--sm-ink-boost)));
   --sm-border:         rgba(255, 255, 255, 0.10);
   --sm-border-strong:  rgba(255, 255, 255, 0.22);
-  --sm-text-muted:     rgba(255, 255, 255, 0.32);
-  --sm-text-faint:     rgba(255, 255, 255, 0.20);
+  --sm-text-muted:     rgba(255, 255, 255, calc(0.42 + 0.26 * var(--sm-ink-boost)));
+  --sm-text-faint:     rgba(255, 255, 255, calc(0.26 + 0.2 * var(--sm-ink-boost)));
   --sm-fill-subtle:    rgba(255, 255, 255, 0.06);
   --sm-fill-hover:     rgba(255, 255, 255, 0.10);
   --sm-fill-active:    rgba(255, 255, 255, 0.14);
@@ -241,6 +256,11 @@
   --glow-ring: 0 0 0 1px color-mix(in srgb, var(--ambient-2) 35%, transparent),
                0 0 24px color-mix(in srgb, var(--ambient-1) 30%, transparent);
   --ambient-gradient: linear-gradient(120deg, var(--ambient-1), var(--ambient-2), var(--ambient-3));
+  /* 渐变标题：封面色往文字色方向混，保证任何封面下都读得清；背景越难读混得越多 */
+  --ambient-text-gradient: linear-gradient(120deg,
+    color-mix(in oklab, var(--ambient-1), white calc(30% + 30% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--ambient-2), white calc(22% + 30% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--ambient-3), white calc(26% + 30% * var(--sm-ink-boost))));
   --detail-cover-filter: blur(24px) brightness(0.55) saturate(1.2);
   --detail-cover-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.25) 40%, rgba(0, 0, 0, 0.5) 100%);
   --artist-cover-scrim-opacity: 1;
