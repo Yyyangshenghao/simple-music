@@ -23,6 +23,7 @@ vi.mock('../stores/lyrics', () => ({ useLyricsStore: h.lyrics }))
 let frames: FrameRequestCallback[] = []
 const doc = { hidden: false, listeners: new Set<() => void>(), addEventListener: (_: string, fn: () => void) => doc.listeners.add(fn), removeEventListener: (_: string, fn: () => void) => doc.listeners.delete(fn) }
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   frames = []
   vi.stubGlobal('document', doc)
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn))
@@ -31,8 +32,12 @@ beforeEach(() => {
   h.player.setState({ status: 'paused', position: 10, seekRevision: 0, playbackTransport: null })
   h.lyrics.setState({ offsetSec: 0 })
 })
-afterEach(() => vi.unstubAllGlobals())
-const step = (now: number) => { const pending = frames; frames = []; pending.forEach(fn => fn(now)) }
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+// 限帧循环画完一帧先睡到下一帧前再请求 rAF；推进定时器后下一帧才排上。
+const step = (now: number) => { const pending = frames; frames = []; pending.forEach(fn => fn(now)); vi.advanceTimersByTime(20) }
 
 describe('动态歌词帧时钟', () => {
   it('暂停时立即推送一次且不开循环；播放后逐帧推送，含歌词偏移', async () => {
@@ -75,6 +80,22 @@ describe('动态歌词帧时钟', () => {
     expect(seen.at(-1)!.time).toBe(30.4)
     expect(frames).toHaveLength(0)
     stop()
+  })
+
+  it('逐帧循环限到 60fps：画完一帧后要等到下一帧前才请求 rAF', async () => {
+    const { subscribeLyricFrames } = await import('./lyric-frame-clock')
+    h.player.setState({ status: 'playing' })
+    const stop = subscribeLyricFrames(() => {})
+    const pending = frames
+    frames = []
+    pending.forEach(fn => fn(16))
+    expect(frames).toHaveLength(0)
+    vi.advanceTimersByTime(8)
+    expect(frames).toHaveLength(0)
+    vi.advanceTimersByTime(8)
+    expect(frames).toHaveLength(1)
+    stop()
+    expect(frames).toHaveLength(0)
   })
 
   it('多个订阅共用一个循环，全部退订后解除订阅', async () => {

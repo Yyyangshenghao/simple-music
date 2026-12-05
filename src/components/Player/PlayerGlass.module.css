@@ -123,4 +123,6 @@
     transparent 85%
   );
   opacity: calc(var(--audio-energy, 0) * 0.85);
+  /* 独立合成层：能量变化只改层透明度，不重新栅格化这块渐变。 */
+  will-change: opacity;
 }

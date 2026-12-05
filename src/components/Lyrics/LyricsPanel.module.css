@@ -544,7 +544,7 @@
   );
 }
 
-/* 面板常驻挂载,与 .auroraStage 同理:默认暂停,打开时才跑,避免后台空转 */
+/* 面板常驻挂载:默认暂停,打开时才跑,避免后台空转 */
 .trackNameScrolling .trackNameInner {
   animation: trackNameMarquee var(--marquee-duration, 8s) ease-in-out infinite alternate;
   animation-play-state: paused;
@@ -744,8 +744,7 @@
   background:
     radial-gradient(45% 55% at 18% 25%, color-mix(in srgb, var(--ambient-1) 24%, transparent) 0%, color-mix(in srgb, var(--ambient-1) 9%, transparent) 48%, transparent 78%),
     radial-gradient(50% 60% at 82% 75%, color-mix(in srgb, var(--ambient-2) 18%, transparent) 0%, color-mix(in srgb, var(--ambient-2) 7%, transparent) 48%, transparent 78%);
-  animation: stageDrift 30s ease-in-out infinite alternate;
-  animation-play-state: paused;
+  /* 静态：全屏层一直漂移会让上方玻璃按钮与模糊封面背景逐帧重新取样（实测歌词页 GPU 约 15 个百分点）。 */
   z-index: 0;
 }
 
@@ -762,8 +761,8 @@
   animation-play-state: paused;
 }
 
-/* 普通歌词暂停时保留光斑的位置，继续播放后接着漂移。 */
-.panel.open:not([data-playing='false']) :is(.auroraStage, .flowStage) {
+/* 跃字流光暂停时保留光斑的位置，继续播放后接着公转。 */
+.panel.open:not([data-playing='false']) .flowStage {
   animation-play-state: running;
 }
 
@@ -775,8 +774,6 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-
-:global(:where([data-large-render-viewport])) .listeningRoom .auroraStage { animation: none; }
 
 :global(:where([data-large-render-viewport])) .listeningRoom .lyricsScroll [data-line] {
   filter: none;
@@ -799,11 +796,6 @@
 
 @keyframes lyricsColumnIn {
   from { opacity: 0; translate: 32px 0; }
-}
-
-@keyframes stageDrift {
-  from { transform: translate3d(-2%, -1.5%, 0) scale(1); }
-  to   { transform: translate3d(2%, 1.5%, 0) scale(1.06); }
 }
 
 /* 模式切换：复用我的库的流体玻璃分段（LibraryTabs），把它用到的全局色换成歌词页墨色，深浅舞台都成立。 */
