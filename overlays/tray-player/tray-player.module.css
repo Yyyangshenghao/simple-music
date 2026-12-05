@@ -37,6 +37,9 @@
   --tp-fg-3: color-mix(in oklab, rgba(255, 255, 255, 0.42), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
   --tp-hover: rgba(255, 255, 255, 0.1);
   --tp-press: rgba(255, 255, 255, 0.16);
+  /* 播放控件配色以歌词页为准（见 tokens.css --sm-control-ink）；悬浮窗固定深色，这里就地按白墨重算，不随系统浅色翻黑。 */
+  --sm-control-ink: color-mix(in srgb, color-mix(in oklab, #fff, var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k))) 65%, transparent);
+  --sm-color-like: #ff6b81;
   position: relative;
   box-sizing: border-box;
   width: 100%;
@@ -217,7 +220,7 @@ button:disabled {
   border-radius: 9px;
   display: grid;
   place-items: center;
-  color: var(--tp-fg-2);
+  color: var(--sm-control-ink);
   transition: background-color 160ms ease, color 160ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -231,7 +234,7 @@ button:disabled {
 }
 
 .heart[data-liked] {
-  color: #ff4d6a;
+  color: var(--sm-color-like);
 }
 
 .heart[data-liked][data-pop] svg {
@@ -313,7 +316,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--sm-accent-warm);
+  color: var(--sm-control-ink);
   transition: color 180ms var(--sm-ease-out);
 }
 

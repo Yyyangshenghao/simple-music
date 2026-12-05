@@ -9,7 +9,7 @@
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: var(--sm-accent-warm);
+  color: var(--sm-control-ink);
   cursor: pointer;
   transition: color 180ms var(--sm-ease-out);
 }

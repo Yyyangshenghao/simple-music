@@ -45,7 +45,7 @@
 .modeBtn {
   width: 32px;
   height: 32px;
-  color: var(--sm-accent-warm);
+  color: var(--sm-control-ink);
 }
 
 .modeBtn[data-mode='shuffle'],
@@ -59,7 +59,7 @@
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  color: var(--sm-accent-warm);
+  color: var(--sm-control-ink);
 }
 
 /* 加入应用歌单：已收进任一应用歌单时用强调色，与红心的平台收藏区分。 */
@@ -117,7 +117,7 @@
   flex-shrink: 0;
   min-width: 40px;
   font-size: 12px;
-  color: var(--sm-accent-warm);
+  color: var(--sm-control-ink);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -298,7 +298,7 @@
   transition: color 180ms var(--sm-ease-out);
 }
 
-.bar .progress:hover .time { color: var(--sm-accent-warm); }
+.bar .progress:hover .time { color: var(--sm-control-ink); }
 
 /* 拖动进度时当前时间点亮,提示松手会跳到这里 */
 .progress[data-scrubbing] .time:first-child { color: var(--sm-text-primary); }
@@ -310,6 +310,7 @@
   gap: 10px;
   min-width: 0;
   --sm-accent-warm: color-mix(in srgb, var(--lyrics-tint-ink, rgb(var(--lyrics-ink-rgb))) 65%, transparent);
+  --sm-control-ink: var(--sm-accent-warm);
   --player-control-hover-color: var(--lyrics-hover, rgb(var(--lyrics-ink-rgb)));
 }
 

@@ -17,17 +17,25 @@
   --mp-tint-k: 0;
   --mp-fg: color-mix(in oklab, rgba(255, 255, 255, 0.96), var(--mp-tint) calc(6% * var(--mp-tint-k)));
   --mp-fg-dim: color-mix(in oklab, rgba(255, 255, 255, 0.58), var(--mp-tint) calc(26% * var(--mp-tint-k)));
-  /* 按钮与进度：选了主题色就用主题色（与主播放栏一致），单色时同正文色。 */
-  --mp-ctl: var(--mp-fg);
+  /* 播放控件配色以歌词页为准：普通键墨色混 26% 主题色、65% 不透明，悬停混 50%，播放键混 80%（染色强度为 0 时即墨色）。 */
+  --mp-ink: 255, 255, 255;
+  --mp-ctl: color-mix(in srgb, color-mix(in oklab, rgb(var(--mp-ink)), var(--mp-tint) calc(26% * var(--mp-tint-k))) 65%, transparent);
+  --mp-ctl-hover: color-mix(in oklab, rgb(var(--mp-ink)), var(--mp-tint) calc(min(100%, 50% * var(--mp-tint-k))));
+  --mp-ctl-emphasis: color-mix(in oklab, rgb(var(--mp-ink)), var(--mp-tint) calc(min(100%, 80% * var(--mp-tint-k))));
+  /* 进度与音量填充：选了主题色就用主题色（与主播放栏一致），单色时同正文色。 */
+  --mp-fill: var(--mp-fg);
+  /* 本窗口不引 tokens.css，切歌图标动效用到的缓动就地补上（同 tokens.css）。 */
+  --sm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --mp-hover: rgba(255, 255, 255, 0.14);
   --mp-line: rgba(255, 255, 255, 0.14);
 }
 
-.root[data-accent] { --mp-ctl: var(--mp-tint); }
+.root[data-accent] { --mp-fill: var(--mp-tint); }
 
 .root[data-tint='light'] {
   --mp-fg: color-mix(in oklab, rgba(18, 18, 22, 0.94), var(--mp-tint) calc(6% * var(--mp-tint-k)));
   --mp-fg-dim: color-mix(in oklab, rgba(18, 18, 22, 0.55), var(--mp-tint) calc(26% * var(--mp-tint-k)));
+  --mp-ink: 18, 18, 22;
   --mp-hover: rgba(0, 0, 0, 0.08);
   --mp-line: rgba(0, 0, 0, 0.1);
 }
@@ -184,13 +192,13 @@
   border-radius: 50%;
   background: transparent;
   color: var(--mp-ctl);
-  opacity: 0.82;
   cursor: pointer;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 
 .ctl:hover:not(:disabled) {
   background: var(--mp-hover);
+  color: var(--mp-ctl-hover);
   opacity: 1;
 }
 
@@ -201,6 +209,7 @@
 
 .ctl[data-active='true'] {
   background: var(--mp-hover);
+  color: var(--mp-ctl-hover);
   opacity: 1;
 }
 
@@ -208,8 +217,13 @@
   width: 34px;
   height: 34px;
   background: var(--mp-hover);
+  color: var(--mp-ctl-emphasis);
   opacity: 1;
 }
+
+/* 走带图标与主播放栏共用（TransportIcons），在这里缩到迷你条尺寸。 */
+.ctlSkip svg { width: 16px; height: 16px; }
+.ctlPlay svg { width: 17px; height: 17px; }
 
 .ctlClose {
   width: 24px;
@@ -236,7 +250,7 @@
   align-items: flex-end;
   padding-bottom: 1px;
   /* 进度以 1Hz 推进且不补间，避免透明窗口每秒再合成十余帧；只有点按跳转才有短缓动。 */
-  --scrub-fill: var(--mp-ctl);
+  --scrub-fill: var(--mp-fill);
   --scrub-track: var(--mp-line);
   --scrub-bubble-bg: var(--mp-fg);
   --scrub-bubble-fg: rgb(var(--mp-base));
@@ -314,7 +328,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--mp-ctl);
+  background: var(--mp-fill);
   border: none;
 }
 

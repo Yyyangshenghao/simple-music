@@ -22,6 +22,8 @@
   --sm-accent-hover:   color-mix(in srgb, var(--sm-accent) 88%, var(--sm-text-on-accent));
   --sm-accent-pressed: color-mix(in srgb, var(--sm-accent) 78%, var(--sm-text-on-accent));
   --sm-accent-warm:    rgba(255, 255, 255, 0.70);
+  /* 播放控件墨色（切歌、循环、未点亮的红心、工具钮）：以歌词页为准，墨色按染色强度混入主题色、65% 不透明。 */
+  --sm-control-ink:    color-mix(in srgb, color-mix(in oklab, #fff, var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k))) 65%, transparent);
   --sm-ink-tint:       #808080;
   /* 渐变大标题的三色：默认跟封面氛围色；选了固定主题色时由 useAccentTheme 换成主题色的同色系 */
   --title-1: var(--ambient-1);
@@ -126,6 +128,7 @@
     --sm-bg-overlay:     color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(255, 255, 255, 0.88));
     --sm-accent:         rgba(0, 0, 0, 0.85);
     --sm-accent-warm:    rgba(0, 0, 0, 0.60);
+    --sm-control-ink:    color-mix(in srgb, color-mix(in oklab, #000, var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k))) 65%, transparent);
     --sm-text-primary:   color-mix(in oklab, rgba(0, 0, 0, calc(0.88 + 0.1 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(6% * var(--sm-ink-tint-k)));
     --sm-text-secondary: color-mix(in oklab, rgba(0, 0, 0, calc(0.64 + 0.2 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
     --sm-border:         rgba(0, 0, 0, 0.10);
@@ -178,6 +181,7 @@
   --sm-bg-overlay:     color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(255, 255, 255, 0.88));
   --sm-accent:         rgba(0, 0, 0, 0.85);
   --sm-accent-warm:    rgba(0, 0, 0, 0.60);
+  --sm-control-ink:    color-mix(in srgb, color-mix(in oklab, #000, var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k))) 65%, transparent);
   --sm-text-primary:   color-mix(in oklab, rgba(0, 0, 0, calc(0.88 + 0.1 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(6% * var(--sm-ink-tint-k)));
   --sm-text-secondary: color-mix(in oklab, rgba(0, 0, 0, calc(0.64 + 0.2 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
   --sm-border:         rgba(0, 0, 0, 0.10);
@@ -228,6 +232,7 @@
   --sm-bg-overlay:     color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(255, 255, 255, 0.10));
   --sm-accent:         rgba(255, 255, 255, 0.92);
   --sm-accent-warm:    rgba(255, 255, 255, 0.70);
+  --sm-control-ink:    color-mix(in srgb, color-mix(in oklab, #fff, var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k))) 65%, transparent);
   --sm-text-primary:   color-mix(in oklab, rgba(255, 255, 255, calc(0.92 + 0.08 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(6% * var(--sm-ink-tint-k)));
   --sm-text-secondary: color-mix(in oklab, rgba(255, 255, 255, calc(0.56 + 0.24 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
   --sm-border:         rgba(255, 255, 255, 0.10);
@@ -396,6 +401,7 @@
    单色时不声明，使用处写 var(--sm-mark, var(--ambient-1))，在元素上就地取（悬浮窗把封面色写在局部节点上）。 */
 :root[data-accent] { --sm-mark: var(--sm-accent); }
 :root[data-text-tint]:not([data-surface-style='plain']) {
-  --ctl-play-ink: var(--sm-text-emphasis);
+  /* 播放键墨色与歌词页一致：混入 80% 主题色（明显染色时即主题色）。 */
+  --ctl-play-ink: color-mix(in oklab, var(--sm-text-primary), var(--sm-ink-tint) calc(min(100%, 80% * var(--sm-ink-tint-k))));
   --ctl-cta-text: var(--sm-text-emphasis);
 }
