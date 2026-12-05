@@ -70,7 +70,7 @@ export function InfoButton({ label, text: description, align = 'right', preview 
       >
         i
       </button>
-      <span id={tooltipId} className={styles.infoTooltip} data-info-tooltip data-align={align} data-open={open} role="tooltip">
+      <span id={tooltipId} data-lg="" className={styles.infoTooltip} data-info-tooltip data-align={align} data-open={open} role="tooltip">
         {mounted ? <>{preview}<RevealText text={description} /></> : description}
       </span>
     </span>

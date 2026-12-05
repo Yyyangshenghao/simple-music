@@ -3,16 +3,16 @@
   width: min(400px, calc(100vw - 48px));
   box-sizing: border-box;
   padding: var(--sm-dialog-padding);
-  border: 1px solid var(--glass-border-card);
-  border-radius: var(--sm-dialog-radius);
+  border: 0;
   color: var(--sm-text-primary);
-  background: linear-gradient(var(--glass-bg-modal), var(--glass-bg-modal)), color-mix(in srgb, var(--sm-bg-base) 86%, transparent);
-  backdrop-filter: var(--glass-blur-modal) saturate(130%);
-  -webkit-backdrop-filter: var(--glass-blur-modal) saturate(130%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 10%, transparent), 0 24px 64px -16px color-mix(in srgb, black 45%, transparent);
+  border-radius: var(--sm-dialog-radius);
+  background: var(--mat-dialog-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur);
+  box-shadow: var(--mat-dialog-ring);
 }
 .dialog[open] { animation: dialogIn 240ms var(--sm-ease-out); }
-.dialog::backdrop { background: color-mix(in srgb, black 38%, transparent); backdrop-filter: blur(6px); animation: backdropIn 200ms ease-out; }
+.dialog::backdrop { background: var(--mat-scrim); backdrop-filter: var(--mat-scrim-blur); animation: backdropIn 200ms ease-out; }
 @keyframes dialogIn { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 @keyframes backdropIn { from { opacity: 0; } }
 

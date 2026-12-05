@@ -15,21 +15,21 @@
   width: 154px;
   box-sizing: border-box;
   padding: 7px 7px 7px 8px;
-  border: 1px solid var(--glass-border-card);
+  border: 1px solid var(--mat-card-border);
   border-radius: 22px;
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--dock-color) 11%, transparent), transparent 52%),
-    var(--glass-bg-card);
-  box-shadow: -12px 14px 42px rgba(0, 0, 0, 0.24);
-  backdrop-filter: var(--glass-blur-card) saturate(118%);
-  -webkit-backdrop-filter: var(--glass-blur-card) saturate(118%);
+    var(--mat-card-bg);
+  box-shadow: -12px 14px 42px rgba(0, 0, 0, calc(0.24 * var(--mat-shadow-k)));
+  backdrop-filter: var(--mat-card-blur);
+  -webkit-backdrop-filter: var(--mat-card-blur);
   transform: translateX(122px);
   transition: transform 260ms var(--sm-ease-out), box-shadow 220ms ease;
 }
 
 .open .panel {
   transform: translateX(0);
-  box-shadow: -18px 18px 52px rgba(0, 0, 0, 0.32);
+  box-shadow: -18px 18px 52px rgba(0, 0, 0, calc(0.32 * var(--mat-shadow-k)));
 }
 
 .heading {

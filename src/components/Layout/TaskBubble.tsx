@@ -106,7 +106,7 @@ export function TaskBubble({ children }: { children: ReactNode }) {
     <HoverTips match='button[aria-label="任务队列"]' />
     {children}
     {typeof document !== 'undefined' && createPortal(<AnimatePresence onExitComplete={() => { if (!useTaskCenterStore.getState().open) setPanelHeld(false) }}>
-      {open && <motion.div key="task-panel" ref={panel} className={`${styles.panelAnchor} no-drag`}
+      {open && <motion.div key="task-panel" ref={panel} data-lg="" className={`${styles.panelAnchor} no-drag`}
         initial={sprout && !reduceMotion ? collapsed : { opacity: 0 }} animate={{ opacity: 1, clipPath: 'inset(0% 0% 0% 0% round 22px)' }}
         exit={{ ...(sprout && !reduceMotion ? collapsed : { opacity: 0 }), transition: sprout ? taskPopoverMotion.exit : { duration: .1 } }}
         transition={sprout && !reduceMotion ? taskPopoverMotion.enter : { duration: .1 }}

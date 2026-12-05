@@ -112,6 +112,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     0 8px 22px -12px rgba(0, 0, 0, calc(0.5 * var(--lyrics-shadow-strength)));
   --ctl-btn-rim: none;
+  --ctl-btn-blur: blur(20px) saturate(150%);
 }
 :global([data-surface-style='plain']) .panel {
   --ctl-active-bg: var(--lyrics-emphasis);
@@ -143,6 +144,7 @@
   --ctl-btn-on-bg: rgba(var(--lyrics-ink-rgb), 0.18);
   --ctl-btn-ring: 0 8px 22px -12px rgba(0, 0, 0, calc(0.5 * var(--lyrics-shadow-strength)));
   --ctl-btn-rim: block;
+  --ctl-btn-blur: var(--mat-ctl-blur);
 }
 
 /* 歌词页跟随主题明暗；普通歌词用柔和封面色铺底。 */
@@ -239,8 +241,8 @@
 .closeBtn {
   position: relative;
   background: var(--ctl-btn-bg);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: var(--lg-refract,) var(--ctl-btn-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--ctl-btn-blur);
   box-shadow: var(--ctl-btn-ring);
 }
 
@@ -967,8 +969,8 @@
   border-radius: 50%;
   border: 0;
   background: var(--ctl-btn-bg);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: var(--lg-refract,) var(--ctl-btn-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--ctl-btn-blur);
   box-shadow: var(--ctl-btn-ring);
   color: color-mix(in srgb, var(--lyrics-tint-ink) 62%, transparent);
   cursor: pointer;
@@ -1039,13 +1041,13 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 14px 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--mat-float-radius);
   background: rgba(var(--lyrics-surface-rgb), var(--lyrics-pop-opacity, 0.52));
   --sm-scrollbar-thumb: rgba(var(--lyrics-ink-rgb), 0.16);
   --sm-scrollbar-thumb-hover: rgba(var(--lyrics-ink-rgb), 0.24);
   --sm-scrollbar-thumb-active: rgba(var(--lyrics-ink-rgb), 0.32);
-  backdrop-filter: blur(36px) saturate(160%);
-  -webkit-backdrop-filter: blur(36px) saturate(160%);
+  backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
   box-shadow: 0 18px 48px rgba(0, 0, 0, calc(0.5 * var(--lyrics-shadow-strength)));
   color: rgb(var(--lyrics-ink-rgb));
   display: flex;

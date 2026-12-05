@@ -2,7 +2,7 @@
   position: absolute;
   inset: calc(var(--sm-topbar-height, 0px) + 14px) 18px 18px;
   overflow: hidden;
-  border: 1px solid var(--glass-border-card);
+  border: 1px solid var(--mat-card-border);
   border-radius: 26px;
   background: color-mix(in srgb, var(--sm-bg-base) 64%, transparent);
   box-shadow: 0 30px 80px color-mix(in srgb, var(--sm-bg-base) 72%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);

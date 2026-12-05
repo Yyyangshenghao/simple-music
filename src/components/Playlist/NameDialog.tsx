@@ -13,7 +13,7 @@ export function NameDialog({ title, badge, subtitle, className = '', onClose, ch
     dialog?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus()
     return () => dialog?.close()
   }, [])
-  return <dialog ref={ref} className={`${styles.dialog} ${className} no-drag`} aria-labelledby={titleId} data-astryx-theme="neutral"
+  return <dialog ref={ref} data-lg="" className={`${styles.dialog} ${className} no-drag`} aria-labelledby={titleId} data-astryx-theme="neutral"
     onCancel={event => { event.preventDefault(); onClose() }} onKeyDown={event => event.stopPropagation()}
     onMouseDown={event => {
       // 内边距同样以 dialog 自身为 target，需按矩形判断是否真的点在遮罩上。

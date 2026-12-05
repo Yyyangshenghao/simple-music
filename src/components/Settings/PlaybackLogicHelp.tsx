@@ -24,7 +24,7 @@ export function PlaybackLogicHelp({ providerLabels, preferOriginSource, multiSou
         onClick={() => dialogRef.current?.showModal()}>
         <span aria-hidden="true">?</span>播放逻辑
       </button>
-      <dialog ref={dialogRef} id={dialogId} className={styles.dialog} aria-labelledby={titleId}
+      <dialog ref={dialogRef} id={dialogId} data-lg="" className={styles.dialog} aria-labelledby={titleId}
         onClick={(event) => { if (event.target === event.currentTarget) dialogRef.current?.close() }}>
         <div className={styles.content}>
           <header className={styles.header}>

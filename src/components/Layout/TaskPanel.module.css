@@ -13,7 +13,7 @@
 .tabDot[data-failed='true'] { background: var(--sm-color-danger); }
 .indicator { position: absolute; inset: 0; border-radius: 10px; background: var(--ctl-active-bg); box-shadow: var(--ctl-active-ring); }
 .moreWrap { position: relative; }
-.menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 3; display: grid; gap: 2px; padding: 5px; border: 1px solid var(--glass-border-card); border-radius: 11px; background: var(--sm-bg-base); box-shadow: var(--sm-shadow); }
+.menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 3; display: grid; gap: 2px; padding: 5px; border-radius: 12px; background: var(--mat-float-bg); backdrop-filter: var(--lg-refract,) var(--mat-float-blur); -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur); box-shadow: var(--mat-float-ring); }
 .menu button { justify-content: flex-start; min-height: 32px; }
 .queueStatus { gap: 12px; display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; min-height: 30px; padding: 0 16px 6px; border-bottom: 1px solid var(--sm-border); color: var(--sm-text-secondary); font-size: 11px; }
 .queueStatus > [role='status'] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

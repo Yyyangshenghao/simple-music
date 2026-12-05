@@ -15,12 +15,11 @@
 .surface {
   position: relative;
   padding-bottom: 36px;
-  background: color-mix(in srgb, var(--sm-bg-base) 52%, transparent);
-  backdrop-filter: blur(36px) saturate(160%);
-  -webkit-backdrop-filter: blur(36px) saturate(160%);
+  background: var(--mat-float-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
   color: var(--sm-text-primary);
 }
-:global([data-surface-style='plain']) .surface { background: var(--sm-bg-base); }
 
 /* 外形描边：与玻璃同一路径，上亮下弱的细边。 */
 .outline {

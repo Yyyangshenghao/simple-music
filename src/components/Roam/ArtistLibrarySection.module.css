@@ -1,10 +1,10 @@
 .card {
   padding: 14px 16px;
   margin-bottom: 12px;
-  background: var(--glass-bg-card);
-  backdrop-filter: var(--glass-blur-card);
-  -webkit-backdrop-filter: var(--glass-blur-card);
-  border: 1px solid var(--glass-border-card);
+  background: var(--mat-card-bg);
+  backdrop-filter: var(--mat-card-blur);
+  -webkit-backdrop-filter: var(--mat-card-blur);
+  border: 1px solid var(--mat-card-border);
   border-radius: var(--sm-radius-card);
 }
 

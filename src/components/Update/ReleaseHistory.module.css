@@ -3,11 +3,11 @@
   container-name: release-history;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--glass-border-card);
+  border: 1px solid var(--mat-card-border);
   border-radius: 22px;
-  background: color-mix(in srgb, var(--glass-bg-card) 86%, transparent);
-  backdrop-filter: var(--glass-blur-base);
-  -webkit-backdrop-filter: var(--glass-blur-base);
+  background: var(--mat-card-bg);
+  backdrop-filter: var(--mat-card-blur);
+  -webkit-backdrop-filter: var(--mat-card-blur);
 }
 
 .header {

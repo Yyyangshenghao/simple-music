@@ -459,7 +459,7 @@ function VolumeControl() {
       <AnimatePresence>
         {cover && (
           <motion.div
-            className={styles.volumeGlass}
+            data-lg="" className={styles.volumeGlass}
             style={{ width: cover.width, height: cover.height }}
             // 玻璃层自喇叭一侧向右擦入，盖住右侧按钮；收起时原路退回。
             initial={{ clipPath: 'inset(0% 100% 0% 0% round 999px)', opacity: 0.6 }}

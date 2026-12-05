@@ -39,16 +39,14 @@
   max-height: min(600px, var(--panel-max, calc(100dvh - 160px)));
   overflow: hidden;
   transition: width 260ms var(--sm-ease-out), right 260ms var(--sm-ease-out);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--sm-bg-base) 52%, transparent);
-  backdrop-filter: blur(36px) saturate(160%);
-  -webkit-backdrop-filter: blur(36px) saturate(160%);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+  border-radius: var(--mat-float-radius);
+  background: var(--mat-float-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  box-shadow: var(--mat-float-ring);
   color: var(--sm-text-primary);
   transform-origin: 100% 100%;
 }
-
-:global([data-surface-style='plain']) .panel { background: var(--sm-bg-base); }
 
 .panelHead {
   display: flex;

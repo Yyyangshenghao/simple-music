@@ -674,7 +674,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
       {/* 关页后随正文卸载页头，停止隐藏的透镜贴图更新。 */}
       {contentMounted && <div className={styles.header}>
         <HeaderDock side="left" open={open} pinned={false}>
-          <button className={`${styles.closeBtn} no-drag`} onClick={onClose} aria-label="收起歌词" title="收起">
+          <button data-lg="" className={`${styles.closeBtn} no-drag`} onClick={onClose} aria-label="收起歌词" title="收起">
             <span className={styles.closeBtnIcon}><ChevronDown /></span>
             <span className={styles.closeBtnLabel} aria-hidden="true"><span>收起</span></span>
           </button>
@@ -869,7 +869,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
             <div className={styles.sideRailInner}>
               {translation.length > 0 && (
                 <button
-                  className={`${styles.railBtn}${showTranslation ? ` ${styles.railBtnActive}` : ''}`}
+                  data-lg="" className={`${styles.railBtn}${showTranslation ? ` ${styles.railBtnActive}` : ''}`}
                   onClick={() => setShowTranslation(!showTranslation)}
                   title="显示/隐藏中文翻译"
                   aria-label="中文翻译"
@@ -880,7 +880,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
               )}
               {romaji.length > 0 && (
                 <button
-                  className={`${styles.railBtn}${showRoma ? ` ${styles.railBtnActive}` : ''}`}
+                  data-lg="" className={`${styles.railBtn}${showRoma ? ` ${styles.railBtnActive}` : ''}`}
                   onClick={() => setShowRoma(!showRoma)}
                   title="显示/隐藏罗马音"
                   aria-label="罗马音"
@@ -892,7 +892,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
               <div ref={settingsAnchorRef} className={styles.railPopAnchor}>
                 <button
                   ref={settingsGearRef}
-                  className={`${styles.railBtn}${settingsPopOpen ? ` ${styles.railBtnActive}` : ''}`}
+                  data-lg="" className={`${styles.railBtn}${settingsPopOpen ? ` ${styles.railBtnActive}` : ''}`}
                   onClick={() => setSettingsPopOpen((v) => !v)}
                   title="歌词设置"
                   aria-label="歌词设置"
@@ -903,7 +903,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
                 {settingsPopOpen && (
                   <motion.div
                     ref={settingsPopRef}
-                    className={styles.lyricsSettingsPop}
+                    data-lg="" className={styles.lyricsSettingsPop}
                     style={{ y: '-50%' }}
                     initial={{ opacity: 0, rotate: gearPopoverTwist.turn, scale: gearPopoverTwist.scale }}
                     animate={{ opacity: 1, rotate: 0, scale: 1, transition: popTwist ? gearPopoverTwist.open : { duration: 0 } }}

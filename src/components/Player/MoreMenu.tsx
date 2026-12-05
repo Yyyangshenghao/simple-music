@@ -605,7 +605,7 @@ export function MoreMenu() {
         {open && (
           <motion.div
             ref={panelRef}
-            className={`${styles.panel} no-drag`}
+            data-lg="" className={`${styles.panel} no-drag`}
             role="dialog"
             aria-label="播放设置"
             initial={{ opacity: 0, y: 8, scale: 0.98 }}

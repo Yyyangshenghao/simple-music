@@ -79,6 +79,7 @@
   --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.30), 0 3px 8px rgba(0, 0, 0, 0.35);
   /* 流体玻璃透镜：白色高光细边在深色下足够，墨色细边关闭；浮起投影取底色。 */
   --sm-lens-ink-edge: 0;
+  --mat-shadow-k: 1;
   --sm-lens-lift-shadow: 0 6px 18px color-mix(in srgb, var(--sm-bg-base) 26%, transparent);
 
   /* 字体:用户可在设置里自定义,留空则用此默认系统字体栈 */
@@ -151,6 +152,7 @@
     --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.14), 0 3px 8px rgba(0, 0, 0, 0.12);
     /* 流体玻璃透镜：浅底上白色细边看不见，补一道上弱下强的墨色细边；浮起投影改用真实暗影。 */
     --sm-lens-ink-edge: 1;
+    --mat-shadow-k: 0.45;
     --sm-lens-lift-shadow: 0 2px 5px rgba(0, 0, 0, 0.07), 0 8px 20px rgba(0, 0, 0, 0.14);
 
     --sm-color-success:  #166534;
@@ -207,6 +209,7 @@
   --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.14), 0 3px 8px rgba(0, 0, 0, 0.12);
   /* 流体玻璃透镜：浅底上白色细边看不见，补一道上弱下强的墨色细边；浮起投影改用真实暗影。 */
   --sm-lens-ink-edge: 1;
+  --mat-shadow-k: 0.45;
   --sm-lens-lift-shadow: 0 2px 5px rgba(0, 0, 0, 0.07), 0 8px 20px rgba(0, 0, 0, 0.14);
 
   --sm-color-success:  #166534;
@@ -261,6 +264,7 @@
   --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.30), 0 3px 8px rgba(0, 0, 0, 0.35);
   /* 流体玻璃透镜：白色高光细边在深色下足够，墨色细边关闭；浮起投影取底色。 */
   --sm-lens-ink-edge: 0;
+  --mat-shadow-k: 1;
   --sm-lens-lift-shadow: 0 6px 18px color-mix(in srgb, var(--sm-bg-base) 26%, transparent);
 
   --sm-color-success:  #7fdca4;
@@ -398,6 +402,94 @@
   --ctl-play-ring:   0 4px 12px -6px rgba(0, 0, 0, 0.28);
   --ctl-play-rim:    block;
   --ctl-cta-hover-bg: color-mix(in srgb, var(--sm-text-primary) 10%, transparent);
+}
+
+/* 流体玻璃折射滤镜（src/lib/liquid-glass.ts 按元素尺寸写入 url(#id)）：必须不继承，
+   否则玻璃里的子元素会拿到父级尺寸的滤镜。 */
+@property --lg-refract {
+  syntax: '*';
+  inherits: false;
+}
+
+/* ── 材质（--mat-*）：全应用玻璃表面只分五级，组件只引用材质，不再各写模糊/底色/细边/投影 ──
+   float  浮层：菜单、弹出面板、下拉、提示、Toast、队列
+   dialog 对话框；scrim 为对话框遮罩
+   card   页内卡片与工具条
+   chrome 栏：播放栏、顶栏、吸顶条
+   ctl    本身就是玻璃的小按钮：返回、关闭、圆钮、翻页、音量条
+   -ring 是完整 box-shadow 列表（细边 + 投影），使用处 border 置 0；--mat-shadow-k 由主题给（浅色减弱）。
+   放在三种风格块之后：:root 为毛玻璃默认值，plain / liquid 依次覆盖。 */
+:root {
+  --mat-float-bg:     color-mix(in srgb, var(--sm-bg-base) 66%, transparent);
+  --mat-float-blur:   var(--glass-blur-modal) saturate(150%);
+  --mat-float-radius: 18px;
+  /* 大面板与浮层不描边、不加高光带，只靠毛玻璃 + 浅投影分层。 */
+  --mat-float-ring:   0 18px 48px -8px rgba(0, 0, 0, calc(0.34 * var(--mat-shadow-k)));
+
+  --mat-dialog-bg:    color-mix(in srgb, var(--sm-bg-base) 84%, transparent);
+  --mat-dialog-blur:  var(--glass-blur-modal) saturate(140%);
+  --mat-dialog-ring:   0 24px 64px -16px rgba(0, 0, 0, calc(0.5 * var(--mat-shadow-k)));
+  --mat-scrim:        rgba(0, 0, 0, 0.42);
+  --mat-scrim-blur:   blur(6px);
+
+  /* 卡片按尺寸各取圆角；细边用 border 颜色（不改盒子尺寸）。 */
+  --mat-card-bg:      var(--glass-bg-card);
+  --mat-card-blur:    var(--glass-blur-card);
+  --mat-card-border:  var(--glass-border-card);
+  --mat-card-hover-border: var(--sm-border-strong);
+  --mat-card-hover-shadow: 0 10px 30px -10px rgba(0, 0, 0, calc(0.3 * var(--mat-shadow-k)));
+
+  --mat-chrome-border: var(--glass-border-base);
+  --mat-chrome-blur:   var(--glass-blur-base) saturate(120%);
+  --mat-chrome-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 2px rgba(0, 0, 0, calc(0.06 * var(--mat-shadow-k))),
+    0 18px 40px -16px rgba(0, 0, 0, calc(0.32 * var(--mat-shadow-k)));
+
+  --mat-ctl-bg:       var(--glass-bg-base);
+  --mat-ctl-hover-bg: var(--glass-bg-card);
+  --mat-ctl-blur:     var(--glass-blur-base) saturate(130%);
+  --mat-ctl-ring:
+    inset 0 0 0 1px var(--glass-border-base),
+    inset 0 1px 0 color-mix(in srgb, white 10%, transparent),
+    0 3px 10px -4px rgba(0, 0, 0, calc(0.3 * var(--mat-shadow-k)));
+}
+/* 简单：全部实底，细边 + 小投影，无高光。 */
+[data-surface-style='plain'] {
+  --mat-float-bg:     var(--sm-bg-base);
+  --mat-float-ring:   inset 0 0 0 1px var(--sm-border), 0 8px 24px -8px rgba(0, 0, 0, calc(0.3 * var(--mat-shadow-k)));
+  --mat-dialog-bg:    var(--sm-bg-base);
+  --mat-dialog-ring:  inset 0 0 0 1px var(--sm-border-strong), 0 16px 48px -16px rgba(0, 0, 0, calc(0.45 * var(--mat-shadow-k)));
+  --mat-scrim:        rgba(0, 0, 0, 0.5);
+  --mat-chrome-ring:  0 1px 2px rgba(0, 0, 0, calc(0.06 * var(--mat-shadow-k))), 0 12px 32px -16px rgba(0, 0, 0, calc(0.3 * var(--mat-shadow-k)));
+  --mat-ctl-ring:     inset 0 0 0 1px var(--glass-border-base);
+}
+/* 流体玻璃（典范为我的库透镜）：面板内部通透、轻模糊、只轻提饱和；大面板不描边、不加高光，只留浅投影；
+   小按钮用透镜同款上亮下弱细边，浅色下靠墨色细边（随正文色）显形。 */
+[data-surface-style='liquid'] {
+  /* 折射（--lg-refract）排在模糊之前；模糊只留到够读字，让边缘弯折看得见。 */
+  --mat-float-bg:     color-mix(in srgb, var(--sm-bg-base) 50%, transparent);
+  --mat-float-blur:   blur(12px) saturate(135%) brightness(1.02);
+  --mat-float-ring:   0 16px 44px -12px rgba(0, 0, 0, calc(0.38 * var(--mat-shadow-k)));
+  --mat-dialog-bg:    color-mix(in srgb, var(--sm-bg-base) 64%, transparent);
+  --mat-dialog-blur:  blur(16px) saturate(135%) brightness(1.02);
+  --mat-scrim:        rgba(0, 0, 0, 0.32);
+  --mat-card-border:  color-mix(in srgb, var(--sm-text-primary) 6%, transparent);
+  --mat-card-hover-border: color-mix(in srgb, var(--sm-text-primary) 12%, transparent);
+  --mat-chrome-border: transparent;
+  --mat-chrome-blur:  blur(5px) saturate(135%) brightness(1.02);
+  --mat-chrome-ring:  0 18px 40px -16px rgba(0, 0, 0, calc(0.32 * var(--mat-shadow-k)));
+  --mat-ctl-bg:       color-mix(in srgb, var(--sm-text-primary) 4%, transparent);
+  --mat-ctl-hover-bg: color-mix(in srgb, var(--sm-text-primary) 9%, transparent);
+  /* 小控件以折射为主（--lg-refract 在模糊之前），只留极轻的模糊，让背后内容的弯折看得见。 */
+  --mat-ctl-blur:     blur(1px) saturate(130%) brightness(1.03);
+  /* 无模糊的折射层（顶栏分段导航等原本不取背景的底座）的色调。 */
+  --mat-refract-tone: blur(2px) saturate(130%) brightness(1.03);
+  --mat-ctl-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 18%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) calc(6% + 6% * var(--sm-lens-ink-edge)), transparent),
+    0 4px 12px -6px rgba(0, 0, 0, calc(0.28 * var(--mat-shadow-k)));
 }
 
 /* ── 无障碍：去除动画 ── */

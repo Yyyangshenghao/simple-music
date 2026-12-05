@@ -12,9 +12,8 @@
 .badge { position: absolute; bottom: -5px; right: -5px; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 10px; font-size: 10px; font-variant-numeric: tabular-nums; background: var(--sm-accent); color: var(--sm-text-on-accent); overflow: hidden; }
 .failureDot { position: absolute; top: 0; right: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--sm-color-danger); }
 
-.panelAnchor { position: fixed; z-index: 500; width: min(440px, calc(100vw - 32px)); border: 1px solid var(--glass-border-card); border-radius: 22px; background: var(--glass-bg-base); backdrop-filter: var(--glass-blur-card) saturate(150%); -webkit-backdrop-filter: var(--glass-blur-card) saturate(150%); box-shadow: 0 18px 48px color-mix(in srgb, var(--sm-bg-base) 32%, transparent); }
+.panelAnchor { position: fixed; z-index: 500; width: min(440px, calc(100vw - 32px)); border-radius: 22px; background: var(--mat-float-bg); backdrop-filter: var(--lg-refract,) var(--mat-float-blur); -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur); box-shadow: var(--mat-float-ring); }
 @keyframes ring-turn { to { transform: rotate(270deg); } }
 @media (prefers-reduced-motion: reduce) { .ring[data-spinning='true'] { animation-duration: 5s; } }
 
 @media (prefers-reduced-transparency: reduce) { .panelAnchor { background: var(--sm-bg-base); backdrop-filter: none; } }
-:global(html[data-surface-style='plain']) .panelAnchor { background: var(--sm-bg-base); backdrop-filter: none; }

@@ -14,10 +14,10 @@
   width: 316px;
   display: flex;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--mat-float-radius);
   background: rgba(var(--lyrics-menu-rgb, 24, 26, 32), 0.5);
-  backdrop-filter: blur(36px) saturate(160%);
-  -webkit-backdrop-filter: blur(36px) saturate(160%);
+  backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
   box-shadow: 0 18px 48px rgba(0, 0, 0, calc(0.4 * var(--lyrics-shadow-strength, 1)));
   color: rgb(var(--lyrics-ink-rgb, 255, 255, 255));
   pointer-events: auto;

@@ -37,12 +37,12 @@
   right: 0;
   width: min(280px, calc(100vw - 40px));
   padding: 10px 12px;
-  border: 1px solid var(--sm-border-strong);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--sm-bg-base) 92%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  border: 0;
+  border-radius: 12px;
+  background: var(--mat-float-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  box-shadow: var(--mat-float-ring);
   color: var(--sm-text-primary);
   font-size: 11px;
   font-weight: 450;

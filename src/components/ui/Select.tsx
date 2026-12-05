@@ -183,7 +183,7 @@ export function Select<T extends string>({ value, onChange, options, 'aria-label
         </span>
         <svg className={styles.chevron} viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
       </button>
-      <div id={menuId} ref={menu} popover="auto" data-glide-select="" className={`${styles.menu} no-drag`}
+      <div id={menuId} ref={menu} popover="auto" data-glide-select="" data-lg="" className={`${styles.menu} no-drag`}
         onBeforeToggle={event => {
           if (event.target !== event.currentTarget) return
           const opening = event.newState === 'open'

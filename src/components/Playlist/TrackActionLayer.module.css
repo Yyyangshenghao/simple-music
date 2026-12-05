@@ -8,12 +8,11 @@
   overflow-y: auto;
   box-sizing: border-box;
   padding: 6px;
-  border: 1px solid var(--glass-border-card);
   border-radius: 14px;
-  background: var(--glass-bg-modal);
-  backdrop-filter: var(--glass-blur-modal);
-  -webkit-backdrop-filter: var(--glass-blur-modal);
-  box-shadow: var(--sm-shadow);
+  background: var(--mat-float-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  box-shadow: var(--mat-float-ring);
   color: var(--sm-text-primary);
   animation: floatingEnter 140ms var(--sm-ease-out);
 }

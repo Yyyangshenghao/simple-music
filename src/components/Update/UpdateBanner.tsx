@@ -23,7 +23,7 @@ export function UpdateBanner() {
       <AnimatePresence>
         {visible && info && (
           <motion.div
-            className={styles.card}
+            data-lg="" className={styles.card}
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}

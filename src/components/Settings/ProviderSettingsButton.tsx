@@ -97,7 +97,7 @@ export function ProviderSettingsButton({ label, disabled = false, children }: { 
     </button>
     {typeof document !== 'undefined' && createPortal(<AnimatePresence initial={false} onExitComplete={() => setPosition(null)}>
       {visible && <motion.div key="panel" ref={panel} {...{ popover: 'manual' }} id={panelId} role="dialog" aria-label={label}
-        className={`${styles.panel} no-drag`}
+        data-lg="" className={`${styles.panel} no-drag`}
         style={{ left: position?.left ?? -9999, top: position?.top ?? 0, width: position?.width ?? PANEL_WIDTH, maxHeight: position?.maxHeight, transformOrigin: 'right top' }}
         initial={animate ? { opacity: 0, scale: .98, x: 8 } : false}
         animate={{ opacity: 1, scale: 1, x: 0, pointerEvents: 'auto' }}

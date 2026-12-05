@@ -4,17 +4,17 @@
   gap: 14px;
   padding: 18px 20px 20px;
   border-radius: 20px;
-  border: 1px solid var(--glass-border-card);
-  background: var(--glass-bg-card);
-  backdrop-filter: var(--glass-blur-card);
-  -webkit-backdrop-filter: var(--glass-blur-card);
+  border: 1px solid var(--mat-card-border);
+  background: var(--mat-card-bg);
+  backdrop-filter: var(--mat-card-blur);
+  -webkit-backdrop-filter: var(--mat-card-blur);
   cursor: pointer;
   transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card:hover {
-  border-color: var(--sm-border-strong);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  border-color: var(--mat-card-hover-border);
+  box-shadow: var(--mat-card-hover-shadow);
 }
 
 .card[data-scrolling] {

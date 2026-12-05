@@ -57,10 +57,7 @@
 /* 大圆角 + 顶部高光描边 + 分层投影，让播放栏像浮在页面上的独立岛屿。 */
 .dock .panel {
   border-radius: 22px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 1px 2px rgba(0, 0, 0, 0.06),
-    0 18px 40px -16px rgba(0, 0, 0, 0.32);
+  box-shadow: var(--mat-chrome-ring);
 }
 
 /* 宽屏播放栏始终可见，用主题底色和原有封面渐变代替动态背景取样。 */

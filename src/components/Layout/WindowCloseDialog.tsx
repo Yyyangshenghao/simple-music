@@ -49,7 +49,7 @@ export function WindowCloseDialog() {
   return (
     <dialog
       ref={dialog}
-      className={`${styles.dialog} no-drag`}
+      data-lg="" className={`${styles.dialog} no-drag`}
       data-astryx-theme="neutral"
       data-window-close
       aria-labelledby="window-close-title"

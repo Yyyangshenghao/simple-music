@@ -103,7 +103,7 @@ export function HorizontalCardRail({ children, label, className }: HorizontalCar
         {children}
       </div>
       {rail.pages.length > 1 && <div className={styles.navigationRow}>
-        <div className={styles.navigation} data-scrubbing={scrubbing}>
+        <div data-lg="" className={styles.navigation} data-scrubbing={scrubbing}>
           <div
             ref={navigationRef}
             className={styles.position}

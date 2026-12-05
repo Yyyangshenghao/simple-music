@@ -8,12 +8,11 @@
   width: min(276px, calc(100vw - 24px));
   box-sizing: border-box;
   padding: 10px 12px 8px;
-  border: 1px solid var(--glass-border-card);
-  border-radius: 16px;
-  background: var(--glass-bg-card);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.34);
-  backdrop-filter: var(--glass-blur-card);
-  -webkit-backdrop-filter: var(--glass-blur-card);
+  border-radius: var(--mat-float-radius);
+  background: var(--mat-float-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  box-shadow: var(--mat-float-ring);
 }
 
 .heading {

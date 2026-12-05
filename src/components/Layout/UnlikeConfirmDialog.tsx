@@ -35,7 +35,7 @@ export function UnlikeConfirmDialog() {
   return (
     <dialog
       ref={dialog}
-      className={`${dialogStyles.dialog} ${styles.dialog} no-drag`}
+      data-lg="" className={`${dialogStyles.dialog} ${styles.dialog} no-drag`}
       data-unlike-confirm
       data-astryx-theme="neutral"
       aria-labelledby="unlike-confirm-title"

@@ -100,7 +100,7 @@ export function TopBar({ hidden = false }: TopBarProps) {
 
       {/* Center: 滑动胶囊导航（绝对居中） */}
       {menu.length > 0 && <div className={styles.center}>
-        <nav className={styles.segNav} aria-label="主导航">
+        <nav data-lg="" className={styles.segNav} aria-label="主导航">
           {menu.map(({ id }) => {
             const active = section === id
             return (

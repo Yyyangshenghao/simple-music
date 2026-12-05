@@ -5,16 +5,18 @@
   margin: auto;
   padding: var(--sm-dialog-padding);
   overflow-y: auto;
-  border: 1px solid var(--sm-border-strong);
-  border-radius: var(--sm-dialog-radius);
-  background: linear-gradient(145deg, var(--sm-fill-subtle), transparent 55%), var(--sm-bg-base);
+  border: 0;
   color: var(--sm-text-primary);
-  box-shadow: var(--sm-shadow);
+  border-radius: var(--sm-dialog-radius);
+  background: var(--mat-dialog-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur);
+  box-shadow: var(--mat-dialog-ring);
 }
 
 .dialog::backdrop {
-  background: rgba(0, 0, 0, 0.48);
-  backdrop-filter: var(--glass-blur-base);
+  background: var(--mat-scrim);
+  backdrop-filter: var(--mat-scrim-blur);
 }
 
 .title { margin: 0 0 20px; font-size: var(--sm-dialog-title-size); font-weight: 600; line-height: 1.4; }

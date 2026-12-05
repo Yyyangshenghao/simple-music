@@ -7,13 +7,11 @@
   height: 38px;
   padding: 0;
   border-radius: var(--sm-radius-pill);
-  border: 1px solid var(--glass-border-base);
-  background: var(--glass-bg-base);
-  backdrop-filter: var(--glass-blur-base);
-  -webkit-backdrop-filter: var(--glass-blur-base);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 8px 22px -12px rgba(0, 0, 0, 0.45);
+  border: 0;
+  background: var(--mat-ctl-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-ctl-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-ctl-blur);
+  box-shadow: var(--mat-ctl-ring);
   color: var(--sm-text-secondary);
   font: inherit;
   cursor: pointer;
@@ -29,16 +27,13 @@
 .backBtn:hover,
 .backBtn:focus-visible {
   grid-template-columns: 36px 1fr;
-  background: var(--glass-bg-card);
-  border-color: var(--glass-border-card);
+  background: var(--mat-ctl-hover-bg);
   color: var(--sm-text-hover);
 }
 
 .backBtn:focus-visible {
   outline: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    var(--glow-ring);
+  box-shadow: var(--mat-ctl-ring), var(--glow-ring);
 }
 
 .backBtn:active {

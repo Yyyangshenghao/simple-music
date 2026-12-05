@@ -25,10 +25,8 @@
   overflow: hidden;
   /* 父级 GlassPanel 已有 backdrop-filter,子级无法再模糊页面背景,须用高不透明底色 */
   background: color-mix(in srgb, var(--sm-bg-base) 94%, transparent);
-  border: 1px solid var(--sm-border);
-  border-radius: var(--sm-radius-card);
-  box-shadow: var(--sm-shadow);
-  backdrop-filter: var(--sm-blur);
+  border-radius: var(--mat-float-radius);
+  box-shadow: var(--mat-float-ring);
 }
 
 .alignStart {

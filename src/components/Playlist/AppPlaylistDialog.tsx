@@ -21,7 +21,7 @@ export function AppPlaylistModal({ title, onClose, children }: { title: string; 
     dialog?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus()
     return () => dialog?.close()
   }, [])
-  return <dialog ref={ref} className={`${styles.dialog} no-drag`} aria-labelledby={titleId} data-astryx-theme="neutral"
+  return <dialog ref={ref} data-lg="" className={`${styles.dialog} no-drag`} aria-labelledby={titleId} data-astryx-theme="neutral"
     onCancel={event => { event.preventDefault(); onClose() }} onKeyDown={event => event.stopPropagation()}>
     <div className={styles.header}><h2 id={titleId}>{title}</h2><button type="button" aria-label="关闭对话框" onClick={onClose}><CloseIcon size={14} /></button></div>
     {children}

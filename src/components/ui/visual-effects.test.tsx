@@ -84,6 +84,6 @@ describe('装饰动效的实际开关', () => {
 
   it('将音频辉光放在玻璃面板内部，避免它进入面板的背景采样', () => {
     const html = renderToStaticMarkup(<PlayerGlass>播放控制</PlayerGlass>)
-    expect(html).toContain(`${playerGlassStyles.panel}"><div class="${playerGlassStyles.glow}" aria-hidden="true"></div>播放控制`)
+    expect(html).toMatch(new RegExp(`${playerGlassStyles.panel}"[^>]*><div class="${playerGlassStyles.glow}" aria-hidden="true"></div>播放控制`))
   })
 })

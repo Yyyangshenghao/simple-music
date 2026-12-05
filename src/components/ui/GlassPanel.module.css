@@ -1,13 +1,13 @@
 .panel {
   border-radius: 16px;
-  border: 1px solid var(--glass-border-base);
+  border: 1px solid var(--mat-chrome-border);
 }
 
 .base {
   background: var(--glass-bg-base);
-  backdrop-filter: var(--glass-blur-base) saturate(120%);
-  -webkit-backdrop-filter: var(--glass-blur-base) saturate(120%);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.30);
+  backdrop-filter: var(--lg-refract,) var(--mat-chrome-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-chrome-blur);
+  box-shadow: var(--mat-chrome-ring);
 }
 
 .card {

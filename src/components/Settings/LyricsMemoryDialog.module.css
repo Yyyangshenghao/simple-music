@@ -1,8 +1,8 @@
 /* 与歌词页「选择歌词」弹窗同一套表面与层级；入场、退场与微交互受页面转场开关控制 */
-.dialog { width: min(720px, calc(100vw - 40px)); height: min(640px, calc(100vh - 48px)); box-sizing: border-box; margin: auto; padding: 0; overflow: hidden; border: 1px solid var(--sm-border-strong); border-radius: 16px; background: linear-gradient(160deg, var(--sm-fill-subtle), transparent 42%), var(--sm-bg-base); color: var(--sm-text-primary); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06); transform-origin: 50% 40%; }
+.dialog { width: min(720px, calc(100vw - 40px)); height: min(640px, calc(100vh - 48px)); box-sizing: border-box; margin: auto; padding: 0; overflow: hidden; border: 0; border-radius: var(--sm-dialog-radius); background: var(--mat-dialog-bg); -webkit-backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur); backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur); color: var(--sm-text-primary); box-shadow: var(--mat-dialog-ring); transform-origin: 50% 40%; }
 .dialog[open] { display: flex; flex-direction: column; animation: dialogIn 380ms var(--sm-ease-out) both; }
 .dialog[data-closing] { animation: dialogOut 180ms cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
-.dialog::backdrop { background: rgba(0, 0, 0, 0.48); backdrop-filter: var(--glass-blur-base); animation: backdropIn 300ms ease-out both; }
+.dialog::backdrop { background: var(--mat-scrim); backdrop-filter: var(--mat-scrim-blur); animation: backdropIn 300ms ease-out both; }
 .dialog[data-closing]::backdrop { animation: backdropOut 180ms ease-in both; }
 .dialog button, .dialog select, .dialog input { font: inherit; }
 .dialog button { cursor: pointer; }

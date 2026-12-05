@@ -81,7 +81,7 @@ export function AvatarMenu({ onClose }: AvatarMenuProps) {
   return (
     <>
       <div className={styles.backdrop} onClick={onClose} />
-      <div className={styles.menu} aria-label="音源与账号">
+      <div data-lg="" className={styles.menu} aria-label="音源与账号">
         <div className={styles.heading}>
           <strong>音源</strong>
           <motion.button

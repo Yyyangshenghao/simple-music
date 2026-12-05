@@ -22,6 +22,7 @@ import { useGameModeStore } from './stores/game-mode'
 import { initWindowCloseSync } from './stores/window-close'
 import { fontFamilyCssValue } from './lib/font-family'
 import { ensureCjkFontFace } from './lib/cjk-font-faces'
+import { startLiquidGlass } from './lib/liquid-glass'
 import { WindowChrome } from './components/Layout/WindowChrome'
 import { WindowCloseDialog } from './components/Layout/WindowCloseDialog'
 import { UnlikeConfirmDialog } from './components/Layout/UnlikeConfirmDialog'
@@ -100,6 +101,8 @@ export default function App() {
   useAccentTheme()
 
   useEffect(() => initWindowCloseSync(), [])
+  // 流体玻璃折射：按根节点界面风格自行启停，带 data-lg 的元素按尺寸挂滤镜
+  useEffect(() => startLiquidGlass(), [])
   useEffect(() => useNavigationStore.subscribe((state, previous) => {
     if (state.currentView === 'settings' && state.navigationRevision !== previous.navigationRevision) setLyricsOpen(false)
     // 从歌词页里的入口直达伴奏库/已下载：已在我的库时不会产生导航，按请求计数收起歌词页

@@ -22,13 +22,15 @@
   max-height: min(780px, calc(100vh - 64px));
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--sm-border-strong);
-  border-radius: 20px;
-  background: linear-gradient(var(--sm-bg-elevated), var(--sm-bg-elevated)), var(--sm-bg-base);
+  border: 0;
   color: var(--sm-text-primary);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+  border-radius: var(--sm-dialog-radius);
+  background: var(--mat-dialog-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur);
+  box-shadow: var(--mat-dialog-ring);
 }
-.dialog::backdrop { background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(6px); }
+.dialog::backdrop { background: var(--mat-scrim); backdrop-filter: var(--mat-scrim-blur); }
 .content { display: flex; flex-direction: column; max-height: inherit; }
 .header { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 26px; border-bottom: 1px solid var(--sm-border); }
 .eyebrow { color: var(--sm-text-muted); font-size: 11px; }

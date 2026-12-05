@@ -14,7 +14,7 @@ function CaptionButtons({ isWindows }: { isWindows: boolean }) {
   const isMaximized = useWindowStore((s) => s.isMaximized)
 
   return (
-    <div className={`${styles.captionButtons}${isWindows ? ` ${styles.captionButtonsWin}` : ''}`}>
+    <div data-lg="" className={`${styles.captionButtons}${isWindows ? ` ${styles.captionButtonsWin}` : ''}`}>
       <button
         type="button"
         className={styles.captionBtn}

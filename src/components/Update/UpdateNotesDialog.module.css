@@ -5,7 +5,9 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(0, 0, 0, .32);
+  background: var(--mat-scrim);
+  backdrop-filter: var(--mat-scrim-blur);
+  -webkit-backdrop-filter: var(--mat-scrim-blur);
 }
 
 /* 与扫码登录等浮层同一块表面：毛玻璃 + 浅投影，不描边。 */
@@ -15,11 +17,11 @@
   flex-direction: column;
   width: min(480px, 100%);
   max-height: min(620px, calc(100vh - 96px));
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--sm-bg-base) 94%, transparent);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  box-shadow: 0 16px 44px rgba(0, 0, 0, .28);
+  border-radius: var(--sm-dialog-radius);
+  background: var(--mat-dialog-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur);
+  box-shadow: var(--mat-dialog-ring);
   color: var(--sm-text-primary);
 }
 
