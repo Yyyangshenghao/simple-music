@@ -13,13 +13,15 @@
   width: 3px;
   border-radius: 1px;
   background: var(--sm-mark, var(--ambient-1));
-  animation: eqBounce 0.9s ease-in-out infinite;
+  /* 阶梯帧：连续动画会让整窗按刷新率重绘（全屏模糊背景、玻璃面板跟着重新取样）。
+     每半程 5 档（每档 0.09s），三根柱的延迟取档长的整数倍，同一帧一起跳，整窗每秒只重绘约 11 次。 */
+  animation: eqBounce 0.9s steps(5, jump-none) infinite;
   transform-origin: 50% 100%;
 }
 
 .eq i:nth-child(1) { height: 60%; animation-delay: 0s; }
-.eq i:nth-child(2) { height: 100%; animation-delay: 0.25s; }
-.eq i:nth-child(3) { height: 75%; animation-delay: 0.5s; }
+.eq i:nth-child(2) { height: 100%; animation-delay: 0.27s; }
+.eq i:nth-child(3) { height: 75%; animation-delay: 0.54s; }
 
 .eqPaused i { animation-play-state: paused; }
 
