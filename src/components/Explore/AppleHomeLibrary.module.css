@@ -9,22 +9,23 @@
   width: 100%;
   padding: 20px 24px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, #fa243c 34%, var(--glass-border-card));
+  border: 1px solid var(--mat-card-border);
   border-radius: 18px;
-  background: linear-gradient(115deg, color-mix(in srgb, #fa243c 18%, var(--glass-bg-card)), var(--glass-bg-card) 74%);
+  /* 品牌红只留在图标块上，卡片表面随界面风格。 */
+  background: var(--mat-card-bg);
   color: var(--sm-text-primary);
   text-align: left;
   cursor: pointer;
   transition: border-color 180ms ease, transform 180ms ease;
 }
 
-.favorite:hover { border-color: #fa243c; transform: translateY(-2px); }
-.favorite:focus-visible { outline: 2px solid #fa243c; outline-offset: 3px; }
+.favorite:hover { border-color: var(--mat-card-hover-border); transform: translateY(-2px); }
+.favorite:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 3px; }
 .favoriteIcon { display: grid; flex: none; place-items: center; width: 66px; height: 66px; border-radius: 16px; background: #fa243c; color: white; font-size: 34px; box-shadow: 0 10px 28px rgba(250, 36, 60, 0.24); }
 .favoriteText { display: grid; gap: 5px; min-width: 0; }
 .favoriteText strong { font-size: clamp(20px, 2.6vw, 28px); letter-spacing: -0.04em; }
 .favoriteMeta { color: var(--sm-text-secondary); font-size: 11px; }
-.arrow { margin-left: auto; align-self: flex-start; color: #fa243c; font-size: 22px; }
+.arrow { margin-left: auto; align-self: flex-start; color: var(--sm-text-secondary); font-size: 22px; }
 
 .heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
 .heading h3 { margin: 0; color: var(--sm-text-primary); font-size: 16px; }

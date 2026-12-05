@@ -8,7 +8,7 @@
 .status button { border: 0; background: transparent; color: var(--sm-accent); cursor: pointer; }
 .moreWrap { display: flex; justify-content: center; margin-top: 16px; }
 .more { padding: 9px 22px; border: 1px solid var(--sm-border); border-radius: var(--sm-radius-pill); background: var(--sm-bg-elevated); color: var(--sm-text-primary); font-size: 12px; cursor: pointer; }
-.more:hover { border-color: #fa243c; }
+.more:hover { border-color: var(--sm-border-strong); }
 .more:disabled { cursor: default; opacity: 0.6; }
 
 @container (max-width: 1100px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

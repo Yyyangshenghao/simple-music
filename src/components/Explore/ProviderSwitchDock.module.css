@@ -18,7 +18,7 @@
   border: 1px solid var(--mat-card-border);
   border-radius: 22px;
   background:
-    linear-gradient(145deg, color-mix(in srgb, var(--dock-color) 11%, transparent), transparent 52%),
+    linear-gradient(145deg, color-mix(in srgb, var(--dock-color) calc(11% * var(--mat-brand-halo-k)), transparent), transparent 52%),
     var(--mat-card-bg);
   box-shadow: -12px 14px 42px rgba(0, 0, 0, calc(0.24 * var(--mat-shadow-k)));
   backdrop-filter: var(--mat-card-blur);
@@ -115,8 +115,10 @@
 }
 
 .active {
-  background: color-mix(in srgb, var(--provider-color) 12%, var(--sm-fill-subtle));
-  color: var(--sm-text-primary);
+  /* 选中项与其他分段控件同一语言（--ctl-active-*），品牌色只留在 logo 与信号点上。 */
+  background: var(--ctl-active-bg);
+  box-shadow: var(--ctl-active-ring);
+  color: var(--ctl-active-text);
 }
 
 .logo {
@@ -126,10 +128,10 @@
   height: 30px;
   flex: 0 0 30px;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--provider-color) 28%, var(--sm-border));
+  border: 0;
   border-radius: 11px;
-  background: color-mix(in srgb, var(--provider-color) 9%, var(--sm-bg-elevated));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--provider-color) 14%, transparent);
+  background: var(--mat-badge-bg);
+  box-shadow: var(--mat-badge-ring);
 }
 
 .logo > svg,

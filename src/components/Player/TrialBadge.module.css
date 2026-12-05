@@ -11,8 +11,10 @@
   align-items: center;
   height: 18px;
   padding: 0 6px;
-  border: 1px solid var(--sm-border-strong);
+  border: 0;
   border-radius: var(--sm-radius-pill);
+  background: var(--mat-badge-bg);
+  box-shadow: var(--mat-badge-ring);
   color: var(--sm-text-secondary);
   font-size: 10px;
   font-weight: 600;

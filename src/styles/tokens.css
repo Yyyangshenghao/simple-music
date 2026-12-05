@@ -446,6 +446,12 @@
     0 1px 2px rgba(0, 0, 0, calc(0.06 * var(--mat-shadow-k))),
     0 18px 40px -16px rgba(0, 0, 0, calc(0.32 * var(--mat-shadow-k)));
 
+  /* 平台来源徽标、试听/换源徽标等小标签：品牌色只留在 logo 本身，底与细边随风格。 */
+  --mat-badge-bg:     color-mix(in srgb, var(--sm-bg-base) 30%, var(--glass-bg-card));
+  --mat-badge-ring:   inset 0 0 0 1px var(--glass-border-card), inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
+  /* 平台头像外圈：毛玻璃保留品牌色柔光。 */
+  --mat-brand-halo-k: 1;
+
   --mat-ctl-bg:       var(--glass-bg-base);
   --mat-ctl-hover-bg: var(--glass-bg-card);
   --mat-ctl-blur:     var(--glass-blur-base) saturate(130%);
@@ -463,6 +469,9 @@
   --mat-scrim:        rgba(0, 0, 0, 0.5);
   --mat-chrome-ring:  0 1px 2px rgba(0, 0, 0, calc(0.06 * var(--mat-shadow-k))), 0 12px 32px -16px rgba(0, 0, 0, calc(0.3 * var(--mat-shadow-k)));
   --mat-ctl-ring:     inset 0 0 0 1px var(--glass-border-base);
+  --mat-badge-bg:     var(--sm-bg-base);
+  --mat-badge-ring:   inset 0 0 0 1px var(--sm-border);
+  --mat-brand-halo-k: 0;
 }
 /* 流体玻璃（典范为我的库透镜）：面板内部通透、轻模糊、只轻提饱和；大面板不描边、不加高光，只留浅投影；
    小按钮用透镜同款上亮下弱细边，浅色下靠墨色细边（随正文色）显形。 */
@@ -479,6 +488,12 @@
   --mat-chrome-border: transparent;
   --mat-chrome-blur:  blur(5px) saturate(135%) brightness(1.02);
   --mat-chrome-ring:  0 18px 40px -16px rgba(0, 0, 0, calc(0.32 * var(--mat-shadow-k)));
+  --mat-badge-bg:     color-mix(in srgb, var(--sm-text-primary) 5%, transparent);
+  --mat-badge-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 14%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) calc(6% + 6% * var(--sm-lens-ink-edge)), transparent);
+  --mat-brand-halo-k: 0;
   --mat-ctl-bg:       color-mix(in srgb, var(--sm-text-primary) 4%, transparent);
   --mat-ctl-hover-bg: color-mix(in srgb, var(--sm-text-primary) 9%, transparent);
   /* 小控件以折射为主（--lg-refract 在模糊之前），只留极轻的模糊，让背后内容的弯折看得见。 */
