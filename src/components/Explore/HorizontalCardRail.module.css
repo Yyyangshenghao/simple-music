@@ -78,7 +78,7 @@
   width: 20px;
   height: 6px;
   border-radius: var(--sm-radius-pill);
-  background: var(--sm-text-primary);
+  background: var(--sm-text-emphasis);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--sm-bg-base) 18%, transparent);
   transition: height 150ms var(--sm-ease-out), background 150ms var(--sm-ease-out);
 }

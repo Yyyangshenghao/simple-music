@@ -33,7 +33,7 @@
   transition: background-color 120ms var(--sm-ease-out);
 }
 
-.bar[data-on='true'] { background: var(--sm-text-primary); }
+.bar[data-on='true'] { background: var(--sm-text-emphasis); }
 
 .track:hover .bar[data-on='true'] { background: var(--sm-accent); }
 

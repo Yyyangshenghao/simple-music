@@ -104,6 +104,10 @@ export interface TrayPlaybackState {
   coverUrl?: string
   /** 封面主色 hex。 */
   accent?: string
+  /** 主题色原始取色 hex（设置里的主题色），空串表示单色不染。 */
+  inkTint?: string
+  /** 文字染色系数：0 不染 / 1 轻染 / 2 明显。 */
+  inkTintK?: number
   /** 进度快照（秒），播放中由弹窗按 positionAt 自行推算。 */
   position?: number
   /** 快照时刻（Date.now()）。 */
@@ -246,6 +250,10 @@ export interface MiniPlayerPayload {
   lyricLine?: string
   /** 封面主色 hex，tint='cover' 时用作底色。 */
   accent?: string
+  /** 主题色原始取色 hex，空串表示单色不染。 */
+  inkTint?: string
+  /** 文字染色系数：0 不染 / 1 轻染 / 2 明显。 */
+  inkTintK?: number
   appearance?: MiniPlayerAppearance
   /** 迷你窗口内返回完整窗口的应用内快捷键；空串表示停用或由全局键处理。 */
   returnShortcut?: string

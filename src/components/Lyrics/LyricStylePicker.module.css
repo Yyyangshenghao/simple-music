@@ -432,7 +432,7 @@
 .slider::-webkit-slider-runnable-track {
   height: var(--track);
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(var(--ink), 0.8) var(--range-progress), rgba(var(--ink), 0.14) var(--range-progress));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--emphasis-ink) 80%, transparent) var(--range-progress), rgba(var(--ink), 0.14) var(--range-progress));
   transition: height 0.18s var(--ease);
 }
 
@@ -443,7 +443,7 @@
   border: 0;
   border-radius: 50%;
   appearance: none;
-  background: rgb(var(--ink));
+  background: var(--emphasis-ink);
   box-shadow: 0 1px 6px rgba(0, 0, 0, calc(0.35 * var(--lyrics-shadow-strength, 1)));
   transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }

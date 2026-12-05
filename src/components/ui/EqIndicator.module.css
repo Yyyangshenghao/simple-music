@@ -12,7 +12,7 @@
 .eq i {
   width: 3px;
   border-radius: 1px;
-  background: var(--ambient-1);
+  background: var(--sm-mark, var(--ambient-1));
   animation: eqBounce 0.9s ease-in-out infinite;
   transform-origin: 50% 100%;
 }

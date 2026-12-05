@@ -3,6 +3,7 @@ import { usePlaylistStore } from '../stores/playlist'
 import { useVisualStore } from '../stores/visual'
 import { useSettingsStore } from '../stores/settings'
 import { useAmbientStore } from '../stores/ambient'
+import { overlayInkTint } from './accent-theme'
 import { matchedBilibiliTrack, subscribeCurrentTrackCover, trackCoverOf, useBilibiliCoverStore } from '../stores/bilibili-covers'
 import { bilibiliTrackDisplay } from './bilibili-track-display'
 import { sizedImage } from './image-size'
@@ -41,6 +42,7 @@ export function initTraySync(): () => void {
       likeable, liked: !!track && !!likes.likedByKey[likeKeyOf(track)],
       coverUrl: cover ? sizedImage(cover, 240) : '',
       accent: useAmbientStore.getState().palette[0] ?? '',
+      ...overlayInkTint(settings, useAmbientStore.getState().palette[0]),
       position: player.position, positionAt: snapshot.at, duration: player.duration
     }).catch(() => {})
   }
@@ -65,7 +67,8 @@ export function initTraySync(): () => void {
   })
   const stopSettings = useSettingsStore.subscribe((state, previous) => {
     if (state.trayPlayerEnabled !== previous.trayPlayerEnabled || state.notchEnabled !== previous.notchEnabled || state.notchAppearance !== previous.notchAppearance || state.miniPlayerEnabled !== previous.miniPlayerEnabled || state.neteaseLoggedIn !== previous.neteaseLoggedIn
-      || state.surfaceStyle !== previous.surfaceStyle) push()
+      || state.surfaceStyle !== previous.surfaceStyle || state.accentMode !== previous.accentMode || state.accentCustom !== previous.accentCustom
+      || state.textTint !== previous.textTint) push()
   })
   const stopLikes = useLikesStore.subscribe((state, previous) => {
     const track = usePlayerStore.getState().currentTrack

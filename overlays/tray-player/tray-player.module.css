@@ -31,9 +31,10 @@
 }
 
 .card {
-  --tp-fg: rgba(255, 255, 255, 0.96);
-  --tp-fg-2: rgba(255, 255, 255, 0.64);
-  --tp-fg-3: rgba(255, 255, 255, 0.42);
+  /* 文字染色：与 tokens.css 各级文字同比例混入主题色（--sm-ink-tint-k 为 0 时即原白色）。 */
+  --tp-fg: color-mix(in oklab, rgba(255, 255, 255, 0.96), var(--sm-ink-tint) calc(6% * var(--sm-ink-tint-k)));
+  --tp-fg-2: color-mix(in oklab, rgba(255, 255, 255, 0.64), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
+  --tp-fg-3: color-mix(in oklab, rgba(255, 255, 255, 0.42), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
   --tp-hover: rgba(255, 255, 255, 0.1);
   --tp-press: rgba(255, 255, 255, 0.16);
   position: relative;
@@ -266,7 +267,8 @@ button:disabled {
 /* ── 进度 ── */
 .progress {
   margin-top: 14px;
-  --scrub-fill: rgba(255, 255, 255, 0.92);
+  /* 单色时 --sm-accent 即 0.92 白；选了主题色随之染色，与主播放栏进度一致。 */
+  --scrub-fill: var(--sm-accent);
   --scrub-track: rgba(255, 255, 255, 0.18);
   --scrub-bubble-bg: rgba(255, 255, 255, 0.95);
   --scrub-bubble-fg: #111;
@@ -381,7 +383,7 @@ button:disabled {
   align-items: center;
   gap: 8px;
   margin-top: auto;
-  --scrub-fill: rgba(255, 255, 255, 0.78);
+  --scrub-fill: color-mix(in srgb, var(--sm-accent) 85%, transparent);
   --scrub-track: rgba(255, 255, 255, 0.16);
   --scrub-bubble-bg: rgba(255, 255, 255, 0.95);
   --scrub-bubble-fg: #111;

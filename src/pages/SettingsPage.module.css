@@ -64,7 +64,7 @@
   width: 2px;
   height: 16px;
   border-radius: 1px;
-  background: var(--sm-text-primary);
+  background: var(--sm-text-emphasis);
   transition: top 220ms var(--sm-ease-out);
 }
 .navCategory { min-width: 0; }
@@ -81,7 +81,7 @@
 .branchLines { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; }
 .branchBase, .branchReach { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .branchBase { stroke: var(--sm-border); }
-.branchReach { stroke: var(--sm-text-primary); transition: stroke-dashoffset 400ms var(--sm-ease-out); }
+.branchReach { stroke: var(--sm-text-emphasis); transition: stroke-dashoffset 400ms var(--sm-ease-out); }
 .compactSubNav { display: none; }
 .subTab {
   display: flex;
@@ -101,7 +101,7 @@
   transition: color 160ms ease;
 }
 .subTab:hover { color: var(--sm-text-primary); }
-.subTab[aria-current='location'] { color: var(--sm-text-primary); font-weight: 650; }
+.subTab[aria-current='location'] { color: var(--sm-text-emphasis); font-weight: 650; }
 
 .tab {
   display: flex;
@@ -623,7 +623,7 @@
 /* 只读指示态(如"自定义"预设标签):不可点,不响应 hover */
 .segCustom { cursor: default; }
 .segCustom:hover { color: var(--sm-text-secondary); }
-.segCustom.segActive:hover { color: var(--sm-text-primary); }
+.segCustom.segActive:hover { color: var(--sm-text-emphasis); }
 
 .fontGuide[hidden] { display: none; }
 .fontGuide {

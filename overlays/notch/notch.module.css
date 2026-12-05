@@ -38,9 +38,10 @@ button:disabled {
 }
 
 .stage {
-  --notch-fg: rgba(255, 255, 255, 0.96);
-  --notch-fg-2: rgba(255, 255, 255, 0.62);
-  --notch-fg-3: rgba(255, 255, 255, 0.4);
+  /* 文字染色：与 tokens.css 各级文字同比例混入主题色（--sm-ink-tint-k 为 0 时即原白色）。 */
+  --notch-fg: color-mix(in oklab, rgba(255, 255, 255, 0.96), var(--sm-ink-tint) calc(6% * var(--sm-ink-tint-k)));
+  --notch-fg-2: color-mix(in oklab, rgba(255, 255, 255, 0.62), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
+  --notch-fg-3: color-mix(in oklab, rgba(255, 255, 255, 0.4), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
   --notch-hover: rgba(255, 255, 255, 0.1);
   position: relative;
   width: 100%;

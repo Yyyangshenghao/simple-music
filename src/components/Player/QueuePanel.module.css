@@ -242,13 +242,13 @@
   cursor: not-allowed;
 }
 
-/* 当前曲目：氛围色淡底 + 左缘色条 + 均衡器，曲名加粗，一眼可辨（与歌曲列表的当前行一致） */
+/* 当前曲目：标记色淡底 + 左缘色条 + 均衡器，曲名加粗，一眼可辨（与歌曲列表的当前行一致） */
 .row { position: relative; }
 .row[data-current='true'] {
-  background: color-mix(in srgb, var(--ambient-1) 12%, transparent);
+  background: color-mix(in srgb, var(--sm-mark, var(--ambient-1)) 12%, transparent);
 }
 .row[data-current='true']:hover {
-  background: color-mix(in srgb, var(--ambient-1) 18%, transparent);
+  background: color-mix(in srgb, var(--sm-mark, var(--ambient-1)) 18%, transparent);
 }
 .row[data-current='true']::before {
   content: '';
@@ -258,10 +258,10 @@
   bottom: 22%;
   width: 3px;
   border-radius: 2px;
-  background: var(--ambient-1);
+  background: var(--sm-mark, var(--ambient-1));
 }
 .row[data-current='true'] .rowName {
-  color: var(--sm-text-primary);
+  color: var(--sm-text-emphasis);
   font-weight: 650;
 }
 

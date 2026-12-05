@@ -12,15 +12,22 @@
   /* 透明留白区不吃指针事件,否则整块窗口都会挡住桌面点击 */
   pointer-events: none;
 
-  --mp-fg: rgba(255, 255, 255, 0.96);
-  --mp-fg-dim: rgba(255, 255, 255, 0.58);
+  /* 主题色：--mp-tint 为按条体明暗调好的主题色，--mp-tint-k 为文字染色系数（与 tokens.css 各级文字同比例）。 */
+  --mp-tint: #808080;
+  --mp-tint-k: 0;
+  --mp-fg: color-mix(in oklab, rgba(255, 255, 255, 0.96), var(--mp-tint) calc(6% * var(--mp-tint-k)));
+  --mp-fg-dim: color-mix(in oklab, rgba(255, 255, 255, 0.58), var(--mp-tint) calc(26% * var(--mp-tint-k)));
+  /* 按钮与进度：选了主题色就用主题色（与主播放栏一致），单色时同正文色。 */
+  --mp-ctl: var(--mp-fg);
   --mp-hover: rgba(255, 255, 255, 0.14);
   --mp-line: rgba(255, 255, 255, 0.14);
 }
 
+.root[data-accent] { --mp-ctl: var(--mp-tint); }
+
 .root[data-tint='light'] {
-  --mp-fg: rgba(18, 18, 22, 0.94);
-  --mp-fg-dim: rgba(18, 18, 22, 0.55);
+  --mp-fg: color-mix(in oklab, rgba(18, 18, 22, 0.94), var(--mp-tint) calc(6% * var(--mp-tint-k)));
+  --mp-fg-dim: color-mix(in oklab, rgba(18, 18, 22, 0.55), var(--mp-tint) calc(26% * var(--mp-tint-k)));
   --mp-hover: rgba(0, 0, 0, 0.08);
   --mp-line: rgba(0, 0, 0, 0.1);
 }
@@ -176,7 +183,7 @@
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: var(--mp-fg);
+  color: var(--mp-ctl);
   opacity: 0.82;
   cursor: pointer;
   transition: background-color 0.15s ease, opacity 0.15s ease;
@@ -229,7 +236,7 @@
   align-items: flex-end;
   padding-bottom: 1px;
   /* 进度以 1Hz 推进且不补间，避免透明窗口每秒再合成十余帧；只有点按跳转才有短缓动。 */
-  --scrub-fill: var(--mp-fg);
+  --scrub-fill: var(--mp-ctl);
   --scrub-track: var(--mp-line);
   --scrub-bubble-bg: var(--mp-fg);
   --scrub-bubble-fg: rgb(var(--mp-base));
@@ -307,7 +314,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--mp-fg);
+  background: var(--mp-ctl);
   border: none;
 }
 

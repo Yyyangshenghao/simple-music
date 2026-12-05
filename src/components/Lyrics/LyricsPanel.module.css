@@ -806,9 +806,10 @@
 
 /* 模式切换：复用我的库的流体玻璃分段（LibraryTabs），把它用到的全局色换成歌词页墨色，深浅舞台都成立。 */
 .modeTabs {
-  --sm-accent: rgb(var(--lyrics-ink-rgb));
+  --sm-accent: var(--lyrics-emphasis);
+  --sm-text-emphasis: var(--lyrics-emphasis);
   --sm-text-primary: rgb(var(--lyrics-ink-rgb));
-  --sm-text-secondary: rgba(var(--lyrics-ink-rgb), 0.6);
+  --sm-text-secondary: color-mix(in srgb, var(--lyrics-tint-ink) 60%, transparent);
   --sm-bg-elevated: rgba(var(--lyrics-ink-rgb), 0.06);
   --sm-bg-overlay: rgba(var(--lyrics-ink-rgb), 0.1);
   --sm-border: rgba(var(--lyrics-ink-rgb), 0.1);
@@ -1174,7 +1175,7 @@
   border-radius: 999px;
   outline: none;
   appearance: none;
-  background: linear-gradient(90deg, rgba(var(--lyrics-ink-rgb), 0.78) var(--range-progress), rgba(var(--lyrics-ink-rgb), 0.12) var(--range-progress));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lyrics-emphasis) 78%, transparent) var(--range-progress), rgba(var(--lyrics-ink-rgb), 0.12) var(--range-progress));
   cursor: pointer;
 }
 
@@ -1184,7 +1185,7 @@
   border: 2px solid rgba(var(--lyrics-surface-rgb), 0.8);
   border-radius: 50%;
   appearance: none;
-  background: rgb(var(--lyrics-ink-rgb));
+  background: var(--lyrics-emphasis);
   box-shadow: 0 2px 9px rgba(0, 0, 0, calc(0.4 * var(--lyrics-shadow-strength)));
 }
 

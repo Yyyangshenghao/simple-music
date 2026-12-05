@@ -28,7 +28,7 @@
 .searchModes { display: flex; flex-basis: 100%; gap: 4px; }
 .searchModes button { height: 24px; padding: 0 12px; border: 0; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-secondary); font-size: 12px !important; transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out); }
 .searchModes button:hover:not(:disabled) { color: var(--sm-text-primary); }
-.searchModes button[data-selected='true'] { background: var(--sm-fill-active); color: var(--sm-text-primary); font-weight: 500; }
+.searchModes button[data-selected='true'] { background: var(--sm-fill-active); color: var(--sm-text-emphasis); font-weight: 500; }
 /* 歌词片段输入占满歌名 + 歌手两栏的位置，切换搜索方式时表单高度不变 */
 .searchForm .lyricField { flex: 2 1 218px; }
 /* 手动搜索的逐条结果：挂在选中的网易云 / QQ 行下，缩进一级 */

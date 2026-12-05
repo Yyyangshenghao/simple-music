@@ -8,6 +8,7 @@ import {
 } from '../../lib/mini-player-resize'
 import type { MiniPlayerAppearance } from '../../types/ipc'
 import { ScrubSlider } from '../ui/ScrubSlider'
+import { accentTokensFor } from '../../lib/theme-tone'
 import styles from './MiniPlayerBar.module.css'
 
 interface MiniPlayerBarProps {
@@ -20,6 +21,9 @@ interface MiniPlayerBarProps {
   volume?: number
   lyricLine?: string
   accent?: string
+  /** 设置里的主题色原始取色，空串为单色；inkTintK 为文字染色系数。 */
+  inkTint?: string
+  inkTintK?: number
   appearance: MiniPlayerAppearance
   /** 当前窗口宽度,决定紧凑/展开形态。 */
   width: number
@@ -129,6 +133,8 @@ export function MiniPlayerBar({
   volume = 1,
   lyricLine,
   accent,
+  inkTint,
+  inkTintK = 0,
   appearance,
   width,
   onTogglePlay,
@@ -153,7 +159,10 @@ export function MiniPlayerBar({
   const showLyrics = expanded && appearance.showLyrics
 
   const base = appearance.tint === 'light' ? '246, 246, 248' : appearance.tint === 'cover' ? coverBase(accent) : '18, 18, 20'
+  // 主题色按条体明暗调到可读（浅色底调深、深色/封面底调亮），按钮用它，文字按染色系数混入。
+  const tint = inkTint ? accentTokensFor(inkTint, appearance.tint === 'light')?.accent : undefined
   const rootStyle = {
+    ...(tint ? { '--mp-tint': tint, '--mp-tint-k': String(inkTintK) } : {}),
     '--mp-base': base,
     '--mp-opacity': String(appearance.opacity),
     '--mp-blur': `${appearance.blur}px`
@@ -221,7 +230,7 @@ export function MiniPlayerBar({
   const stop = (e: ReactPointerEvent) => e.stopPropagation()
 
   return (
-    <div className={styles.root} style={rootStyle} data-tint={appearance.tint}>
+    <div className={styles.root} style={rootStyle} data-tint={appearance.tint} data-accent={tint ? '' : undefined}>
       {volumeOpen && (
         <div className={styles.popover} onPointerDown={stop}>
           <VolumeIcon muted={volume <= 0} />
