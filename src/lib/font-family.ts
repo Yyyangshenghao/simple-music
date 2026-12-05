@@ -35,11 +35,26 @@ function insertAfterFirstFamily(fontStack: string, fallback: string): string {
   return `${fontStack}, ${fallback}`
 }
 
-/** 西文字体优先；缺少中文字形时回落到用户指定的中文字体，再走系统兜底。 */
+/** 旧版设置允许手输完整字体栈（含逗号或整体带引号）；这类值不能拆出单个字体族。 */
+export function isSingleFontFamily(fontFamily: string): boolean {
+  const family = fontFamily.trim()
+  return !!family && !family.includes(',') && !/^(['"]).*\1$/.test(family)
+}
+
+/** 中文字体的「仅中日韩字符」别名；由 cjk-font-faces 用 unicode-range 注册，排在字体栈最前面。 */
+export function cjkFontAlias(cjkFont: string): string {
+  return `SM CJK ${cjkFont.trim()}`
+}
+
+/**
+ * 中文字体别名（只覆盖中日韩字符）排最前，其余字符交给西文字体；再依次回落到中文字体本身与系统兜底。
+ * 别名尚未注册或注册失败时会被浏览器跳过，等同于西文优先。
+ */
 export function fontFamilyCssValue(westernFont: string, cjkFont = ''): string {
   const families: string[] = []
   const western = westernFont.trim()
   const cjk = cjkFont.trim()
+  if (isSingleFontFamily(cjk)) families.push(selectedFontCssValue(cjkFontAlias(cjk)))
   if (western) {
     const westernValue = selectedFontCssValue(western)
     if (cjk && western.includes(',')) {

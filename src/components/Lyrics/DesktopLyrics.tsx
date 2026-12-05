@@ -3,6 +3,7 @@ import type { WordLyricLine } from '../../types/domain'
 import { createWordHighlightTimeline, hasWordTiming } from '../../lib/word-highlight-timeline'
 import styles from './DesktopLyrics.module.css'
 import { fontFamilyCssValue } from '../../lib/font-family'
+import { ensureCjkFontFace } from '../../lib/cjk-font-faces'
 import { DESKTOP_LYRICS_GAP, DESKTOP_LYRICS_LINE_HEIGHT, DESKTOP_LYRICS_TRANSLATION_SCALE } from '../../lib/desktop-lyrics-layout'
 import { canScrollDesktopLyrics, scrollDesktopLyrics, type DesktopLyricsScrollFrame } from './desktop-lyrics-scroll'
 
@@ -40,6 +41,10 @@ export function DesktopLyrics({ trackKey = '', lineIndex = -1, lineMode = 'singl
   const words = useMemo(() => JSON.parse(wordsKey) as WordLyricLine['words'], [wordsKey])
   const timed = !!wordClock && Number.isFinite(wordClock.elapsedMs) && hasWordTiming(words)
     && words.map(word => word.text).join('') === line
+
+  useEffect(() => {
+    if (fontFamilyCjk.trim()) void ensureCjkFontFace(fontFamilyCjk)
+  }, [fontFamilyCjk])
 
   useEffect(() => {
     if (!wordClock) return

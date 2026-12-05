@@ -21,6 +21,7 @@ import { useWindowStore } from './stores/window'
 import { useGameModeStore } from './stores/game-mode'
 import { initWindowCloseSync } from './stores/window-close'
 import { fontFamilyCssValue } from './lib/font-family'
+import { ensureCjkFontFace } from './lib/cjk-font-faces'
 import { WindowChrome } from './components/Layout/WindowChrome'
 import { WindowCloseDialog } from './components/Layout/WindowCloseDialog'
 import { UnlikeConfirmDialog } from './components/Layout/UnlikeConfirmDialog'
@@ -128,6 +129,10 @@ export default function App() {
       else root.setAttribute('data-theme', themeMode)
       root.setAttribute('data-content-layout', contentLayout)
       root.style.setProperty('--sm-content-gutter', `${contentGutter}px`)
+      // 中文字体按字符范围单独注册，才能真正接管中文字形（见 cjk-font-faces）
+      for (const cjk of new Set([fontFamilyCjk, lyricsFontFamilyCjk || fontFamilyCjk, lyrics3dFontFamilyCjk || fontFamilyCjk])) {
+        if (cjk.trim()) void ensureCjkFontFace(cjk)
+      }
       if (fontFamily.trim() || fontFamilyCjk.trim()) {
         root.style.setProperty('--sm-font-sans', fontFamilyCssValue(fontFamily, fontFamilyCjk))
       } else root.style.removeProperty('--sm-font-sans')

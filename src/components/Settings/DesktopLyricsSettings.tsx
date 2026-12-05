@@ -1,7 +1,8 @@
-import { useId, type CSSProperties } from 'react'
+import { useEffect, useId, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMotion } from '../../hooks/useMotion'
 import { fontFamilyCssValue } from '../../lib/font-family'
+import { ensureCjkFontFace } from '../../lib/cjk-font-faces'
 import { useSettingsStore } from '../../stores/settings'
 import { InfoButton } from '../ui/InfoButton'
 import { Switch } from '../ui/Switch'
@@ -36,8 +37,12 @@ export function DesktopLyricsSettings() {
     backdropFilter: backgroundStyle === 'frosted' ? 'blur(16px)' : 'none',
     WebkitBackdropFilter: backgroundStyle === 'frosted' ? 'blur(16px)' : 'none'
   } as CSSProperties
+  const previewCjkFont = fx.desktopLyricsFontFamilyCjk || interfaceFontFamilyCjk
+  useEffect(() => {
+    if (previewCjkFont.trim()) void ensureCjkFontFace(previewCjkFont)
+  }, [previewCjkFont])
   const previewStyle = {
-    fontFamily: fontFamilyCssValue(fx.desktopLyricsFontFamily || interfaceFontFamily, fx.desktopLyricsFontFamilyCjk || interfaceFontFamilyCjk),
+    fontFamily: fontFamilyCssValue(fx.desktopLyricsFontFamily || interfaceFontFamily, previewCjkFont),
     color,
     opacity: fx.desktopLyricsOpacity,
     '--lyrics-preview-color': color

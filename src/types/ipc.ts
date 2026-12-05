@@ -316,6 +316,13 @@ export interface SystemFontFamily {
   localizedName?: string
 }
 
+/** 字体族里的一个字面：name 是 PostScript 名或全名，可直接写进 CSS local()。 */
+export interface SystemFontFace {
+  name: string
+  weight: number
+  italic: boolean
+}
+
 export interface SystemFontResult {
   ok: boolean
   fonts: SystemFontFamily[]

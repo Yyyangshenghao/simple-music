@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import type { SystemFontFamily } from '../../src/types/ipc'
+import type { SystemFontFace, SystemFontFamily } from '../../src/types/ipc'
 
 const execFileAsync = promisify(execFile)
 
@@ -177,3 +177,167 @@ export function createFontListCache(read: () => Promise<SystemFontFamily[]>): ()
 
 /** 读字体要起 osascript / PowerShell / fc-list 子进程，本次运行内只读一次；新装的字体重启应用后出现。 */
 export const listSystemFontsCached = createFontListCache(() => listSystemFonts())
+
+/** NSFontManager 的 0-15 字重刻度 → CSS 字重。 */
+const MAC_WEIGHTS = [100, 100, 200, 300, 400, 400, 500, 500, 600, 700, 800, 900, 900, 900, 900, 900]
+
+/** 字面名里的字重词 → CSS 字重；Windows 注册表和 fontconfig 无数值时按名字推断。 */
+const FACE_WEIGHT_WORDS: Array<[RegExp, number]> = [
+  [/\b(thin|hairline)\b/i, 100],
+  [/\b(extra|ultra)[\s-]?light\b/i, 200],
+  [/\b(semi|demi)[\s-]?light\b/i, 350],
+  [/\blight\b/i, 300],
+  [/\bmedium\b/i, 500],
+  [/\b(semi|demi)[\s-]?bold\b/i, 600],
+  [/\b(extra|ultra)[\s-]?bold\b/i, 800],
+  [/\b(black|heavy)\b/i, 900],
+  [/\bbold\b/i, 700],
+  [/\bW([1-9])\b/, -1]
+]
+
+const STYLE_ONLY = /^(\s+(regular|normal|book|roman|italic|oblique|thin|hairline|light|medium|bold|black|heavy|(extra|ultra|semi|demi)[\s-]?(light|bold)|W[1-9]))*\s*$/i
+
+export function weightFromFaceName(face: string): number {
+  for (const [pattern, weight] of FACE_WEIGHT_WORDS) {
+    const match = pattern.exec(face)
+    if (match) return weight === -1 ? Number(match[1]) * 100 : weight
+  }
+  return 400
+}
+
+function normalizeFaces(faces: SystemFontFace[]): SystemFontFace[] {
+  const unique = new Map<string, SystemFontFace>()
+  for (const face of faces) {
+    const name = face.name.trim()
+    if (!name || unique.has(name)) continue
+    unique.set(name, { name, weight: Math.min(1000, Math.max(1, Math.round(face.weight))), italic: face.italic })
+  }
+  return [...unique.values()]
+}
+
+/** macOS osascript 输出：[[PostScript 名, 字面名, NSFontManager 字重, traits]]。 */
+export function parseMacFontMembers(output: string): SystemFontFace[] {
+  const members = JSON.parse(output.trim()) as unknown
+  if (!Array.isArray(members)) return []
+  const faces: SystemFontFace[] = []
+  for (const member of members) {
+    if (!Array.isArray(member) || typeof member[0] !== 'string') continue
+    const nsWeight = typeof member[2] === 'number' ? member[2] : 5
+    const traits = typeof member[3] === 'number' ? member[3] : 0
+    faces.push({ name: member[0], weight: MAC_WEIGHTS[Math.min(15, Math.max(0, nsWeight))], italic: (traits & 1) === 1 })
+  }
+  return normalizeFaces(faces)
+}
+
+/**
+ * Windows 注册表 Fonts 键的值名形如「Microsoft YaHei & Microsoft YaHei UI (TrueType)」「Microsoft YaHei Bold & …」，
+ * 每段就是字体全名，正好是 CSS local() 认的名字。只取以族名开头的段。
+ */
+export function parseWindowsFontRegistry(names: string[], family: string): SystemFontFace[] {
+  const target = family.toLocaleLowerCase()
+  const faces: SystemFontFace[] = []
+  for (const raw of names) {
+    const value = raw.replace(/\s*\((TrueType|OpenType|All res)\)\s*$/i, '')
+    for (const part of value.split(' & ')) {
+      const name = part.trim()
+      const lower = name.toLocaleLowerCase()
+      if (lower !== target && !lower.startsWith(`${target} `)) continue
+      const rest = name.slice(family.length)
+      // 「Microsoft YaHei UI」这类同前缀的别的字体族要排除：剩余部分只能是字重/样式词
+      if (!STYLE_ONLY.test(rest)) continue
+      faces.push({ name, weight: weightFromFaceName(rest), italic: /\b(italic|oblique)\b/i.test(rest) })
+    }
+  }
+  return normalizeFaces(faces)
+}
+
+/** fontconfig 字重刻度 → CSS 字重。 */
+function fontconfigWeight(value: number): number {
+  const table: Array<[number, number]> = [[0, 100], [40, 200], [50, 300], [55, 350], [75, 400], [80, 400], [100, 500], [180, 600], [200, 700], [205, 800], [210, 900]]
+  let best = table[0]
+  for (const entry of table) if (Math.abs(entry[0] - value) < Math.abs(best[0] - value)) best = entry
+  return best[1]
+}
+
+/** `fc-list` 每行「PostScript 名\t全名\t字重\t倾斜」；全名可能是逗号分隔的多语言列表，取第一个。 */
+export function parseFontconfigFaces(output: string): SystemFontFace[] {
+  const faces: SystemFontFace[] = []
+  for (const line of output.split(/\r?\n/)) {
+    const [postscript = '', fullName = '', weight = '', slant = ''] = line.split('\t')
+    const italic = Number(slant) > 0
+    const cssWeight = fontconfigWeight(Number(weight) || 80)
+    if (postscript.trim()) faces.push({ name: postscript.trim(), weight: cssWeight, italic })
+    const full = fullName.split(',')[0]?.trim()
+    if (full) faces.push({ name: full, weight: cssWeight, italic })
+  }
+  return normalizeFaces(faces)
+}
+
+/** 一个字体族下各字重的本地字面名（PostScript 名或全名），供渲染层用 @font-face local() 按字符范围单独引用。 */
+export async function listFontFaces(family: string, platform = process.platform): Promise<SystemFontFace[]> {
+  const name = family.trim()
+  if (!name || name.length > 200) return []
+
+  if (platform === 'darwin') {
+    const script = [
+      'ObjC.import("AppKit")',
+      'function run(argv) {',
+      '  var members = $.NSFontManager.sharedFontManager.availableMembersOfFontFamily(argv[0])',
+      '  return JSON.stringify(members ? ObjC.deepUnwrap(members) : [])',
+      '}'
+    ].join('\n')
+    const { stdout } = await execFileAsync('/usr/bin/osascript', ['-l', 'JavaScript', '-e', script, name], {
+      encoding: 'utf8',
+      timeout: 10_000
+    })
+    return parseMacFontMembers(stdout)
+  }
+
+  if (platform === 'win32') {
+    const { stdout } = await execFileAsync('powershell.exe', [
+      '-NoLogo',
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      [
+        '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)',
+        "$keys = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts', 'HKCU:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts'",
+        '$names = foreach ($key in $keys) { if (Test-Path $key) { (Get-Item $key).GetValueNames() } }',
+        '@($names) | ConvertTo-Json -Compress'
+      ].join('; ')
+    ], {
+      encoding: 'utf8',
+      timeout: 10_000,
+      windowsHide: true,
+      maxBuffer: 4 * 1024 * 1024
+    })
+    const parsed = JSON.parse(stdout.replace(/^\uFEFF/, '').trim() || '[]') as unknown
+    const names = (Array.isArray(parsed) ? parsed : [parsed]).filter((item): item is string => typeof item === 'string')
+    return parseWindowsFontRegistry(names, name)
+  }
+
+  if (platform === 'linux') {
+    const { stdout } = await execFileAsync('fc-list', [`:family=${name.replace(/[\\:,=-]/g, (char) => `\\${char}`)}`, '--format', '%{postscriptname}\t%{fullname}\t%{weight}\t%{slant}\n'], {
+      encoding: 'utf8',
+      timeout: 10_000,
+      maxBuffer: 4 * 1024 * 1024
+    })
+    return parseFontconfigFaces(stdout)
+  }
+
+  return []
+}
+
+const fontFaceCache = new Map<string, Promise<SystemFontFace[]>>()
+
+/** 按族名缓存；失败不缓存。 */
+export function listFontFacesCached(family: string): Promise<SystemFontFace[]> {
+  const key = family.trim().toLocaleLowerCase()
+  let pending = fontFaceCache.get(key)
+  if (!pending) {
+    pending = listFontFaces(family)
+    fontFaceCache.set(key, pending)
+    pending.catch(() => { fontFaceCache.delete(key) })
+  }
+  return pending
+}
