@@ -811,6 +811,9 @@
   --glass-bg-card: rgba(var(--lyrics-ink-rgb), 0.14);
   --glass-border-card: rgba(var(--lyrics-ink-rgb), 0.16);
   --glass-blur-base: blur(20px);
+  /* 透镜墨色细边与浮起投影按舞台深浅取值（不跟应用主题）：浅舞台 strength 0.28 → 细边全开，深舞台 1 → 关。 */
+  --sm-lens-ink-edge: clamp(0, calc((1 - var(--lyrics-shadow-strength)) / 0.72), 1);
+  --sm-lens-lift-shadow: 0 6px 18px rgba(0, 0, 0, calc(0.26 * max(var(--lyrics-shadow-strength), 0.6)));
   box-shadow: 0 8px 22px -12px rgba(0, 0, 0, calc(0.5 * var(--lyrics-shadow-strength)));
 }
 

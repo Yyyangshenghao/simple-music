@@ -77,10 +77,10 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--sm-bg-base) 26%, transparent);
+  box-shadow: var(--sm-lens-lift-shadow);
   opacity: var(--lift, 0);
 }
-/* 玻璃边缘：中性高光细边，上沿亮、下沿弱。 */
+/* 玻璃边缘：中性高光细边，上沿亮、下沿弱；浅色主题下面再垫一道墨色细边（--sm-lens-ink-edge）。 */
 .tabLensRim {
   position: absolute;
   inset: 0;

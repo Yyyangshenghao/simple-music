@@ -431,7 +431,14 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
           <stop offset="0" stopColor="white" stopOpacity="0.5" />
           <stop offset="0.45" stopColor="white" stopOpacity="0.06" />
           <stop offset="1" stopColor="white" stopOpacity="0.2" />
+        </linearGradient>
+        {/* 墨色细边：上弱下强，与 --ctl-active-ring 的下沿墨线同语言；深色主题 --sm-lens-ink-edge 为 0 不显示。 */}
+        <linearGradient id={`${rimId}-ink`} x1="0.3" y1="0" x2="0.7" y2="1" gradientUnits="objectBoundingBox">
+          <stop offset="0" style={{ stopColor: 'var(--sm-text-primary)' }} stopOpacity="0.12" />
+          <stop offset="0.45" style={{ stopColor: 'var(--sm-text-primary)' }} stopOpacity="0.08" />
+          <stop offset="1" style={{ stopColor: 'var(--sm-text-primary)' }} stopOpacity="0.3" />
         </linearGradient></defs>
+        <motion.path d={outline} fill="none" stroke={`url(#${rimId}-ink)`} strokeWidth="1" vectorEffect="non-scaling-stroke" style={{ opacity: 'var(--sm-lens-ink-edge, 0)' }} />
         <motion.path d={outline} fill="none" stroke={`url(#${rimId})`} strokeWidth="1" vectorEffect="non-scaling-stroke" />
       </svg>
     </motion.span>}

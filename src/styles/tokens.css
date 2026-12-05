@@ -77,6 +77,9 @@
   --sm-switch-track-on:   rgba(255, 255, 255, 0.62);
   --sm-switch-thumb:      #ffffff;
   --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.30), 0 3px 8px rgba(0, 0, 0, 0.35);
+  /* 流体玻璃透镜：白色高光细边在深色下足够，墨色细边关闭；浮起投影取底色。 */
+  --sm-lens-ink-edge: 0;
+  --sm-lens-lift-shadow: 0 6px 18px color-mix(in srgb, var(--sm-bg-base) 26%, transparent);
 
   /* 字体:用户可在设置里自定义,留空则用此默认系统字体栈 */
   --sm-font-sans:      -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -146,6 +149,9 @@
     --sm-switch-track-on:   rgba(0, 0, 0, 0.82);
     --sm-switch-thumb:      #ffffff;
     --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.14), 0 3px 8px rgba(0, 0, 0, 0.12);
+    /* 流体玻璃透镜：浅底上白色细边看不见，补一道上弱下强的墨色细边；浮起投影改用真实暗影。 */
+    --sm-lens-ink-edge: 1;
+    --sm-lens-lift-shadow: 0 2px 5px rgba(0, 0, 0, 0.07), 0 8px 20px rgba(0, 0, 0, 0.14);
 
     --sm-color-success:  #166534;
     --sm-color-danger:   #b91c1c;
@@ -199,6 +205,9 @@
   --sm-switch-track-on:   rgba(0, 0, 0, 0.82);
   --sm-switch-thumb:      #ffffff;
   --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.14), 0 3px 8px rgba(0, 0, 0, 0.12);
+  /* 流体玻璃透镜：浅底上白色细边看不见，补一道上弱下强的墨色细边；浮起投影改用真实暗影。 */
+  --sm-lens-ink-edge: 1;
+  --sm-lens-lift-shadow: 0 2px 5px rgba(0, 0, 0, 0.07), 0 8px 20px rgba(0, 0, 0, 0.14);
 
   --sm-color-success:  #166534;
   --sm-color-danger:   #b91c1c;
@@ -250,6 +259,9 @@
   --sm-switch-track-on:   rgba(255, 255, 255, 0.62);
   --sm-switch-thumb:      #ffffff;
   --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.30), 0 3px 8px rgba(0, 0, 0, 0.35);
+  /* 流体玻璃透镜：白色高光细边在深色下足够，墨色细边关闭；浮起投影取底色。 */
+  --sm-lens-ink-edge: 0;
+  --sm-lens-lift-shadow: 0 6px 18px color-mix(in srgb, var(--sm-bg-base) 26%, transparent);
 
   --sm-color-success:  #7fdca4;
   --sm-color-danger:   #ff8b8b;
