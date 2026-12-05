@@ -201,7 +201,7 @@
 }
 .row:hover .addBtn,
 .row:focus-within .addBtn { opacity: 0.85; }
-.addBtn:hover { opacity: 1; color: var(--sm-text-primary); background: var(--sm-fill-hover); }
+.addBtn:hover { opacity: 1; color: var(--sm-text-hover); background: var(--sm-fill-hover); }
 
 .actionSlot { width: 26px; height: 26px; flex-shrink: 0; }
 

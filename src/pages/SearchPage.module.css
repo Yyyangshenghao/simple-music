@@ -54,7 +54,7 @@
   background: var(--sm-fill-active);
 }
 :is(.categories, .filters) button:hover, .viewAll:hover, .empty button:hover, .errors button:hover {
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
   background: var(--sm-fill-hover);
 }
 :is(.categories, .filters) button:active, .viewAll:active, .empty button:active, .errors button:active {

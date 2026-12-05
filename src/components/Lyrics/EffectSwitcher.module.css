@@ -43,7 +43,7 @@
   transition: color 0.18s ease, background 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.menuTabs button:hover { background: color-mix(in srgb, var(--particle-ink) 6%, transparent); color: var(--particle-ink); }
+.menuTabs button:hover { background: color-mix(in srgb, var(--particle-ink) 6%, transparent); color: var(--lyrics-hover, var(--particle-ink)); }
 .menuTabs button:active { transform: scale(0.94); transition-duration: 0.08s; }
 .menuTabs button[aria-selected='true'] {
   background: transparent;

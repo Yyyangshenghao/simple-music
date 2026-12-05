@@ -39,7 +39,7 @@
 
 .compact { position: relative; flex-shrink: 0; }
 .more { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--sm-text-secondary); cursor: pointer; transition: background 160ms, color 160ms; }
-.more:hover, .more[aria-expanded='true'] { background: var(--sm-fill-hover); color: var(--sm-text-primary); border-color: var(--sm-border); }
+.more:hover, .more[aria-expanded='true'] { background: var(--sm-fill-hover); color: var(--sm-text-hover); border-color: var(--sm-border); }
 .more:disabled { opacity: .35; cursor: default; }
 /* 菜单挂在带动画的标题区内，backdrop-filter 采样不到下方列表；底色本身要足够实，避免行内图标透出。 */
 .menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 224px; padding: 6px; border: 1px solid var(--glass-border-card); border-radius: 14px; background: linear-gradient(var(--glass-bg-modal), var(--glass-bg-modal)), color-mix(in srgb, var(--sm-bg-base) 82%, transparent); backdrop-filter: var(--glass-blur-modal) saturate(120%); -webkit-backdrop-filter: var(--glass-blur-modal) saturate(120%); box-shadow: var(--sm-shadow); animation: menuEnter 140ms var(--sm-ease-out); }

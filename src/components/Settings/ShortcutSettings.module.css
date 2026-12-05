@@ -35,7 +35,7 @@
 .recording { border-color: var(--sm-accent); background: var(--sm-fill-active); }
 .invalid { border-color: var(--sm-color-danger); }
 .clear { flex: 0 0 24px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--sm-text-muted); font-size: 18px; cursor: pointer; }
-.clear:hover { color: var(--sm-text-primary); background: var(--sm-fill-hover); }
+.clear:hover { color: var(--sm-text-hover); background: var(--sm-fill-hover); }
 .error { margin: 6px 0 0; color: var(--sm-color-danger); font-size: 10px; line-height: 1.5; }
 .options { padding: 8px 24px 22px; border-top: 1px solid var(--sm-border); }
 .option { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; }

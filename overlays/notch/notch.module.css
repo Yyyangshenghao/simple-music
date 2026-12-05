@@ -305,7 +305,7 @@ button:disabled {
 
 .ghost:hover {
   background: var(--notch-hover);
-  color: var(--notch-fg);
+  color: var(--sm-text-hover);
 }
 
 .main {
@@ -352,7 +352,7 @@ button:disabled {
 
 .heart:hover {
   background: var(--notch-hover);
-  color: var(--notch-fg);
+  color: var(--sm-text-hover);
 }
 
 .heart:active {
@@ -383,7 +383,7 @@ button:disabled {
 }
 
 .skip:not(:disabled):hover {
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 /* 播放键与播放栏一致：底色、描边、墨色取 --ctl-play-*，随界面风格切换。 */

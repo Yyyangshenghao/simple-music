@@ -390,6 +390,8 @@
 :root[data-text-tint] {
   --sm-text-emphasis: var(--sm-accent);
 }
+/* 悬停高亮：比选中项（--sm-text-emphasis）轻一档，轻染混 60% 主题色、明显直接到主题色；不染/单色时即正文色。 */
+:root { --sm-text-hover: color-mix(in oklab, var(--sm-text-primary), var(--sm-accent) calc(min(100%, 60% * var(--sm-ink-tint-k)))); }
 /* 标记色（正在播放的竖条/跳动柱、选中发光、播放键流光）：选了主题色就用主题色；
    单色时不声明，使用处写 var(--sm-mark, var(--ambient-1))，在元素上就地取（悬浮窗把封面色写在局部节点上）。 */
 :root[data-accent] { --sm-mark: var(--sm-accent); }

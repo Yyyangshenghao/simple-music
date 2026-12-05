@@ -2,7 +2,7 @@
 .slot { position: relative; height: 36px; flex-shrink: 0; }
 .buttonPosition { position: absolute; right: 8px; top: 0; width: 36px; height: 36px; }
 .toggle { position: absolute; inset: 0; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--glass-border-base); border-radius: 50%; color: var(--sm-text-secondary); background: var(--glass-bg-base); cursor: pointer; }
-.toggle:hover, .toggle[data-active='true'] { color: var(--sm-text-primary); background: var(--sm-fill-hover); }
+.toggle:hover, .toggle[data-active='true'] { color: var(--sm-text-hover); background: var(--sm-fill-hover); }
 .face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; }
 .toggle[data-state='complete'] { color: var(--sm-accent); }
 .toggle[data-state='complete'] .glyph svg { width: 21px; height: 21px; }

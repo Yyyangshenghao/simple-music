@@ -106,7 +106,7 @@
 
 .option:hover {
   background: var(--sm-fill-hover);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .option:focus-visible {

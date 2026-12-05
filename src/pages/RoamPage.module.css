@@ -89,7 +89,7 @@
   transition: background 150ms, border-color 150ms, color 150ms;
 }
 
-.scopeButton:hover:not(:disabled) { border-color: var(--sm-border-strong); color: var(--sm-text-primary); }
+.scopeButton:hover:not(:disabled) { border-color: var(--sm-border-strong); color: var(--sm-text-hover); }
 
 /* 与搜索页来源筛选同一规范：范围选中用浅填充，不用强调描边。 */
 .scopeButtonActive {
@@ -142,7 +142,7 @@
   color: var(--sm-text-secondary);
 }
 
-.savedSecondaryBtn:hover { color: var(--sm-text-primary); background: var(--sm-bg-overlay); }
+.savedSecondaryBtn:hover { color: var(--sm-text-hover); background: var(--sm-bg-overlay); }
 
 .savedPrimaryBtn {
   border: 0;
@@ -185,7 +185,7 @@
   cursor: pointer;
 }
 
-.editArtistsBtn:hover { color: var(--sm-text-primary); background: var(--glass-bg-card); }
+.editArtistsBtn:hover { color: var(--sm-text-hover); background: var(--glass-bg-card); }
 
 .library {
   display: grid;
@@ -243,7 +243,7 @@
 }
 
 .backBtn:hover,
-.resetBtn:hover { color: var(--sm-text-primary); background: var(--glass-bg-card); }
+.resetBtn:hover { color: var(--sm-text-hover); background: var(--glass-bg-card); }
 
 .trackList { display: flex; flex-direction: column; }
 

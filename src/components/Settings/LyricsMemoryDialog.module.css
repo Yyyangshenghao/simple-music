@@ -29,7 +29,7 @@
 .heading p { margin: 7px 0 0; color: var(--sm-text-secondary); font-size: 12px; }
 .close { display: grid; flex-shrink: 0; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--sm-text-secondary); transition: background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out); }
 .close svg, .forget svg { transition: transform 260ms var(--sm-ease-out); }
-.close:hover { background: var(--sm-fill-subtle); color: var(--sm-text-primary); }
+.close:hover { background: var(--sm-fill-subtle); color: var(--sm-text-hover); }
 .close:hover svg, .forget:hover svg { transform: rotate(90deg); }
 .close:active svg, .forget:active svg { transform: rotate(90deg) scale(0.82); }
 
@@ -75,7 +75,7 @@
 
 .forget { display: grid; flex-shrink: 0; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--sm-text-muted); opacity: 0.55; transition: opacity 160ms var(--sm-ease-out), background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out); }
 .list li:hover .forget, .forget:focus-visible { opacity: 1; }
-.forget:hover { background: var(--sm-bg-overlay); color: var(--sm-text-primary); }
+.forget:hover { background: var(--sm-bg-overlay); color: var(--sm-text-hover); }
 .list .empty { justify-content: center; padding: 40px 0; color: var(--sm-text-secondary); font-size: 13px; }
 .list .empty:hover { background: transparent; }
 
@@ -84,7 +84,7 @@
 .batch > span:first-child { margin-right: auto; }
 .muted { color: var(--sm-text-secondary); }
 .link { padding: 6px 0; border: 0; background: transparent; color: var(--sm-text-secondary); font-size: 12px !important; transition: color 160ms var(--sm-ease-out); }
-.link:hover { color: var(--sm-text-primary); }
+.link:hover { color: var(--sm-text-hover); }
 .confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .confirm p { flex: 1 1 280px; margin: 0; color: var(--sm-text-secondary); font-size: 12px; line-height: 1.6; }
 .confirm > div { display: flex; gap: 8px; }

@@ -21,7 +21,7 @@
 
 .control:hover:not(:disabled),
 .control:focus-visible {
-  color: var(--player-control-hover-color, var(--sm-text-primary));
+  color: var(--player-control-hover-color, var(--sm-text-hover));
 }
 
 .control:hover:not(:disabled) svg {

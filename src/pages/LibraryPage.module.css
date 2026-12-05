@@ -145,7 +145,7 @@
 .subTabIcon { display: inline-flex; flex: none; opacity: 0.85; }
 .subTabActive .subTabIcon { opacity: 1; }
 
-.subTab:hover { color: var(--sm-text-primary); }
+.subTab:hover { color: var(--sm-text-hover); }
 /* 选中项文字与图标跟随主题色。 */
 .subTab.subTabActive { background: var(--sm-bg-overlay); color: var(--sm-accent); }
 
@@ -248,7 +248,7 @@
 
 .clearBtn:hover {
   background: var(--sm-bg-overlay);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .folderList {
@@ -322,7 +322,7 @@
   transition: background 150ms, color 150ms;
 }
 
-.sortDirBtn:hover { color: var(--sm-text-primary); }
+.sortDirBtn:hover { color: var(--sm-text-hover); }
 
 
 .localTrackRow { display: flex; align-items: center; gap: 4px; min-width: 0; }

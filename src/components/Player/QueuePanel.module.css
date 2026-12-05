@@ -68,7 +68,7 @@
 .clearBtn:hover:not(:disabled),
 .clearBtn:focus-visible {
   background: var(--sm-fill-hover);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .clearBtn:disabled {
@@ -214,7 +214,7 @@
 .rowAction:hover:not(:disabled),
 .rowAction:focus-visible {
   background: var(--sm-fill-hover);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 /* 行按钮悬停动效：下一首的三角向前轻推、引线收短；移除的叉号转四分之一圈 */

@@ -42,7 +42,7 @@
 }
 
 .settingsButton:hover,
-.accountButton:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.accountButton:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .settingsButton:focus-visible,
 .accountButton:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 2px; }
 .settingsButton svg,

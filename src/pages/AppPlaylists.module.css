@@ -26,7 +26,7 @@
 .row > :first-child { flex: 1; min-width: 0; }
 .rowActions { display: flex; gap: 2px; }
 .rowActions button { padding: 6px 8px; border: none; border-radius: 8px; background: none; color: var(--sm-text-secondary); cursor: pointer; }
-.rowActions button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.rowActions button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .error { color: var(--sm-color-danger); font-size: 13px; }
 .syncSection { margin: -8px 0 24px; }
 .syncSection .buttons { margin-top: 0; }

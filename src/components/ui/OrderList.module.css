@@ -89,7 +89,7 @@
   transition: opacity 140ms var(--sm-ease-out), background-color 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out);
 }
 .row:hover .quiet:not(:disabled), .quiet[data-busy] { opacity: 1; }
-.quiet:hover:not(:disabled) { background: var(--sm-fill-subtle); color: var(--sm-text-primary); }
+.quiet:hover:not(:disabled) { background: var(--sm-fill-subtle); color: var(--sm-text-hover); }
 .quiet:disabled { cursor: default; }
 .row[data-reordering] .quiet { opacity: 0; }
 

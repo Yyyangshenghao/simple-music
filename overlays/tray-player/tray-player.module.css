@@ -223,7 +223,7 @@ button:disabled {
 
 .heart:hover {
   background: var(--tp-hover);
-  color: var(--tp-fg);
+  color: var(--sm-text-hover);
 }
 
 .heart:active {
@@ -256,7 +256,7 @@ button:disabled {
 
 .ghost:hover {
   background: var(--tp-hover);
-  color: var(--tp-fg);
+  color: var(--sm-text-hover);
 }
 
 .quit:hover {
@@ -323,7 +323,7 @@ button:disabled {
 }
 
 .skip:not(:disabled):hover {
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .skip:not(:disabled):hover svg {
@@ -366,7 +366,7 @@ button:disabled {
 
 .chip:hover {
   background: var(--tp-hover);
-  color: var(--tp-fg);
+  color: var(--sm-text-hover);
 }
 
 /* 选中态与顶栏、分段切换等风格化控件同源，随界面风格（简单/毛玻璃/流体玻璃）切换；未选中保持透明。 */
@@ -401,7 +401,7 @@ button:disabled {
 
 .mute:not(:disabled):hover {
   background: var(--tp-hover);
-  color: var(--tp-fg);
+  color: var(--sm-text-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {

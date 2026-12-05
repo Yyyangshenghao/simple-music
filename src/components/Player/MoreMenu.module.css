@@ -75,7 +75,7 @@
   transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out);
 }
 
-.closeBtn:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.closeBtn:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .closeBtn:active { background: var(--sm-fill-active); }
 
 .content {
@@ -141,7 +141,7 @@
 }
 .headLink:hover { background: var(--sm-fill-hover); }
 .headLink:active { background: var(--sm-fill-active); }
-.headLink:hover .textAction { color: var(--sm-text-primary); }
+.headLink:hover .textAction { color: var(--sm-text-hover); }
 
 .iconAction {
   display: grid;
@@ -156,7 +156,7 @@
   cursor: pointer;
   transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out);
 }
-.iconAction:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.iconAction:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .iconAction[data-danger]:hover { color: var(--sm-color-danger); }
 
 .sectionStatus {
@@ -203,7 +203,7 @@
   transition: background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out), box-shadow 160ms var(--sm-ease-out);
 }
 
-.segment:hover:not(:disabled):not([aria-checked='true']) { color: var(--sm-text-primary); }
+.segment:hover:not(:disabled):not([aria-checked='true']) { color: var(--sm-text-hover); }
 .segment:active:not(:disabled):not([aria-checked='true']) { background: var(--sm-fill-hover); }
 .segment[aria-checked='true'] { background: var(--ctl-active-bg); color: var(--ctl-active-text); box-shadow: var(--ctl-active-ring); font-weight: 600; cursor: default; }
 .segment:disabled { opacity: 0.4; cursor: default; }
@@ -311,7 +311,7 @@
   cursor: pointer;
   transition: color 140ms var(--sm-ease-out);
 }
-.textAction:hover { color: var(--sm-text-primary); }
+.textAction:hover { color: var(--sm-text-hover); }
 
 .optionRow {
   display: flex;

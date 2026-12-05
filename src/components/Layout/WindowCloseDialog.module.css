@@ -24,7 +24,7 @@
 }
 
 .remember { display: flex; align-items: center; gap: 8px; color: var(--sm-text-secondary); font-size: 12px; white-space: nowrap; cursor: pointer; }
-.remember:hover:not(:has(input:disabled)) { color: var(--sm-text-primary); }
+.remember:hover:not(:has(input:disabled)) { color: var(--sm-text-hover); }
 .rememberHint { margin: 6px 0 0 24px; color: var(--sm-text-secondary); font-size: 10px; line-height: 1.5; }
 
 .error {

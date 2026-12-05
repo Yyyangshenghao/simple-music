@@ -31,7 +31,7 @@
   grid-template-columns: 36px 1fr;
   background: var(--glass-bg-card);
   border-color: var(--glass-border-card);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .backBtn:focus-visible {

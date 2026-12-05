@@ -49,7 +49,7 @@
   transition: background 160ms ease, color 160ms ease;
 }
 
-.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 
 /* 二维码固定尺寸：加载、过期、刷新都在同一个框里切换，不跳动。 */
 .qrFrame {
@@ -127,4 +127,4 @@
   cursor: pointer;
 }
 
-.fallback:hover { color: var(--sm-text-primary); text-decoration: underline; }
+.fallback:hover { color: var(--sm-text-hover); text-decoration: underline; }

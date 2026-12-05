@@ -26,6 +26,7 @@
   /* 文字染色：控件墨色与选中项取歌词页算好的主题色混色，单独挂载时退回纯墨色。 */
   --tint-ink: var(--lyrics-tint-ink, rgb(var(--ink)));
   --emphasis-ink: var(--lyrics-emphasis, rgb(var(--ink)));
+  --hover-ink: var(--lyrics-hover, rgb(var(--ink)));
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -207,7 +208,7 @@
   transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.22s var(--ease);
 }
 
-.chip:hover { background: rgba(var(--ink), 0.07); color: color-mix(in srgb, var(--tint-ink) 88%, transparent); }
+.chip:hover { background: rgba(var(--ink), 0.07); color: var(--hover-ink); }
 .chip:active { transform: scale(0.94); transition-duration: 0.08s; }
 .chip[aria-checked='true'] { background: transparent; color: var(--ctl-active-text); cursor: default; }
 .chip[aria-checked='true']:active { transform: none; }
@@ -244,7 +245,7 @@
   transition: background 0.16s var(--ease), color 0.16s var(--ease), transform 0.2s var(--ease);
 }
 
-.iconButton:hover { background: rgba(var(--ink), 0.08); color: var(--tint-ink); }
+.iconButton:hover { background: rgba(var(--ink), 0.08); color: var(--hover-ink); }
 .iconButton:active { transform: scale(0.9); transition-duration: 0.08s; }
 .iconButton:focus-visible { outline: 2px solid rgba(var(--ink), 0.5); outline-offset: -2px; }
 .iconButton svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -389,7 +390,7 @@
   transition: background 0.16s var(--ease), color 0.16s var(--ease), scale 0.2s var(--ease);
 }
 
-.reset:hover { background: rgba(var(--ink), 0.13); color: var(--tint-ink); }
+.reset:hover { background: rgba(var(--ink), 0.13); color: var(--hover-ink); }
 .reset:active { scale: 0.94; }
 
 .row {
@@ -415,7 +416,7 @@
 }
 
 .row:hover output,
-.row:focus-within output { color: color-mix(in srgb, var(--tint-ink) 85%, transparent); }
+.row:focus-within output { color: var(--hover-ink); }
 
 /* 细轨滑块：悬停时轨道加粗、拇指放大，拖动时再大一圈。 */
 .slider {
@@ -476,7 +477,7 @@
   transition: background 0.16s var(--ease), color 0.16s var(--ease);
 }
 
-.disclosure:hover { background: rgba(var(--ink), 0.06); color: var(--tint-ink); }
+.disclosure:hover { background: rgba(var(--ink), 0.06); color: var(--hover-ink); }
 .disclosure:active { background: rgba(var(--ink), 0.1); }
 .disclosure svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.36s cubic-bezier(0.34, 1.4, 0.5, 1); }
 .disclosure:hover svg { transform: translateY(1px); }

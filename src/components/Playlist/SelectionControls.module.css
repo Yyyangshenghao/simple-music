@@ -14,7 +14,7 @@
   cursor: pointer;
   transition: color 160ms, background 160ms, border-color 160ms;
 }
-.toggle:hover { color: var(--sm-text-primary); border-color: var(--sm-border-strong); background: var(--sm-fill-hover); }
+.toggle:hover { color: var(--sm-text-hover); border-color: var(--sm-border-strong); background: var(--sm-fill-hover); }
 .toggle:disabled { opacity: .4; cursor: default; }
 .check {
   display: grid;

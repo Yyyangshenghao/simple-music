@@ -15,7 +15,7 @@
   cursor: pointer;
 }
 
-.trigger:hover { color: var(--sm-text-primary); }
+.trigger:hover { color: var(--sm-text-hover); }
 .trigger:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 3px; }
 .trigger svg {
   width: 10px;

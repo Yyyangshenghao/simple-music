@@ -88,6 +88,8 @@
 .panel {
   --lyrics-tint-ink: color-mix(in oklab, rgb(var(--lyrics-ink-rgb)), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
   --lyrics-emphasis: color-mix(in oklab, rgb(var(--lyrics-ink-rgb)), var(--sm-ink-tint) calc(min(100%, 80% * var(--sm-ink-tint-k))));
+  /* 悬停高亮：比选中项轻一档。 */
+  --lyrics-hover: color-mix(in oklab, rgb(var(--lyrics-ink-rgb)), var(--sm-ink-tint) calc(min(100%, 50% * var(--sm-ink-tint-k))));
   --ctl-surface: rgba(var(--lyrics-ink-rgb), 0.06);
   --ctl-ring: inset 0 0 0 1px rgba(var(--lyrics-ink-rgb), 0.1);
   --ctl-active-bg: linear-gradient(rgba(255, 255, 255, 0.07), transparent), rgba(var(--lyrics-ink-rgb), 0.14);
@@ -299,7 +301,7 @@
 .closeBtn:hover {
   grid-template-columns: 38px 1fr;
   background: var(--ctl-btn-hover-bg);
-  color: var(--lyrics-tint-ink);
+  color: var(--lyrics-hover);
 }
 
 .closeBtn:active {
@@ -682,7 +684,7 @@
 .emptySourceButton { padding: 7px 14px; border: 1px solid rgba(var(--lyrics-ink-rgb), 0.18); border-radius: 8px; background: rgba(var(--lyrics-ink-rgb), 0.06); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .emptySourceButton:hover { background: rgba(var(--lyrics-ink-rgb), 0.12); }
 .emptySourceLink { padding: 7px 14px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: color-mix(in srgb, var(--lyrics-tint-ink) 42%, transparent); font: inherit; font-size: 12px; cursor: pointer; transition: color 0.2s ease; }
-.emptySourceLink:hover { color: color-mix(in srgb, var(--lyrics-tint-ink) 78%, transparent); }
+.emptySourceLink:hover { color: var(--lyrics-hover); }
 /* 纯音乐不是缺失：正文用更从容的字号与字距，选择入口退为文字链接。 */
 .emptyInstrumental { font-size: 17px; font-weight: 500; letter-spacing: 0.12em; color: rgba(var(--lyrics-ink-rgb), 0.82); }
 /* 动态与 3D 舞台的空状态：浮在舞台中央，只有选择入口接收点击。 */
@@ -808,6 +810,7 @@
 .modeTabs {
   --sm-accent: var(--lyrics-emphasis);
   --sm-text-emphasis: var(--lyrics-emphasis);
+  --sm-text-hover: var(--lyrics-hover);
   --sm-text-primary: rgb(var(--lyrics-ink-rgb));
   --sm-text-secondary: color-mix(in srgb, var(--lyrics-tint-ink) 60%, transparent);
   --sm-bg-elevated: rgba(var(--lyrics-ink-rgb), 0.06);
@@ -1000,7 +1003,7 @@
 .railBtn svg { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
 
 .railBtn:hover {
-  color: var(--lyrics-tint-ink);
+  color: var(--lyrics-hover);
   background: var(--ctl-btn-hover-bg);
 }
 
@@ -1108,7 +1111,7 @@
   transition: color 160ms ease, background 160ms ease;
 }
 
-.layoutPresets button:hover { color: color-mix(in srgb, var(--lyrics-tint-ink) 86%, transparent); }
+.layoutPresets button:hover { color: var(--lyrics-hover); }
 
 .layoutPresets button[aria-pressed='true'] {
   background: rgba(var(--lyrics-ink-rgb), 0.13);
@@ -1140,7 +1143,7 @@
   transition: color 160ms ease, background 160ms ease;
 }
 
-.playerStyleSwitch button:hover:not([aria-checked='true']) { color: var(--lyrics-tint-ink); }
+.playerStyleSwitch button:hover:not([aria-checked='true']) { color: var(--lyrics-hover); }
 
 .playerStyleSwitch button[aria-checked='true'] {
   background: rgba(var(--lyrics-ink-rgb), 0.13);
@@ -1225,7 +1228,7 @@
   color: color-mix(in srgb, var(--lyrics-tint-ink) 50%, transparent);
 }
 
-.syncStep:hover { color: var(--lyrics-tint-ink); background: rgba(var(--lyrics-ink-rgb), 0.08); }
+.syncStep:hover { color: var(--lyrics-hover); background: rgba(var(--lyrics-ink-rgb), 0.08); }
 
 .syncValue {
   min-width: 48px;
@@ -1289,9 +1292,9 @@
   transition: transform 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out);
 }
 
-.sourceSetting:hover .sourceValue { background: rgba(var(--lyrics-ink-rgb), 0.17); color: var(--lyrics-tint-ink); }
+.sourceSetting:hover .sourceValue { background: rgba(var(--lyrics-ink-rgb), 0.17); color: var(--lyrics-hover); }
 .sourceSetting:active .sourceValue { background: rgba(var(--lyrics-ink-rgb), 0.23); }
-:global(html:not([data-icon-motion-off])) .sourceSetting:hover .sourceValue svg { transform: translateX(2px); color: var(--lyrics-tint-ink); }
+:global(html:not([data-icon-motion-off])) .sourceSetting:hover .sourceValue svg { transform: translateX(2px); color: var(--lyrics-hover); }
 @media (prefers-reduced-motion: reduce) { .sourceValue svg { transition: none; } .sourceSetting:hover .sourceValue svg { transform: none !important; } }
 
 /* KTV 行包裹（纯歌词模式的所有行）：字号统一，激活态靠 scale/亮度区分 */
@@ -1466,6 +1469,7 @@
   --lyrics-pop-opacity: 0.82;
   /* 浅色主题的主题色按浅底调深，暗场上只轻混，保住亮度 */
   --lyrics-emphasis: color-mix(in oklab, rgb(var(--lyrics-ink-rgb)), var(--sm-ink-tint) calc(min(50%, 30% * var(--sm-ink-tint-k))));
+  --lyrics-hover: color-mix(in oklab, rgb(var(--lyrics-ink-rgb)), var(--sm-ink-tint) calc(min(40%, 22% * var(--sm-ink-tint-k))));
 }
 
 /* 关闭「歌词换句动画」时纵深淡化直接到位，只保留悬停底色过渡。 */

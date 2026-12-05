@@ -52,7 +52,7 @@
   transition: background 160ms ease, color 160ms ease;
 }
 
-.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 
 /* 改动可能很长：只有中间内容滚动，标题和操作始终可见。 */
 .content {

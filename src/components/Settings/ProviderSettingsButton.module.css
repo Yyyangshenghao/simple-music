@@ -19,7 +19,7 @@
 }
 
 .trigger svg { width: 18px; height: 18px; transition: transform 0.2s cubic-bezier(0.4, 0, 1, 1); }
-.trigger:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.trigger:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .trigger:active { background: var(--sm-fill-active); }
 .trigger[data-open] { background: var(--sm-fill-subtle); color: var(--sm-text-primary); }
 /* 齿轮随开合拧两齿，与歌词设置齿轮一致。 */
@@ -69,7 +69,7 @@
 .heading h2 { margin: 0; font-size: 18px; font-weight: 650; }
 .close { display: grid; place-items: center; width: 32px; height: 32px; padding: 6px; border: 0; border-radius: 9px; background: transparent; color: var(--sm-text-secondary); cursor: pointer; }
 .close svg { width: 20px; height: 20px; }
-.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .close:active { background: var(--sm-fill-active); }
 .body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 20px; }
 .trigger:focus-visible, .close:focus-visible { outline: 2px solid var(--sm-text-primary); outline-offset: 2px; }

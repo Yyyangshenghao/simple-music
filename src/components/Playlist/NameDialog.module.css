@@ -58,7 +58,7 @@
   transition: background 160ms var(--sm-ease-out), transform 120ms var(--sm-ease-out), opacity 160ms;
 }
 .ghost { padding: 0 16px; border: 0; background: transparent; color: var(--sm-text-secondary); }
-.ghost:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.ghost:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .primary { min-width: 88px; padding: 0 22px; border: 0; background: var(--sm-accent); color: var(--sm-text-on-accent); font-weight: 600; box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--sm-accent) 80%, transparent); }
 .primary:hover:not(:disabled) { background: var(--sm-accent-warm); }
 .ghost:active, .primary:active:not(:disabled) { transform: scale(0.97); }
@@ -121,7 +121,7 @@
 /* 应用歌单 / 平台歌单切换：分段胶囊，选中项抬起。 */
 .tabs { display: flex; gap: 2px; margin-bottom: 14px; padding: 3px; border-radius: var(--sm-radius-pill); background: var(--ctl-surface); box-shadow: var(--ctl-ring); }
 .tabs button { flex: 1; height: 30px; border: 0; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-secondary); font: inherit; font-size: 12.5px; cursor: pointer; transition: background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out); }
-.tabs button:hover { color: var(--sm-text-primary); }
+.tabs button:hover { color: var(--sm-text-hover); }
 .tabs button[aria-selected='true'] { background: var(--ctl-active-bg); color: var(--ctl-active-text); font-weight: 600; box-shadow: var(--ctl-active-ring); }
 .tabs button:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sm-accent) 45%, transparent); }
 
@@ -130,7 +130,7 @@
 .privacy > span { display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* 锁即开关：上锁为私有，解锁为公开并转为强调色（锁梁动画见 LockGlyph）。 */
 .lock { display: grid; flex: 0 0 34px; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--sm-fill-subtle); color: var(--sm-text-secondary); cursor: pointer; transition: background 180ms var(--sm-ease-out), color 180ms var(--sm-ease-out), transform 120ms var(--sm-ease-out); }
-.lock:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.lock:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .lock:active:not(:disabled) { transform: scale(0.92); }
 .lock:disabled { opacity: .4; cursor: default; }
 .lock:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sm-accent) 45%, transparent); }

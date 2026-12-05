@@ -91,7 +91,7 @@
   cursor: pointer;
 }
 
-.status button:hover { color: var(--sm-text-primary); border-color: var(--sm-accent); }
+.status button:hover { color: var(--sm-text-hover); border-color: var(--sm-accent); }
 
 .content {
   container: recommendation / inline-size;
@@ -146,7 +146,7 @@
 }
 
 .redealButton:hover,
-.retryButton:hover { color: var(--sm-text-primary); border-color: var(--sm-accent); }
+.retryButton:hover { color: var(--sm-text-hover); border-color: var(--sm-accent); }
 
 .empty {
   width: 100%;

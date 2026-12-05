@@ -13,7 +13,7 @@
   cursor: pointer;
 }
 .trigger > span { color: var(--sm-accent); font-weight: 700; }
-.trigger:hover { color: var(--sm-text-primary); background: var(--sm-bg-overlay); }
+.trigger:hover { color: var(--sm-text-hover); background: var(--sm-bg-overlay); }
 .trigger:focus-visible, .close:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 3px; }
 
 .dialog {

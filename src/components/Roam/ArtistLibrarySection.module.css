@@ -75,7 +75,7 @@
   cursor: pointer;
 }
 
-.removeBtn:hover { background: var(--sm-bg-elevated); color: var(--sm-text-primary); }
+.removeBtn:hover { background: var(--sm-bg-elevated); color: var(--sm-text-hover); }
 
 .hint { font-size: 12px; color: var(--sm-text-secondary); margin: 10px 2px 0; }
 
@@ -130,7 +130,7 @@
 }
 
 .trackRow:hover .trackRemove { opacity: 1; }
-.trackRemove:hover { background: var(--sm-border); color: var(--sm-text-primary); }
+.trackRemove:hover { background: var(--sm-border); color: var(--sm-text-hover); }
 
 .addSection { margin-top: 8px; }
 
@@ -165,7 +165,7 @@
   cursor: pointer;
 }
 
-.addRow:hover { background: var(--sm-bg-elevated); color: var(--sm-text-primary); }
+.addRow:hover { background: var(--sm-bg-elevated); color: var(--sm-text-hover); }
 .addRow .trackName { color: inherit; }
 
 .addPlus { font-size: 14px; color: var(--sm-accent); flex-shrink: 0; }

@@ -16,7 +16,7 @@
 .heading p { cursor: text; }
 .heading .originalTitle { color: var(--sm-text-muted); font-size: 11px; }
 .close { display: grid; flex-shrink: 0; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-secondary); transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out); }
-.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .close:active { background: var(--sm-fill-active); }
 .notice { margin: 0 26px 12px; color: var(--sm-text-secondary); font-size: 12px; line-height: 1.6; }
 .searchPanel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-shrink: 0; padding: 0 26px 12px; }
@@ -27,7 +27,7 @@
 
 .searchModes { display: flex; flex-basis: 100%; gap: 4px; }
 .searchModes button { height: 24px; padding: 0 12px; border: 0; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-secondary); font-size: 12px !important; transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out); }
-.searchModes button:hover:not(:disabled) { color: var(--sm-text-primary); }
+.searchModes button:hover:not(:disabled) { color: var(--sm-text-hover); }
 .searchModes button[data-selected='true'] { background: var(--sm-fill-active); color: var(--sm-text-emphasis); font-weight: 500; }
 /* 歌词片段输入占满歌名 + 歌手两栏的位置，切换搜索方式时表单高度不变 */
 .searchForm .lyricField { flex: 2 1 218px; }
@@ -48,7 +48,7 @@
 .hitDrawer[data-open='false'] { pointer-events: none; }
 .hitDrawerInner { display: flex; flex-direction: column; gap: 1px; min-height: 0; overflow: hidden; }
 .hitToggle { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; height: 26px; margin-top: 2px; padding: 0 10px; border: 0; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-secondary); font-size: 11px !important; transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out); }
-.hitToggle:hover:not(:disabled) { background: var(--sm-fill-subtle); color: var(--sm-text-primary); }
+.hitToggle:hover:not(:disabled) { background: var(--sm-fill-subtle); color: var(--sm-text-hover); }
 .hitToggle svg { transition: transform 260ms var(--sm-ease-out); }
 .hitToggle[aria-expanded='true'] svg { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .hitDrawer, .hitToggle svg { transition: none; } }
@@ -90,7 +90,7 @@
 /* 未找到的来源在行右侧放重新查找图标；行本身留出右侧空间，避免与标签重叠。 */
 .sourceItem:has(> .retry) > .source { padding-right: 44px; }
 .retry { position: absolute; top: 50%; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; margin-top: -14px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--sm-text-secondary); cursor: pointer; transition: color 140ms var(--sm-ease-out), background 140ms var(--sm-ease-out); }
-.retry:hover:not(:disabled) { color: var(--sm-text-primary); background: var(--sm-fill-hover); }
+.retry:hover:not(:disabled) { color: var(--sm-text-hover); background: var(--sm-fill-hover); }
 .retry:active:not(:disabled) { background: var(--sm-fill-active); }
 .retry:disabled { cursor: default; }
 .retry[data-busy] svg { animation: lyricsRetrySpin 900ms linear infinite; }
@@ -126,7 +126,7 @@
 .line > span { display: block; color: var(--sm-text-secondary); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .details { color: var(--sm-text-secondary); font-size: 11px; line-height: 1.6; }
 .details summary { cursor: pointer; }
-.details summary:hover { color: var(--sm-text-primary); }
+.details summary:hover { color: var(--sm-text-hover); }
 .details p { margin: 6px 0; overflow-wrap: anywhere; }
 .previewEmpty { margin: 18px 0; color: var(--sm-text-muted); font-size: 12px; line-height: 1.8; }
 .footer { display: flex; flex-shrink: 0; justify-content: space-between; align-items: flex-end; gap: 20px; padding: 16px 20px 18px 26px; }
@@ -139,7 +139,7 @@
 .ghost, .primary { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; white-space: nowrap; transition: background 140ms var(--sm-ease-out), color 140ms var(--sm-ease-out), box-shadow 140ms var(--sm-ease-out); }
 .ghost { height: 28px; padding: 0 10px; border-radius: var(--sm-radius-pill); background: transparent; color: var(--sm-text-primary); font-size: 12px !important; }
 .ghost[data-size='sm'] { height: 26px; padding: 0 9px 0 8px; color: var(--sm-text-secondary); font-size: 11px !important; }
-.ghost:hover:not(:disabled) { background: var(--sm-fill-hover); box-shadow: var(--ctl-ring); color: var(--sm-text-primary); }
+.ghost:hover:not(:disabled) { background: var(--sm-fill-hover); box-shadow: var(--ctl-ring); color: var(--sm-text-hover); }
 .ghost:active:not(:disabled) { background: var(--sm-fill-active); }
 .ghost[aria-expanded='true'] { color: var(--sm-text-primary); }
 .primary { height: 36px; padding: 0 18px 0 15px; border-radius: var(--sm-radius-pill); background: var(--ctl-cta-bg); box-shadow: var(--ctl-cta-ring); color: var(--ctl-cta-text); font-size: 13px !important; font-weight: 600; }

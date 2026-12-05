@@ -14,7 +14,7 @@
 }
 
 .button svg { width: 19px; height: 19px; }
-.button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .button:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 2px; }
 .button:disabled { opacity: 0.45; cursor: default; }
 

@@ -68,7 +68,7 @@
   font-weight: 600;
 }
 
-.refreshAction:hover:not(:disabled) { color: var(--sm-text-primary); background: var(--glass-bg-card); }
+.refreshAction:hover:not(:disabled) { color: var(--sm-text-hover); background: var(--glass-bg-card); }
 .refreshAction:disabled { opacity: 0.45; cursor: wait; }
 
 .stage {
@@ -217,7 +217,7 @@
 }
 
 .stepRail button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; color: var(--sm-text-secondary); background: var(--glass-bg-base); border: 1px solid var(--glass-border-base); border-radius: 50%; cursor: pointer; }
-.stepRail button:hover:not(:disabled) { color: var(--sm-text-primary); background: var(--glass-bg-card); }
+.stepRail button:hover:not(:disabled) { color: var(--sm-text-hover); background: var(--glass-bg-card); }
 .stepRail button:disabled { opacity: 0.22; cursor: default; }
 .stepRail > span { width: 1px; height: 24px; background: var(--sm-border); }
 

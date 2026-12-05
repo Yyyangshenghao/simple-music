@@ -40,7 +40,7 @@
 
 .closeBtn:hover {
   background: var(--sm-bg-overlay);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
   border-color: var(--glass-border-card);
   box-shadow: var(--glow-soft);
 }
@@ -273,7 +273,7 @@
 
 .recenterBtn:hover {
   background: var(--sm-bg-overlay);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
   border-color: var(--glass-border-card);
   box-shadow: var(--glow-soft);
 }
@@ -340,7 +340,7 @@
   cursor: pointer;
 }
 
-.dockRemove:hover { background: var(--sm-border); color: var(--sm-text-primary); }
+.dockRemove:hover { background: var(--sm-border); color: var(--sm-text-hover); }
 
 .confirmBtn {
   flex-shrink: 0;
