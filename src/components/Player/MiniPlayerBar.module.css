@@ -127,7 +127,7 @@
 
 .artist {
   font-size: 11px;
-  color: var(--mp-fg-dim);
+  color: var(--mp-ctl);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
