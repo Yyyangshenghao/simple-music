@@ -309,8 +309,8 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  --sm-accent-warm: rgba(var(--lyrics-ink-rgb), 0.65);
-  --player-control-hover-color: rgb(var(--lyrics-ink-rgb));
+  --sm-accent-warm: color-mix(in srgb, var(--lyrics-tint-ink, rgb(var(--lyrics-ink-rgb))) 65%, transparent);
+  --player-control-hover-color: var(--lyrics-tint-ink, rgb(var(--lyrics-ink-rgb)));
 }
 
 .lyricsPlayer .center { gap: 10px; }

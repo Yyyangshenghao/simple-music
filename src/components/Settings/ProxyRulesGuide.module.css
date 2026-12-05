@@ -21,7 +21,7 @@
   transition: background 150ms, color 150ms;
 }
 .client:hover { color: var(--sm-text-primary); }
-.clientActive { background: var(--sm-bg-overlay); color: var(--sm-text-primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.clientActive { background: var(--sm-bg-overlay); color: var(--sm-text-emphasis); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 
 /* 整个弹窗内容可自由选中复制（应用其余地方默认不可选）。 */
 .body { user-select: text; -webkit-user-select: text; cursor: auto; }

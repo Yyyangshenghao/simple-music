@@ -23,6 +23,9 @@
   pointer-events: auto;
   transform-origin: 100% 0;
   --ink: var(--lyrics-ink-rgb, 255, 255, 255);
+  /* 文字染色：控件墨色与选中项取歌词页算好的主题色混色，单独挂载时退回纯墨色。 */
+  --tint-ink: var(--lyrics-tint-ink, rgb(var(--ink)));
+  --emphasis-ink: var(--lyrics-emphasis, rgb(var(--ink)));
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -57,7 +60,7 @@
   background:
     radial-gradient(120% 90% at 30% 20%, color-mix(in srgb, var(--ambient-1, #6d5bd0) 22%, transparent), transparent 70%),
     rgba(var(--ink), 0.05);
-  color: rgba(var(--ink), 0.7);
+  color: color-mix(in srgb, var(--tint-ink) 70%, transparent);
   isolation: isolate;
 }
 
@@ -121,7 +124,7 @@
 }
 
 .heroCaption strong {
-  color: rgb(var(--ink));
+  color: var(--tint-ink);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -134,7 +137,7 @@
 
 .heroCaption small {
   overflow: hidden;
-  color: rgba(var(--ink), 0.62);
+  color: color-mix(in srgb, var(--tint-ink) 62%, transparent);
   font-size: 11px;
   line-height: 15px;
   white-space: nowrap;
@@ -197,14 +200,14 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: rgba(var(--ink), 0.6);
+  color: color-mix(in srgb, var(--tint-ink) 60%, transparent);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
   transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.22s var(--ease);
 }
 
-.chip:hover { background: rgba(var(--ink), 0.07); color: rgba(var(--ink), 0.88); }
+.chip:hover { background: rgba(var(--ink), 0.07); color: color-mix(in srgb, var(--tint-ink) 88%, transparent); }
 .chip:active { transform: scale(0.94); transition-duration: 0.08s; }
 .chip[aria-checked='true'] { background: transparent; color: var(--ctl-active-text); cursor: default; }
 .chip[aria-checked='true']:active { transform: none; }
@@ -236,12 +239,12 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: rgba(var(--ink), 0.66);
+  color: color-mix(in srgb, var(--tint-ink) 66%, transparent);
   cursor: pointer;
   transition: background 0.16s var(--ease), color 0.16s var(--ease), transform 0.2s var(--ease);
 }
 
-.iconButton:hover { background: rgba(var(--ink), 0.08); color: rgb(var(--ink)); }
+.iconButton:hover { background: rgba(var(--ink), 0.08); color: var(--tint-ink); }
 .iconButton:active { transform: scale(0.9); transition-duration: 0.08s; }
 .iconButton:focus-visible { outline: 2px solid rgba(var(--ink), 0.5); outline-offset: -2px; }
 .iconButton svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -261,14 +264,14 @@
   align-items: center;
   justify-content: space-between;
   padding-left: 4px;
-  color: rgb(var(--ink));
+  color: var(--tint-ink);
   font-size: 14px;
   font-weight: 600;
 }
 
 .galleryHead small {
   margin-left: 6px;
-  color: rgba(var(--ink), 0.45);
+  color: color-mix(in srgb, var(--tint-ink) 45%, transparent);
   font-size: 12px;
   font-weight: 400;
 }
@@ -312,7 +315,7 @@
   background:
     radial-gradient(120% 90% at 30% 20%, color-mix(in srgb, var(--ambient-1, #6d5bd0) 22%, transparent), transparent 70%),
     rgba(var(--ink), 0.05);
-  color: rgba(var(--ink), 0.7);
+  color: color-mix(in srgb, var(--tint-ink) 70%, transparent);
   transition: transform 0.2s var(--ease);
 }
 
@@ -335,14 +338,14 @@
 
 .cardLabel {
   padding: 0 3px;
-  color: rgba(var(--ink), 0.72);
+  color: color-mix(in srgb, var(--tint-ink) 72%, transparent);
   font-size: 12px;
   font-weight: 500;
   transition: color 0.16s;
 }
 
 .card:hover .cardLabel,
-.card[aria-checked='true'] .cardLabel { color: rgb(var(--ink)); }
+.card[aria-checked='true'] .cardLabel { color: var(--emphasis-ink); }
 .card[aria-checked='true'] .cardLabel { font-weight: 600; }
 
 /* ── 参数组 ── */
@@ -367,7 +370,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 26px;
-  color: rgba(var(--ink), 0.45);
+  color: color-mix(in srgb, var(--tint-ink) 45%, transparent);
   font-size: 11px;
   letter-spacing: 0.06em;
 }
@@ -378,7 +381,7 @@
   border: 0;
   border-radius: 999px;
   background: rgba(var(--ink), 0.07);
-  color: rgba(var(--ink), 0.78);
+  color: color-mix(in srgb, var(--tint-ink) 78%, transparent);
   font: inherit;
   font-size: 11px;
   letter-spacing: 0;
@@ -386,7 +389,7 @@
   transition: background 0.16s var(--ease), color 0.16s var(--ease), scale 0.2s var(--ease);
 }
 
-.reset:hover { background: rgba(var(--ink), 0.13); color: rgb(var(--ink)); }
+.reset:hover { background: rgba(var(--ink), 0.13); color: var(--tint-ink); }
 .reset:active { scale: 0.94; }
 
 .row {
@@ -395,7 +398,7 @@
   align-items: center;
   gap: 10px;
   min-height: 36px;
-  color: rgba(var(--ink), 0.78);
+  color: color-mix(in srgb, var(--tint-ink) 78%, transparent);
   font-size: 12px;
 }
 
@@ -405,14 +408,14 @@
 
 .row output {
   min-width: 40px;
-  color: rgba(var(--ink), 0.52);
+  color: color-mix(in srgb, var(--tint-ink) 52%, transparent);
   font-variant-numeric: tabular-nums;
   text-align: right;
   transition: color 0.16s;
 }
 
 .row:hover output,
-.row:focus-within output { color: rgba(var(--ink), 0.85); }
+.row:focus-within output { color: color-mix(in srgb, var(--tint-ink) 85%, transparent); }
 
 /* 细轨滑块：悬停时轨道加粗、拇指放大，拖动时再大一圈。 */
 .slider {
@@ -466,14 +469,14 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: rgba(var(--ink), 0.66);
+  color: color-mix(in srgb, var(--tint-ink) 66%, transparent);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
   transition: background 0.16s var(--ease), color 0.16s var(--ease);
 }
 
-.disclosure:hover { background: rgba(var(--ink), 0.06); color: rgb(var(--ink)); }
+.disclosure:hover { background: rgba(var(--ink), 0.06); color: var(--tint-ink); }
 .disclosure:active { background: rgba(var(--ink), 0.1); }
 .disclosure svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.36s cubic-bezier(0.34, 1.4, 0.5, 1); }
 .disclosure:hover svg { transform: translateY(1px); }

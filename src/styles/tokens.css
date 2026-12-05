@@ -385,7 +385,12 @@
 
 /* ── 无障碍：去除动画 ── */
 
-/* 文字染色开启时，重点文字（正在播放的歌名、选中项、文字操作悬停）直接用主题色 */
+/* 文字染色开启时，重点文字（正在播放的歌名、选中项、文字操作悬停）直接用主题色；
+   毛玻璃/流体的播放键与主操作同属重点，墨色一并换成主题色（简单风格本就是强调色实底）。 */
 :root[data-text-tint] {
   --sm-text-emphasis: var(--sm-accent);
+}
+:root[data-text-tint]:not([data-surface-style='plain']) {
+  --ctl-play-ink: var(--sm-text-emphasis);
+  --ctl-cta-text: var(--sm-text-emphasis);
 }

@@ -11,7 +11,7 @@
 
 .themes button[aria-pressed='true'] {
   background: var(--sm-fill-hover);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-emphasis);
 }
 
 .themes button[aria-pressed='true']:active {

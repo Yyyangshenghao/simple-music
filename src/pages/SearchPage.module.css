@@ -50,7 +50,7 @@
 .filters button { font-size: 12px; }
 .filters button > span:first-child { display: grid; place-items: center; }
 :is(.categories, .filters) button[aria-pressed='true'] {
-  color: var(--sm-text-primary);
+  color: var(--sm-text-emphasis);
   background: var(--sm-fill-active);
 }
 :is(.categories, .filters) button:hover, .viewAll:hover, .empty button:hover, .errors button:hover {

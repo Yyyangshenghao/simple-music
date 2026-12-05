@@ -163,7 +163,7 @@
   box-shadow: var(--ctl-active-ring);
 }
 /* 选中色只画在胶囊内的副本上；真实标签用主文字色，拖动离开胶囊后在轨道上仍看得清。 */
-:global(:root:not([data-surface-style='liquid'])) .subTab.subTabActive { color: var(--sm-text-primary); }
+:global(:root:not([data-surface-style='liquid'])) .subTab.subTabActive { color: var(--sm-text-emphasis); }
 .tabPillInk {
   position: absolute;
   top: 3px;

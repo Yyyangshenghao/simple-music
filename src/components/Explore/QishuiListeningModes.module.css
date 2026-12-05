@@ -92,7 +92,7 @@
 
 .more { color: var(--sm-text-secondary); }
 .more .icon { color: inherit; }
-.more[aria-pressed='true'] { color: var(--sm-text-primary); }
+.more[aria-pressed='true'] { color: var(--sm-text-emphasis); }
 .chevron { flex: none; transition: transform 160ms var(--sm-ease-out); }
 .more[aria-expanded='true'] .chevron { transform: rotate(180deg); }
 

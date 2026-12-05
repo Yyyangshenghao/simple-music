@@ -95,7 +95,7 @@
 .scopeButtonActive {
   border-color: var(--sm-border-strong);
   background: var(--sm-fill-active);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-emphasis);
 }
 
 .scopeHint { margin: -12px 0 18px; color: var(--sm-text-secondary); font-size: 11px; }
