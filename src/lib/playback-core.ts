@@ -25,12 +25,21 @@ const SCROBBLE_MIN_SECONDS = 20
 export type PlaybackEngine = Pick<AudioEngine,
   'load' | 'play' | 'pause' | 'seek' | 'setVolume' | 'setPlaybackRate' | 'clearSource'
   | 'getFrequencyData' | 'hasSource' | 'position' | 'destroy'
-> & Partial<Pick<AudioEngine, 'preloadAudio' | 'waitForPreload' | 'releasePreloads' | 'setKaraoke' | 'prepareAlternate'>>
+> & Partial<Pick<AudioEngine, 'preloadAudio' | 'waitForPreload' | 'releasePreloads' | 'setKaraoke' | 'prepareAlternate' | 'armNext' | 'disarmNext'>>
 type ApplePlayback = Pick<AppleMusicPlayback, 'load' | 'command' | 'stop' | 'lyricPosition'>
 type PlaybackResolverPort = Pick<PlaybackResolver,
   'sourceOrder' | 'attempts' | 'failureMessage' | 'next' | 'abort' | 'complete'
   | 'completeExternal' | 'ignoreUrl' | 'recordExternalMediaFailure'
 > & Partial<Pick<PlaybackResolver, 'defersTrial'>>
+
+export interface TrackTransition {
+  mode: 'off' | 'gapless' | 'crossfade'
+  /** 交叉淡化秒数，仅 crossfade 生效 */
+  seconds: number
+}
+
+/** 进入当前曲最后这么多秒（再加淡化时长）才预备下一首，避免整首歌都占着第二份下载。 */
+const ARM_AHEAD_SEC = 30
 
 export interface PlaybackCoreDependencies {
   getState(): PlaybackPlayer
@@ -51,6 +60,10 @@ export interface PlaybackCoreDependencies {
   fetchOfflineStatus(track: Track): Promise<OfflineCacheStatus>
   offlineFileUrl(status: OfflineCacheStatus, track: Track): string | null
   getPreloadedResolution(track: Track, quality: AudioQuality): PreloadedResolution | undefined
+  /** 相邻曲预解析过期时重新取地址，完成后再读 getPreloadedResolution。 */
+  refreshPreloadedResolution?(track: Track, quality: AudioQuality): Promise<void>
+  /** 自然播完时的歌曲衔接方式；未提供视为关闭。 */
+  getTrackTransition?(): TrackTransition
   audioDiskCacheKey(track: Track, quality: string): string
   accountSession(source: 'netease' | 'qq'): number | null
   capturePlaybackAccount(source: 'netease' | 'qq'): Promise<string | null>
@@ -212,6 +225,12 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
     onPlayFromQueue = cb
   }
 
+  // 自然播完后将要播放的曲目（不改动队列）；单曲循环、队列为空等情况返回 null，不做衔接预备。
+  let peekAutoNext: (() => Track | null) | null = null
+  function registerAutoNextPeek(cb: () => Track | null): void {
+    peekAutoNext = cb
+  }
+
   // 特殊播放模式可在自然结束时优先接管走序；返回 true 表示已处理，不再落到普通队列。
   let onTrackEndedInterceptor: (() => boolean) | null = null
   function registerTrackEndedInterceptor(cb: () => boolean): () => void {
@@ -266,6 +285,159 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
     offlineStatus?: OfflineCacheStatus
   } | null = null
   let switchFallback: { active: ActivePlayback; state: PlaybackPlayer } | null = null
+
+  /** 已交给引擎静音缓冲的下一首，以及它起播后应提交的候选信息。 */
+  interface ArmedNext {
+    session: number
+    key: string
+    track: Track
+    kind: 'external' | 'offline' | 'local'
+    candidate: PlaybackCandidate | null
+    load: EngineLoad
+    offlineStatus?: OfflineCacheStatus
+    /** 离线文件音质不符而改走在线时，保留它作为在线失败后的兜底 */
+    offlineFallback?: { status: OfflineCacheStatus; url: string }
+  }
+  let armed: ArmedNext | null = null
+  /** 正在准备（或已确认无法预备）的下一首，同一会话内不重复尝试。 */
+  let arming: { session: number; key: string } | null = null
+  /** 引擎已接替出声、等待队列 loadTrack 认领的下一首。 */
+  let handoff: { armed: ArmedNext; loadId: number } | null = null
+
+  function trackIdentity(track: Track): string {
+    return `${track.source}:${String(track.mid ?? track.id ?? '')}`
+  }
+
+  function disarm(): void {
+    armed = null
+    arming = null
+    engine?.disarmNext?.()
+  }
+
+  function transitionOverlap(transition: TrackTransition, next: Track): number {
+    if (transition.mode !== 'crossfade') return 0
+    const seconds = Math.max(0, Math.min(12, transition.seconds))
+    const current = get().duration
+    const upcoming = (next.duration ?? 0) / 1000
+    // 短曲不让淡化吃掉太多正文
+    return Math.min(seconds, current > 0 ? current / 3 : seconds, upcoming > 0 ? upcoming / 3 : seconds)
+  }
+
+  /** 播放进度推进时检查是否该预备下一首；条件不满足就撤下已有预备。 */
+  function maybeArmNext(position: number): void {
+    const eng = engine
+    const active = activePlayback
+    const transition = deps.getTrackTransition?.()
+    const state = get()
+    if (!eng?.armNext || !transition || transition.mode === 'off' || !active?.engineLoadId || !active.autoplay
+      || active.accompaniment || active.seamless || stopAfterCurrentCb
+      || String(state.contextId ?? '').startsWith('shuange:') || !(state.duration > 0)) {
+      if (armed || arming) disarm()
+      return
+    }
+    const next = peekAutoNext?.() ?? null
+    if (!next || next.pending || next.source === 'apple' || next.source === 'bilibili') {
+      if (armed || arming) disarm()
+      return
+    }
+    const overlap = transitionOverlap(transition, next)
+    if (state.duration - position > ARM_AHEAD_SEC + overlap) return
+    const key = `${trackIdentity(next)}:${state.quality}`
+    if (armed && (armed.key !== key || armed.session !== loadSession)) disarm()
+    if (armed) {
+      eng.armNext({ url: armed.load.url, startAt: 0, cacheKey: armed.load.cacheKey, cacheContext: armed.load.cacheContext }, overlap)
+      return
+    }
+    if (arming?.key === key && arming.session === loadSession) return
+    if (arming) disarm()
+    arming = { session: loadSession, key }
+    void prepareArmed(next, key, loadSession)
+  }
+
+  /** 按 loadTrack 的同一取舍算出下一首的起播地址；需要解析器搜索换源的情况不预备。 */
+  async function prepareArmed(track: Track, key: string, session: number): Promise<void> {
+    const quality = get().quality
+    const stale = () => session !== loadSession || arming?.key !== key || arming.session !== session
+    let result: Omit<ArmedNext, 'session' | 'key' | 'track'> | null = null
+    try {
+      if (track.source === 'local') {
+        const url = deps.localAudioUrl(track)
+        if (url) result = { kind: 'local', candidate: null, load: { url } }
+      } else {
+        const offlineStatus = await deps.fetchOfflineStatus(track).catch(() => null)
+        if (stale()) return
+        const offlineUrl = offlineStatus ? deps.offlineFileUrl(offlineStatus, track) : null
+        if (offlineStatus && offlineUrl && (offlineStatus.state === 'downloaded'
+          || offlineQualityUsable(offlineStatus.quality, quality, () => isProviderId(track.source) && deps.isParticipating(track.source)))) {
+          result = { kind: 'offline', candidate: null, load: { url: offlineUrl }, offlineStatus }
+        } else if (isProviderId(track.source) && deps.isParticipating(track.source)) {
+          const providerState = deps.getSourcePreferences()
+          const resolver = deps.createResolver(track, quality, {
+            playbackOrder: providerState.playbackOrder.filter(deps.isParticipating),
+            preferOriginSource: providerState.preferOriginSource,
+            multiSourceFallback: providerState.multiSourceFallback,
+          })
+          const shortcut = canUseOriginPlaybackShortcut(track.source, resolver.sourceOrder[0])
+          resolver.abort()
+          if (shortcut) {
+            let preloaded = track.url ? undefined : deps.getPreloadedResolution(track, quality)
+            if (!track.url && !preloaded && deps.refreshPreloadedResolution) {
+              await deps.refreshPreloadedResolution(track, quality)
+              if (stale()) return
+              preloaded = deps.getPreloadedResolution(track, quality)
+            }
+            // 试听片段交给普通起播流程找完整音频
+            const url = track.url ?? (preloaded?.trial ? undefined : preloaded?.url)
+            if (url) {
+              const level = preloaded?.level ?? track.quality ?? quality
+              const candidate: PlaybackCandidate = {
+                source: track.source,
+                track,
+                quality: { id: level, label: preloaded?.quality ?? (track.url ? '直链' : String(level)), rank: 0 },
+                url,
+                trial: false,
+              }
+              result = { kind: 'external', candidate, load: engineLoadFor(track, candidate, !track.url, false),
+                offlineFallback: offlineStatus && offlineUrl ? { status: offlineStatus, url: offlineUrl } : undefined }
+            }
+          }
+        }
+      }
+    } catch {
+      result = null
+    }
+    if (stale() || !result) return
+    const transition = deps.getTrackTransition?.()
+    if (!transition || transition.mode === 'off') return
+    armed = { session, key, track, ...result }
+    ensureEngine().armNext?.({ url: result.load.url, startAt: 0, cacheKey: result.load.cacheKey, cacheContext: result.load.cacheContext },
+      transitionOverlap(transition, track))
+  }
+
+  /** 引擎到衔接点时再核对一遍：队列、播放模式或睡眠定时变了就放弃，等自然结束。 */
+  function shouldAdvance(): boolean {
+    const active = activePlayback
+    const transition = deps.getTrackTransition?.()
+    if (!armed || armed.session !== loadSession || !active?.autoplay || !transition || transition.mode === 'off'
+      || stopAfterCurrentCb || String(get().contextId ?? '').startsWith('shuange:')) return false
+    const next = peekAutoNext?.() ?? null
+    return !!next && trackIdentity(next) === trackIdentity(armed.track)
+  }
+
+  function handleAdvance(loadId: number): void {
+    const current = armed
+    armed = null
+    arming = null
+    if (!current) return
+    handoff = { armed: current, loadId }
+    trackEnded()
+    if (handoff?.loadId === loadId) {
+      // 队列没有认领（理论上不会发生）：停下已接替的音频，避免界面与声音不一致。
+      handoff = null
+      ensureEngine().clearSource()
+      set({ status: 'paused' })
+    }
+  }
 
   function metadata(state: PlaybackPlayer): PlaybackMetadata {
     const { actualSource, resolvedTrack, resolution, currentQuality, playbackTransport, playbackAttempts } = state
@@ -407,10 +579,7 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
       })
       return
     }
-    // 兜底平台（B 站用户上传视频）的音频只在线播放，不写播放缓存；汽水音乐的缓存与下载未接入（server 端不认 qishui）。
-    const cacheKey = candidate.trial || !cacheable || active.offlineFailed || isFallbackOnlyProvider(candidate.source) || candidate.source === 'qishui'
-      ? undefined
-      : deps.audioDiskCacheKey(candidate.track, candidate.quality.id)
+    const load = engineLoadFor(active.originTrack, candidate, cacheable, !!active.offlineFailed)
     set({
       status: active.autoplay ? 'loading' : 'paused',
       currentQuality: candidate.quality.label,
@@ -420,19 +589,7 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
       playbackAttempts: [...(active.resolver?.attempts ?? [])],
     })
     const eng = ensureEngine()
-    const originSource = active.originTrack.source
-    const resolvedSource = candidate.source
-    const cacheContext = cacheKey && (originSource === 'netease' || originSource === 'qq' || originSource === 'kugou')
-      && (resolvedSource === 'netease' || resolvedSource === 'qq' || resolvedSource === 'kugou')
-      ? {
-          originSource,
-          originId: String(active.originTrack.id),
-          resolvedSource,
-          resolvedId: String(candidate.track.mid ?? candidate.track.id),
-          quality: String(candidate.quality.id),
-        }
-      : undefined
-    const loadId = loadOriginal(active, { url: candidate.url, cacheKey, cacheContext })
+    const loadId = loadOriginal(active, load)
     active.engineLoadId = loadId
     eng.setVolume(get().volume)
     if (active.autoplay) {
@@ -442,6 +599,27 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
         void advancePlayback(reason)
       })
     }
+  }
+
+  /** 在线候选的引擎加载参数：缓存键与跨源缓存语境，实际起播与衔接预备共用。 */
+  function engineLoadFor(originTrack: Track, candidate: PlaybackCandidate, cacheable: boolean, offlineFailed: boolean): EngineLoad {
+    // 兜底平台（B 站用户上传视频）的音频只在线播放，不写播放缓存；汽水音乐的缓存与下载未接入（server 端不认 qishui）。
+    const cacheKey = candidate.trial || !cacheable || offlineFailed || isFallbackOnlyProvider(candidate.source) || candidate.source === 'qishui'
+      ? undefined
+      : deps.audioDiskCacheKey(candidate.track, candidate.quality.id)
+    const originSource = originTrack.source
+    const resolvedSource = candidate.source
+    const cacheContext = cacheKey && (originSource === 'netease' || originSource === 'qq' || originSource === 'kugou')
+      && (resolvedSource === 'netease' || resolvedSource === 'qq' || resolvedSource === 'kugou')
+      ? {
+          originSource,
+          originId: String(originTrack.id),
+          resolvedSource,
+          resolvedId: String(candidate.track.mid ?? candidate.track.id),
+          quality: String(candidate.quality.id),
+        }
+      : undefined
+    return { url: candidate.url, cacheKey, cacheContext }
   }
 
   function loadOfflineCandidate(active: ActivePlayback): boolean {
@@ -620,6 +798,7 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
         listening?.clock.sample(s, now())
         set({ position: s })
         resumeListening()
+        maybeArmNext(s)
       },
       onDuration: (d) => {
         if (!activePlayback?.engineLoadId || get().currentTrack?.source === 'apple') return
@@ -687,7 +866,9 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
       },
       onEnded: () => {
         if (activePlayback?.engineLoadId && get().currentTrack?.source !== 'apple') trackEnded()
-      }
+      },
+      shouldAdvance,
+      onAdvance: handleAdvance,
     })
     return engine
   }
@@ -845,7 +1026,13 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
     },
     async loadTrack(track, opts) {
       if (disposed) return
-      const seamless = !!opts?.seamless && !!activePlayback && ensureEngine().hasSource
+      // 自然播完时引擎已让预备曲接替出声：同一首、从头自动播放才认领，否则照常重新加载。
+      const adopted = handoff && !opts?.seamless && !opts?.accompaniment && opts?.startAt === undefined
+        && (opts?.autoplay ?? true) && trackIdentity(handoff.armed.track) === trackIdentity(track) ? handoff : null
+      handoff = null
+      armed = null
+      arming = null
+      const seamless = !adopted && !!opts?.seamless && !!activePlayback && ensureEngine().hasSource
       if (seamless && activePlayback) {
         switchFallback ??= { active: activePlayback, state: get() }
         if (!get().accompaniment && activePlayback.engineLoad && get().actualSource) {
@@ -870,7 +1057,7 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
       // 切歌/重载统一终止旧解析会话，晚到的搜索、URL 和媒体回调都不得写回。
       activePlayback?.resolver?.abort()
       activePlayback = null
-      if (!seamless) {
+      if (!seamless && !adopted) {
         if (String(opts?.contextId ?? '').startsWith('shuange:') && String(get().contextId ?? '').startsWith('shuange:')) eng.clearSource(true)
         else eng.clearSource()
       }
@@ -890,7 +1077,7 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
         playbackTransport: null,
         playbackAttempts: [],
         contextId: nextContextId,
-        status: autoplay ? seamless ? get().status : 'loading' : 'paused',
+        status: autoplay ? adopted ? 'playing' : seamless ? get().status : 'loading' : 'paused',
         position: startAt,
         duration: (track.duration ?? 0) / 1000,
         currentQuality: null,
@@ -913,6 +1100,24 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
         preferredSource: opts?.preferredSource,
       }
       activePlayback = active
+
+      if (adopted) {
+        const { armed: prepared, loadId } = adopted
+        active.originTrack = prepared.track
+        active.candidate = prepared.candidate
+        active.candidateKind = prepared.kind
+        active.offlineStatus = prepared.offlineStatus
+        active.offlineFallback = prepared.offlineFallback
+        active.engineLoad = prepared.load
+        if (prepared.candidate) {
+          active.resolver = createResolver(active)
+          active.resolver.ignoreUrl(prepared.candidate.source, prepared.candidate.url)
+        }
+        active.engineLoadId = loadId
+        eng.setVolume(get().volume)
+        commitPlayableCandidate(loadId)
+        return
+      }
 
       if (seamless && !accompaniment && originalAudio && originalAudio.quality === get().quality
         && (!isProviderId(originalAudio.metadata.actualSource) || deps.isParticipating(originalAudio.metadata.actualSource))) {
@@ -1085,7 +1290,11 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
     onTrackEnded = null
     onPlayFromQueue = null
     onTrackEndedInterceptor = null
+    peekAutoNext = null
     stopAfterCurrentCb = null
+    armed = null
+    arming = null
+    handoff = null
   }
 
   return {
@@ -1096,6 +1305,7 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
     registerTrackEndedHandler,
     registerPlayFromQueueHandler,
     registerTrackEndedInterceptor,
+    registerAutoNextPeek,
     setStopAfterCurrent,
   }
 }

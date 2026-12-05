@@ -782,3 +782,74 @@ describe('伴奏生成与播放隔离', () => {
     expect(h.state).not.toHaveProperty('setKaraoke')
   })
 })
+
+describe('歌曲衔接', () => {
+  const nextTrack: Track = { ...track, id: 2, name: '下一首' }
+  const nextUrl = 'https://cdn.example.com/next.mp3'
+
+  async function nearEnd(mode: 'gapless' | 'crossfade' | 'off' = 'gapless') {
+    const h = createHost()
+    const armNext = vi.fn()
+    const disarmNext = vi.fn()
+    Object.assign(h.engine, { armNext, disarmNext })
+    h.deps.getTrackTransition = () => ({ mode, seconds: 6 })
+    vi.mocked(h.deps.getPreloadedResolution).mockImplementation((target) =>
+      String(target.id) === '2' ? { url: nextUrl, quality: '无损', level: 'lossless' } : undefined)
+    h.core.registerAutoNextPeek(() => nextTrack)
+    // 刷歌拦截器在应用启动时常驻注册，未处于刷歌时不应妨碍衔接
+    h.core.registerTrackEndedInterceptor(() => false)
+    h.core.registerTrackEndedHandler(() => { void h.state.loadTrack(nextTrack, { contextId: 'playlist', preservePlaybackIntent: true }) })
+    await h.state.loadTrack(track, { contextId: 'playlist' })
+    h.callbacks.onCanPlay?.(h.loadId)
+    h.callbacks.onDuration?.(180)
+    return { h, armNext, disarmNext }
+  }
+
+  it('最后 30 秒前不预备；进入后按起播同一地址与缓存键预备下一首', async () => {
+    const { h, armNext } = await nearEnd('crossfade')
+    h.callbacks.onPosition?.(100)
+    await Promise.resolve()
+    expect(armNext).not.toHaveBeenCalled()
+    h.callbacks.onPosition?.(150)
+    await vi.waitFor(() => expect(armNext).toHaveBeenCalled())
+    expect(armNext).toHaveBeenLastCalledWith(expect.objectContaining({
+      url: nextUrl, startAt: 0, cacheKey: 'netease:2:lossless',
+    }), 6)
+  })
+
+  it('接替后队列 loadTrack 认领已出声的预备曲，不清空音源也不重新加载', async () => {
+    const { h, armNext } = await nearEnd()
+    h.callbacks.onPosition?.(170)
+    await vi.waitFor(() => expect(armNext).toHaveBeenCalled())
+    const loads = h.engine.load.mock.calls.length
+    const clears = h.engine.clearSource.mock.calls.length
+    expect(h.callbacks.shouldAdvance?.()).toBe(true)
+    h.callbacks.onAdvance?.(99)
+    expect(h.engine.load).toHaveBeenCalledTimes(loads)
+    expect(h.engine.clearSource).toHaveBeenCalledTimes(clears)
+    expect(h.state.currentTrack).toBe(nextTrack)
+    expect(h.state.status).toBe('playing')
+    expect(h.state.actualSource).toBe('netease')
+    expect(h.state.playbackTransport).toBe('online')
+  })
+
+  it('关闭衔接、下一首变化或睡眠定时播完即停时不接替', async () => {
+    const { h, armNext, disarmNext } = await nearEnd()
+    h.callbacks.onPosition?.(170)
+    await vi.waitFor(() => expect(armNext).toHaveBeenCalled())
+    h.core.registerAutoNextPeek(() => ({ ...nextTrack, id: 3 }))
+    expect(h.callbacks.shouldAdvance?.()).toBe(false)
+    h.core.registerAutoNextPeek(() => nextTrack)
+    h.core.setStopAfterCurrent(() => {})
+    expect(h.callbacks.shouldAdvance?.()).toBe(false)
+    h.callbacks.onPosition?.(171)
+    expect(disarmNext).toHaveBeenCalled()
+  })
+
+  it('设置为关闭时从不预备', async () => {
+    const { h, armNext } = await nearEnd('off')
+    h.callbacks.onPosition?.(175)
+    await Promise.resolve()
+    expect(armNext).not.toHaveBeenCalled()
+  })
+})

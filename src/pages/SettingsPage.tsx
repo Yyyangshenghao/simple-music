@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useMotion } from '../hooks/useMotion'
 import { api } from '../lib/api'
 import { logoutMusicProvider } from '../lib/provider-logout'
-import { CONTENT_GUTTER_DEFAULT, CONTENT_GUTTER_MIN, CONTENT_GUTTER_MAX, CONTROL_MOTION_KEYS, PERFORMANCE_PRESETS, controlMotionFlags, useSettingsStore, type PerformancePreset } from '../stores/settings'
+import { CONTENT_GUTTER_DEFAULT, CONTENT_GUTTER_MIN, CONTENT_GUTTER_MAX, CONTROL_MOTION_KEYS, CROSSFADE_DEFAULT, CROSSFADE_MAX, CROSSFADE_MIN, PERFORMANCE_PRESETS, controlMotionFlags, useSettingsStore, type PerformancePreset } from '../stores/settings'
 import { DEFAULT_MINI_PLAYER_APPEARANCE, MINI_PLAYER_LYRICS_WIDTH } from '../lib/mini-player-config'
 import { useToastStore } from '../stores/toast'
 import { supportsInAppUpdate, useUpdateStore } from '../stores/update'
@@ -1015,6 +1015,10 @@ export function SettingsPage() {
   const audioQuality = useSettingsStore((s) => s.audioQuality)
   const setAudioQuality = useSettingsStore((s) => s.setAudioQuality)
   const unlikeConfirmation = useSettingsStore((s) => s.unlikeConfirmation)
+  const trackTransition = useSettingsStore((s) => s.trackTransition)
+  const setTrackTransition = useSettingsStore((s) => s.setTrackTransition)
+  const crossfadeSeconds = useSettingsStore((s) => s.crossfadeSeconds)
+  const setCrossfadeSeconds = useSettingsStore((s) => s.setCrossfadeSeconds)
   const setUnlikeConfirmation = useSettingsStore((s) => s.setUnlikeConfirmation)
   const bilibiliAlbumCover = useSettingsStore((s) => s.bilibiliAlbumCover)
   const setBilibiliAlbumCover = useSettingsStore((s) => s.setBilibiliAlbumCover)
@@ -1404,6 +1408,21 @@ export function SettingsPage() {
                       { value: 'max', label: '最高', title: '按每首歌实际可得的最高音质播放(母带/Hi-Res/无损…逐级回退)' },
                     ]} />
                   </div>
+                  <div data-setting-row className={styles.row}>
+                    <span className={styles.rowLabel}>
+                      歌曲衔接
+                      <InfoButton label="歌曲衔接" text="自然播完时提前缓冲下一首。无缝：上一首结束立即接上，没有空档；交叉淡化：结尾与下一首开头重叠渐变。手动切歌、单曲循环和刷歌不受影响。" />
+                    </span>
+                    <SettingsSegmented label="歌曲衔接" value={trackTransition} onChange={setTrackTransition}
+                      options={[{ value: 'off', label: '关闭' }, { value: 'gapless', label: '无缝' }, { value: 'crossfade', label: '交叉淡化' }] as const} />
+                  </div>
+                  <SliderRow
+                    label="淡化时长"
+                    min={CROSSFADE_MIN} max={CROSSFADE_MAX} step={1}
+                    value={crossfadeSeconds} defaultValue={CROSSFADE_DEFAULT} format={(v) => `${v} 秒`} unit="秒"
+                    disabled={trackTransition !== 'crossfade'}
+                    onChange={setCrossfadeSeconds}
+                  />
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>取消红心前确认</span>
                     <Switch checked={unlikeConfirmation} onChange={setUnlikeConfirmation} aria-label="取消红心前确认" />

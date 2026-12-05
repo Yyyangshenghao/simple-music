@@ -4,7 +4,7 @@ import { AudioEngine } from '../lib/audio-engine'
 import { api } from '../lib/api'
 import { AppleMusicPlayback } from '../lib/apple-music-playback'
 import { appleAudioSpectrum } from '../lib/apple-audio-spectrum'
-import { getPreloadedResolution, audioDiskCacheKey } from '../lib/track-preload'
+import { getPreloadedResolution, audioDiskCacheKey, preloadTrackUrl } from '../lib/track-preload'
 import { PlaybackResolver } from '../lib/playback-resolver'
 import { createPlaybackCore, type PlaybackPlayer } from '../lib/playback-core'
 import { fetchOfflineStatus, offlineFileUrl } from '../lib/offline-cache'
@@ -62,6 +62,11 @@ export const usePlayerStore = create<PlaybackPlayer>((set, get) => {
     fetchOfflineStatus,
     offlineFileUrl,
     getPreloadedResolution: (track, quality) => getPreloadedResolution(track, quality),
+    refreshPreloadedResolution: (track, quality) => preloadTrackUrl(track, quality),
+    getTrackTransition: () => {
+      const { trackTransition, crossfadeSeconds } = useSettingsStore.getState()
+      return { mode: trackTransition, seconds: crossfadeSeconds }
+    },
     audioDiskCacheKey: (track, quality) => audioDiskCacheKey(track, quality),
     accountSession: (source) => isProviderParticipating(source) ? providerAccountSession(source) : null,
     capturePlaybackAccount: async (source) => serviceFor(source).getPlaybackAccountToken?.() ?? null,
@@ -103,6 +108,11 @@ export function registerTrackEndedHandler(cb: () => void): void {
 
 export function registerPlayFromQueueHandler(cb: () => void): void {
   core.registerPlayFromQueueHandler(cb)
+}
+
+/** 队列提供自然播完后的下一首，供歌曲衔接提前缓冲。 */
+export function registerAutoNextPeek(cb: () => Track | null): void {
+  core.registerAutoNextPeek(cb)
 }
 
 export function registerTrackEndedInterceptor(cb: () => boolean): () => void {
