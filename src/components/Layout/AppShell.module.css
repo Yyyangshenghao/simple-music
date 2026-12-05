@@ -61,3 +61,6 @@
   opacity: 0 !important;
   pointer-events: none;
 }
+
+/* 不透明歌词页铺满时跳过渲染，保留 DOM 与滚动位置（见 LyricsPanel 的 data-lyrics-covering）。 */
+:global(:root[data-lyrics-covering]) .shell { content-visibility: hidden; }

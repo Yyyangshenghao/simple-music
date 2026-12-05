@@ -649,6 +649,23 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
   // 内容不透明铺满面板时(有封面的纯歌词模式/3D 场景),面板自身的全屏
   // modal 级 backdrop-filter 完全被遮挡,却仍迫使 GPU 逐帧模糊取样整个视口——去掉它
   const backdropOccluded = contentMounted && ((mode !== '3d' && !!trackCover) || mode === '3d' || opaqueStyle)
+  // 不透明面板完全铺满后，底下的页面与背景都看不见，却仍随每一帧整窗重绘（粒光每帧都更新）。
+  // 打开过渡结束后在根节点标记，相关组件按此跳过渲染（保留 DOM 与滚动位置）；开始收起时立即撤掉。
+  const [coverSettled, setCoverSettled] = useState(false)
+  useEffect(() => {
+    if (!open || !backdropOccluded) {
+      setCoverSettled(false)
+      return
+    }
+    const timer = setTimeout(() => setCoverSettled(true), LYRICS_PANEL_FADE_MS + 40)
+    return () => clearTimeout(timer)
+  }, [open, backdropOccluded])
+  const coveringApp = open && backdropOccluded && coverSettled
+  useEffect(() => {
+    if (!coveringApp) return
+    document.documentElement.setAttribute('data-lyrics-covering', '')
+    return () => document.documentElement.removeAttribute('data-lyrics-covering')
+  }, [coveringApp])
   // 阅读设置时保持控件可见，收起菜单后恢复空闲沉浸。
   const immersive = controlsHidden && !stylePickerOpen && !settingsPopOpen && !sourceDialogOpen
 

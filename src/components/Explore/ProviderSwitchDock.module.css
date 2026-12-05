@@ -193,3 +193,6 @@
 
 /* 关闭「开关与选项」时直接到位。 */
 :global([data-toggle-motion-off]) :is(.panel, .heading, .option, .edgeHint) { transition: none !important; animation: none !important; }
+
+/* 不透明歌词页铺满时跳过渲染，保留 DOM 与滚动位置（见 LyricsPanel 的 data-lyrics-covering）。 */
+:global(:root[data-lyrics-covering]) .root { content-visibility: hidden; }

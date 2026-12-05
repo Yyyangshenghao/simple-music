@@ -113,14 +113,14 @@ afterEach(() => {
 })
 
 describe('3D 歌词帧率', () => {
-  it('默认 120 FPS，旧存档的 60 FPS 保留为省电选择', () => {
-    expect(DEFAULT_LYRICS_3D.fpsCap).toBe(120)
+  it('默认 60 FPS，旧存档里选过的 120 FPS 保留', () => {
+    expect(DEFAULT_LYRICS_3D.fpsCap).toBe(60)
     vi.stubGlobal('localStorage', {
-      getItem: vi.fn((key: string) => key === SETTINGS_STORAGE_KEY ? JSON.stringify({ lyrics3d: { fpsCap: 60 } }) : null),
+      getItem: vi.fn((key: string) => key === SETTINGS_STORAGE_KEY ? JSON.stringify({ lyrics3d: { fpsCap: 120 } }) : null),
       setItem: vi.fn()
     })
     useSettingsStore.getState().loadFromLocal()
-    expect(useSettingsStore.getState().lyrics3d.fpsCap).toBe(60)
+    expect(useSettingsStore.getState().lyrics3d.fpsCap).toBe(120)
   })
 
   it('有限帧率至少 30 FPS，支持省电档并仍允许不限帧', () => {

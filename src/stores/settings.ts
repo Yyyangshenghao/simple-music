@@ -75,7 +75,8 @@ export const DEFAULT_LYRICS_3D: Lyrics3dParams = {
   rippleAmplitude: 0.5,
   rippleSensitivity: 0.5,
   rippleDuration: 0.55,
-  fpsCap: 120,
+  // 每帧都要整窗重绘，开销基本随帧数线性增长；60 帧足够顺滑，已存的 120/不限保持不变。
+  fpsCap: 60,
   renderScale: 1.25
 }
 
