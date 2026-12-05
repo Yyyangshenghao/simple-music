@@ -78,7 +78,7 @@ Windows/Linux 的关闭确认使用紧凑的主题 `<dialog>`：单选缩回托�
 
 - `music-service.ts` / `service-registry.ts` — 兼容层接口与 service 单例；实体操作必须 `serviceFor(entity.source)`，不得从当前内容平台猜来源。
 - `api.ts` — HTTP 客户端,端口来自 `window.desktop.serverPort`,API token 来自 `window.desktop.serverToken`(统一带进 query,见 server.md 安全边界);非 Electron 环境回退同源(纯前端调试)。
-- `audio-engine.ts` — 单例 HTMLAudioElement 走 `/api/audio` 代理 + AnalyserNode 暴露频谱。自然播完的歌曲衔接（设置 `trackTransition`：关闭/无缝/交叉淡化）由 `armNext` 在当前曲最后约 30 秒静音缓冲下一首，到点由引擎接替出声；`playback-core` 只预备与起播同一地址的情况（本地、离线缓存、原平台预解析），队列经 `registerAutoNextPeek` 提供下一首，接替后由 `loadTrack` 认领、不重新加载。手动切歌、单曲循环、刷歌、伴奏与「播完当前曲再停」不走衔接。
+- `audio-engine.ts` — 单例 HTMLAudioElement 走 `/api/audio` 代理 + AnalyserNode 暴露频谱。自然播完的歌曲衔接（设置 `trackTransition`：关闭/无缝/交叉淡化）由 `armNext` 在当前曲最后约 30 秒静音缓冲下一首，到点由引擎接替出声（新曲静音起播、出声后交接：交叉淡化用升余弦曲线，两轨增益和恒为 1 不削波；无缝只在接缝处做几十毫秒交接；同专辑相邻曲不做交叉淡化）；`playback-core` 只预备与起播同一地址的情况（本地、离线缓存、原平台预解析），队列经 `registerAutoNextPeek` 提供下一首，接替后由 `loadTrack` 认领、不重新加载。手动切歌、单曲循环、刷歌、伴奏与「播完当前曲再停」不走衔接。
 - `playback-core.ts` — 通过注入的状态、引擎、平台与通知能力编排播放会话；宿主显式启动/释放订阅与资源，核心可脱离 React 独立验证。正式桌面环境在独立播放宿主中运行，主窗口只连接命令与快照；缺少桌面播放桥的浏览器调试环境才由 `main.tsx` 直接启动运行时。
 - `playback-runtime.ts` — 播放运行时的启动/释放入口，正式环境由 `playback-host-runtime.ts` 装配，统一持有核心及历史、存档、刷歌会话/续播、下载恢复、伴奏队列、歌词获取/时钟、桌面歌词/壁纸同步、封面取色、桌面命令、全局快捷键、游戏模式状态、迷你条同步、账号核实/轮询、托盘状态、Media Session 和退出补报订阅；React 挂载/卸载不启停它。
 - `login-status-sync.ts` — 宿主持有网易/QQ 启动账号核实及 Apple 的 3 秒状态轮询，界面/设置页重挂不重新查询。账号会话序号及身份守卫共同过滤旧回复，偏好水合或平台启停不丢弃有效结果；游戏模式取消 Apple 在途刷新和计时，退出只启动新一轮，停止后所有请求/计时失效。Apple 登录/退出及手动重试继续由连接 store 管理。

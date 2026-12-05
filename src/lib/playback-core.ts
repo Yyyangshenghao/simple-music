@@ -314,8 +314,16 @@ export function createPlaybackCore(deps: PlaybackCoreDependencies) {
     engine?.disarmNext?.()
   }
 
+  /** 同一张专辑的相邻曲（现场、概念专辑常是连续的）不做淡化，只无缝接上；做法同 Strawberry 的默认设置。 */
+  function sameAlbum(a: Track | null, b: Track): boolean {
+    const album = (t: Track) => String(t.album ?? '').trim().toLowerCase()
+    const artist = (t: Track) => String(t.artists?.[0]?.name ?? t.artist ?? '').trim().toLowerCase()
+    return !!a && a.source === b.source && !!album(a) && album(a) === album(b) && artist(a) === artist(b)
+  }
+
   function transitionOverlap(transition: TrackTransition, next: Track): number {
     if (transition.mode !== 'crossfade') return 0
+    if (sameAlbum(get().currentTrack, next)) return 0
     const seconds = Math.max(0, Math.min(12, transition.seconds))
     const current = get().duration
     const upcoming = (next.duration ?? 0) / 1000

@@ -1421,7 +1421,7 @@ export function SettingsPage() {
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>
                       歌曲衔接
-                      <InfoButton label="歌曲衔接" text="自然播完时提前缓冲下一首。无缝：上一首结束立即接上，没有空档；交叉淡化：结尾与下一首开头重叠渐变。手动切歌、单曲循环和刷歌不受影响。" />
+                      <InfoButton label="歌曲衔接" text="自然播完时提前缓冲下一首。无缝：上一首结束立即接上，没有空档；交叉淡化：结尾与下一首开头重叠渐变，同一张专辑的相邻曲只无缝接上。手动切歌、单曲循环和刷歌不受影响。" />
                     </span>
                     <SettingsSegmented label="歌曲衔接" value={trackTransition} onChange={setTrackTransition}
                       options={[{ value: 'off', label: '关闭' }, { value: 'gapless', label: '无缝' }, { value: 'crossfade', label: '交叉淡化' }] as const} />

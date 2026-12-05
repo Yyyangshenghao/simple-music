@@ -846,6 +846,15 @@ describe('歌曲衔接', () => {
     expect(disarmNext).toHaveBeenCalled()
   })
 
+  it('交叉淡化遇到同一张专辑的相邻曲时只无缝衔接', async () => {
+    const { h, armNext } = await nearEnd('crossfade')
+    h.state.currentTrack = { ...track, album: '现场专辑' }
+    h.core.registerAutoNextPeek(() => ({ ...nextTrack, album: ' 现场专辑 ' }))
+    h.callbacks.onPosition?.(160)
+    await vi.waitFor(() => expect(armNext).toHaveBeenCalled())
+    expect(armNext).toHaveBeenLastCalledWith(expect.objectContaining({ url: nextUrl }), 0)
+  })
+
   it('设置为关闭时从不预备', async () => {
     const { h, armNext } = await nearEnd('off')
     h.callbacks.onPosition?.(175)

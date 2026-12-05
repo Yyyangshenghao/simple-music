@@ -73,6 +73,8 @@ interface AlternateAudio {
 const GAPLESS_LEAD_SEC = 0.05
 /** 距衔接点不足这么多秒时改用精确定时器，timeupdate 约 250ms 一次不够准。 */
 const ADVANCE_SCHEDULE_SEC = 2
+/** 无缝接缝处的最长交接时长：两轨在启动延迟里同时满音量会叠出重音甚至削波。 */
+const SEAM_SEC = 0.04
 
 interface UpcomingAudio extends AlternateAudio {
   overlap: number
@@ -616,7 +618,7 @@ export class AudioEngine {
   }
 
   /**
-   * 预备曲接替当前曲：无缝时两轨都保持满增益，旧曲自然播完尾巴；交叉淡化用等功率曲线。
+   * 预备曲接替当前曲：新曲静音起播，真正出声后交接；无缝只在接缝处做几十毫秒的等增益交接，交叉淡化用升余弦曲线。
    * 预备曲尚未缓冲好或上层否决时不做任何事，当前曲照常结束走普通切歌。
    *
    * @param overlap 实际淡化秒数（已按倍速换算）
@@ -643,21 +645,10 @@ export class AudioEngine {
     this.bindEvents()
     const loadId = ++this.loadId
     const t = ctx.currentTime
-    for (const node of [old.gain, next.gain]) node.gain.cancelScheduledValues(t)
-    if (overlap > 0.05) {
-      const steps = 64
-      const fadeIn = new Float32Array(steps)
-      const fadeOut = new Float32Array(steps)
-      for (let i = 0; i < steps; i++) {
-        const x = i / (steps - 1)
-        fadeIn[i] = Math.sin(x * Math.PI / 2)
-        fadeOut[i] = Math.cos(x * Math.PI / 2)
-      }
-      next.gain.gain.setValueCurveAtTime(fadeIn, t, overlap)
-      old.gain.gain.setValueCurveAtTime(fadeOut, t, overlap)
-    } else {
-      next.gain.gain.setValueAtTime(1, t)
-      old.gain.gain.setValueAtTime(1, t)
+    // 新曲先静音起播，真正出声后再按淡化或接缝交接，避免两轨在启动延迟里全音量叠加
+    for (const node of [old.gain, next.gain]) {
+      node.gain.cancelScheduledValues(t)
+      node.gain.setValueAtTime(node === old.gain ? 1 : 0, t)
     }
     this.tail = old
     const remaining = Number.isFinite(old.audio.duration) ? (old.audio.duration - old.audio.currentTime) / (old.audio.playbackRate || 1) : 0
@@ -668,7 +659,22 @@ export class AudioEngine {
     old.audio.addEventListener('ended', () => {
       if (this.tail === old) this.releaseTail()
     }, { once: true })
-    void next.audio.play().catch(() => {
+    void next.audio.play().then(() => {
+      // 淡化从新曲真正出声时起算，play() 的启动延迟不吃掉淡入开头
+      if (this.audio !== next.audio) return
+      if (this.tail === old) {
+        // 无缝：旧曲剩下的几十毫秒与新曲开头做一次极短的等增益交接，不叠加也不留缝
+        const rest = (old.audio.duration - old.audio.currentTime) / (old.audio.playbackRate || 1)
+        const seam = Number.isFinite(rest) ? Math.min(SEAM_SEC, Math.max(0.005, rest)) : 0.005
+        this.crossfade(old.gain, next.gain, overlap > 0.05 ? overlap : seam)
+      } else {
+        // 淡化开始前旧曲已被暂停或跳转撤下：新曲不能停在 0 增益
+        const t0 = ctx.currentTime
+        next.gain.gain.cancelScheduledValues(t0)
+        next.gain.gain.setValueAtTime(next.gain.gain.value, t0)
+        next.gain.gain.linearRampToValueAtTime(1, t0 + (overlap > 0.05 ? FADE_SEC : 0.01))
+      }
+    }, () => {
       if (this.loadId === loadId && this.audio === next.audio) {
         const code = next.audio.error?.code
         this.cbs.onError?.(code ? `MEDIA_ERR_${code}` : 'MEDIA_LOAD_ERROR', loadId)
@@ -677,6 +683,28 @@ export class AudioEngine {
     this.cbs.onAdvance?.(loadId)
     this.cbs.onDuration?.(this.duration)
     this.cbs.onPosition?.(this.audio.currentTime)
+  }
+
+  /**
+   * 升余弦（Hann）交叉淡化：两轨增益之和恒为 1，响满的母带叠加也不会削波；
+   * 两端斜率为零，新曲不会猛地冒出来，旧曲也不会在末尾被突然掐断。
+   * 等功率 sin/cos 在中段两轨各 -3dB，两首响满的歌叠加实测会削波。
+   */
+  private crossfade(outgoing: GainNode, incoming: GainNode, seconds: number): void {
+    const ctx = this.ctx
+    if (!ctx) return
+    const steps = 128
+    const fadeIn = new Float32Array(steps)
+    const fadeOut = new Float32Array(steps)
+    for (let i = 0; i < steps; i++) {
+      const v = Math.sin((i / (steps - 1)) * Math.PI / 2) ** 2
+      fadeIn[i] = v
+      fadeOut[i] = 1 - v
+    }
+    const t = ctx.currentTime
+    for (const node of [outgoing, incoming]) node.gain.cancelScheduledValues(t)
+    incoming.gain.setValueCurveAtTime(fadeIn, t, seconds)
+    outgoing.gain.setValueCurveAtTime(fadeOut, t, seconds)
   }
 
   async play(): Promise<void> {
