@@ -18,6 +18,7 @@ export function ArtistToolbar({ children, className, scrollRef, active, onUserSc
   const layerRef = useRef<HTMLDivElement>(null)
   const observerRef = useRef<ResizeObserver | null>(null)
   const syncRef = useRef<(() => void) | null>(null)
+  const scheduleRef = useRef<(() => void) | null>(null)
   const [host, setHost] = useState<HTMLElement | null>(null)
 
   useLayoutEffect(() => {
@@ -33,7 +34,16 @@ export function ArtistToolbar({ children, className, scrollRef, active, onUserSc
     let frame = 0
     let distance = 0
     let scrollable = false
+    // 小数缩放（如 Windows 110%）下滚动范围一变，Chromium 会改写滚动时间线动画的 startTime，
+    // 吸顶映射整体错位：切换分类回滚时栏先下沉再跳回。起点恒为 0%，偏了就校正回去。
+    const alignTimeline = () => {
+      for (const animation of layer.getAnimations()) {
+        const start = animation.startTime
+        if (start instanceof CSSUnitValue && start.value !== 0) animation.startTime = CSS.percent(0)
+      }
+    }
     const onScroll = () => {
+      alignTimeline()
       layer.dataset.artistToolbarPinned = String(scrollable && viewport.scrollTop >= distance - 0.5)
     }
     const sync = () => {
@@ -65,7 +75,8 @@ export function ArtistToolbar({ children, className, scrollRef, active, onUserSc
     viewport.style.setProperty('scroll-timeline', '--artist-page block')
     syncRef.current = sync
     sync()
-    const observer = new ResizeObserver(schedule)
+    scheduleRef.current = schedule
+    const observer = new ResizeObserver(() => { alignTimeline(); schedule() })
     observerRef.current = observer
     observer.observe(layer)
     observer.observe(viewport)
@@ -74,6 +85,7 @@ export function ArtistToolbar({ children, className, scrollRef, active, onUserSc
     return () => {
       layer.removeEventListener('wheel', onWheel)
       syncRef.current = null
+      scheduleRef.current = null
       cancelAnimationFrame(frame)
       observerRef.current = null
       observer.disconnect()
@@ -83,16 +95,16 @@ export function ArtistToolbar({ children, className, scrollRef, active, onUserSc
     }
   }, [host, scrollRef, active])
 
-  // 资料加载、展开简介或切换标签改变占位位置时，在绘制前同步。
+  // 资料加载、展开简介或切换标签改变占位位置与滚动范围时，在绘制前同步；下一帧再校正一次时间线。
   useLayoutEffect(() => {
     const anchor = anchorRef.current
     if (anchor) {
       for (const sibling of Array.from(anchor.parentElement?.children ?? [])) {
-        if (sibling === anchor) break
-        observerRef.current?.observe(sibling)
+        if (sibling !== anchor) observerRef.current?.observe(sibling)
       }
     }
     syncRef.current?.()
+    scheduleRef.current?.()
   })
 
   function onFocus() {
