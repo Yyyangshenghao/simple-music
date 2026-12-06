@@ -24,10 +24,13 @@
   overflow: visible;
   display: flex;
   gap: 4px;
-  background: var(--sm-bg-elevated);
-  backdrop-filter: var(--glass-blur-base);
-  -webkit-backdrop-filter: var(--glass-blur-base);
-  border: 1px solid var(--sm-border);
+  /* 轨道随界面风格（--ctl-*），与顶栏导航同一材质；细边用内阴影画，border 透明只为保持原尺寸。
+     流体玻璃下 --lg-refract 由 lib/liquid-glass 按 data-lg 写入。 */
+  background: var(--ctl-surface);
+  box-shadow: var(--ctl-ring);
+  backdrop-filter: var(--lg-refract,) var(--glass-blur-base);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--glass-blur-base);
+  border: 1px solid transparent;
   border-radius: var(--sm-radius-pill);
   padding: 3px;
   isolation: isolate;
@@ -149,12 +152,7 @@
 /* 选中项文字与图标跟随主题色。 */
 .subTab.subTabActive { background: var(--sm-bg-overlay); color: var(--sm-accent); }
 
-/* 简单与毛玻璃：不出透镜，轨道与选中胶囊随界面风格（--ctl-*）；流体玻璃保留上面的透镜样式。 */
-:global(:root:not([data-surface-style='liquid'])) .subTabs {
-  border-color: transparent;
-  background: var(--ctl-surface);
-  box-shadow: var(--ctl-ring);
-}
+/* 简单与毛玻璃：不出透镜，选中胶囊随界面风格（--ctl-*）；流体玻璃保留上面的透镜样式。 */
 :global(:root:not([data-surface-style='liquid'])) .tabPill {
   border: none;
   background: var(--ctl-active-bg);

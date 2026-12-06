@@ -389,18 +389,24 @@
   --glass-blur-card:  var(--mat-lg-blur);
   --glass-blur-modal: var(--mat-lg-blur);
   /* 控件：与播放键/我的库透镜同语言——内部通透，上亮下弱的细边（白 0.5 → 0.06 → 0.2）+ 浅投影。 */
-  --ctl-surface:     var(--glass-bg-base);
+  /* 分段轨道（顶栏导航、我的库分类等）：参照 iOS 26 标签栏，比面板更薄的一层雾，靠一圈高光细边显出玻璃厚度；
+     浅色（--sm-lens-ink-edge = 1）雾更白、高光更亮，外侧补一道极淡墨线与浅底分开。 */
+  --ctl-surface:     color-mix(in srgb, var(--sm-bg-base) calc(16% - 4% * var(--sm-lens-ink-edge)), color-mix(in srgb, white calc(6% + 12% * var(--sm-lens-ink-edge)), transparent));
   --ctl-ring:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 14%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) 6%, transparent);
-  --ctl-active-bg:   color-mix(in srgb, var(--sm-text-primary) 5%, transparent);
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.08 + 0.32 * var(--sm-lens-ink-edge))),
+    inset 0 1px 1px rgba(255, 255, 255, calc(0.22 + 0.5 * var(--sm-lens-ink-edge))),
+    inset 0 -1px 1px rgba(255, 255, 255, calc(0.06 + 0.3 * var(--sm-lens-ink-edge))),
+    0 0 0 0.5px color-mix(in srgb, var(--sm-text-primary) calc(10% * var(--sm-lens-ink-edge)), transparent),
+    0 10px 28px -12px rgba(0, 0, 0, calc(0.4 - 0.2 * var(--sm-lens-ink-edge)));
+  /* 选中项：通透透镜，内部只极轻提亮，不压灰；形状交给上亮下弱的高光细边。 */
+  --ctl-active-bg:   color-mix(in srgb, white calc(4% + 6% * var(--sm-lens-ink-edge)), transparent);
   --ctl-active-text: var(--sm-text-emphasis);
   --ctl-active-ring:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 20%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) 6%, transparent),
-    0 4px 12px -6px rgba(0, 0, 0, 0.28);
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.14 + 0.4 * var(--sm-lens-ink-edge))),
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.4 + 0.5 * var(--sm-lens-ink-edge))),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) calc(8% + 2% * var(--sm-lens-ink-edge)), transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--sm-text-primary) calc(7% * var(--sm-lens-ink-edge)), transparent),
+    0 2px 8px -3px rgba(0, 0, 0, calc(0.22 - 0.1 * var(--sm-lens-ink-edge)));
   --ctl-play-bg:     transparent;
   --ctl-play-ring:   0 4px 12px -6px rgba(0, 0, 0, 0.28);
   --ctl-play-rim:    block;
