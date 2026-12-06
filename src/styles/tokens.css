@@ -377,16 +377,19 @@
   -webkit-backdrop-filter: none !important;
 }
 
-/* 流体玻璃：面板更通透，仍保留轻模糊保证文字可读，不描边。 */
+/* 流体玻璃：全应用只有一种底——薄薄一层雾面（深色压一点底色 + 白雾，浅色更白更厚）+ 中等模糊，
+   背后内容的大致形状与颜色透得出来（参照 iOS 26 标签栏/迷你播放条）。栏、卡片、浮层、对话框、小按钮共用。 */
 [data-surface-style='liquid'] {
-  --glass-bg-base:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-text-primary) 3%, transparent));
-  --glass-bg-card:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-text-primary) 4%, transparent));
-  --glass-bg-modal:   color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-bg-base) 38%, transparent));
-  --glass-blur-base:  blur(10px) saturate(115%);
-  --glass-blur-card:  blur(16px) saturate(115%);
-  --glass-blur-modal: blur(28px) saturate(115%);
+  --mat-lg-fill: color-mix(in srgb, var(--sm-bg-base) calc(16% + 30% * var(--sm-lens-ink-edge)), color-mix(in srgb, white 8%, transparent));
+  --mat-lg-blur: blur(8px) saturate(170%) brightness(1.04);
+  --glass-bg-base:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), var(--mat-lg-fill));
+  --glass-bg-card:    var(--glass-bg-base);
+  --glass-bg-modal:   var(--glass-bg-base);
+  --glass-blur-base:  var(--mat-lg-blur);
+  --glass-blur-card:  var(--mat-lg-blur);
+  --glass-blur-modal: var(--mat-lg-blur);
   /* 控件：与播放键/我的库透镜同语言——内部通透，上亮下弱的细边（白 0.5 → 0.06 → 0.2）+ 浅投影。 */
-  --ctl-surface:     transparent;
+  --ctl-surface:     var(--glass-bg-base);
   --ctl-ring:
     inset 0 1px 0 rgba(255, 255, 255, 0.32),
     inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 14%, transparent),
@@ -476,30 +479,29 @@
 /* 流体玻璃（典范为我的库透镜）：面板内部通透、轻模糊、只轻提饱和；大面板不描边、不加高光，只留浅投影；
    小按钮用透镜同款上亮下弱细边，浅色下靠墨色细边（随正文色）显形。 */
 [data-surface-style='liquid'] {
-  /* 折射（--lg-refract）排在模糊之前；模糊只留到够读字，让边缘弯折看得见。 */
-  --mat-float-bg:     color-mix(in srgb, var(--sm-bg-base) 50%, transparent);
-  --mat-float-blur:   blur(12px) saturate(135%) brightness(1.02);
+  /* 底色与模糊统一取上方 --mat-lg-fill / --mat-lg-blur；折射（--lg-refract）排在模糊之前。 */
+  --mat-float-bg:     var(--glass-bg-base);
+  --mat-float-blur:   var(--mat-lg-blur);
   --mat-float-ring:   0 16px 44px -12px rgba(0, 0, 0, calc(0.38 * var(--mat-shadow-k)));
-  --mat-dialog-bg:    color-mix(in srgb, var(--sm-bg-base) 64%, transparent);
-  --mat-dialog-blur:  blur(16px) saturate(135%) brightness(1.02);
+  --mat-dialog-bg:    var(--glass-bg-base);
+  --mat-dialog-blur:  var(--mat-lg-blur);
   --mat-scrim:        rgba(0, 0, 0, 0.32);
   --mat-card-border:  color-mix(in srgb, var(--sm-text-primary) 6%, transparent);
   --mat-card-hover-border: color-mix(in srgb, var(--sm-text-primary) 12%, transparent);
   --mat-chrome-border: transparent;
-  --mat-chrome-blur:  blur(5px) saturate(135%) brightness(1.02);
+  --mat-chrome-blur:  var(--mat-lg-blur);
   --mat-chrome-ring:  0 18px 40px -16px rgba(0, 0, 0, calc(0.32 * var(--mat-shadow-k)));
-  --mat-badge-bg:     color-mix(in srgb, var(--sm-text-primary) 5%, transparent);
+  --mat-badge-bg:     var(--glass-bg-base);
   --mat-badge-ring:
     inset 0 1px 0 rgba(255, 255, 255, 0.4),
     inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 14%, transparent),
     inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) calc(6% + 6% * var(--sm-lens-ink-edge)), transparent);
   --mat-brand-halo-k: 0;
-  --mat-ctl-bg:       color-mix(in srgb, var(--sm-text-primary) 4%, transparent);
-  --mat-ctl-hover-bg: color-mix(in srgb, var(--sm-text-primary) 9%, transparent);
-  /* 小控件以折射为主（--lg-refract 在模糊之前），只留极轻的模糊，让背后内容的弯折看得见。 */
-  --mat-ctl-blur:     blur(1px) saturate(130%) brightness(1.03);
-  /* 无模糊的折射层（顶栏分段导航等原本不取背景的底座）的色调。 */
-  --mat-refract-tone: blur(2px) saturate(130%) brightness(1.03);
+  --mat-ctl-bg:       var(--glass-bg-base);
+  --mat-ctl-hover-bg: color-mix(in srgb, var(--sm-text-primary) 6%, var(--glass-bg-base));
+  --mat-ctl-blur:     var(--mat-lg-blur);
+  /* 原本不取背景的底座（顶栏分段导航等）也用同一层玻璃。 */
+  --mat-refract-tone: var(--mat-lg-blur);
   --mat-ctl-ring:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 18%, transparent),
