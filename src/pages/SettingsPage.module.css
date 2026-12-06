@@ -245,7 +245,7 @@
   align-items: center;
   gap: 10px;
   padding: 17px 20px 10px;
-  border-top: 1px solid var(--sm-border);
+  border-top: 1px solid var(--row-line, var(--sm-border));
   color: var(--sm-text-primary);
   font-size: 12px;
   font-weight: 680;
@@ -267,72 +267,90 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* 分组（参照 iOS 设置）：组标题在卡片外，卡片只包住设置行；行间是缩进细线，不再通栏分隔。
+   卡片底由 ::before 画在标题下方，标题行固定高度 --group-head。 */
 .group {
+  --group-head: 40px;
+  --group-radius: 16px;
+  --row-pad: 20px;
+  --row-line: color-mix(in srgb, var(--sm-text-primary) 8%, transparent);
   position: relative;
+  isolation: isolate;
   margin: 0;
   min-width: 0;
-  border: 1px solid var(--glass-border-card);
-  border-radius: 14px;
+}
+.group::before {
+  content: '';
+  position: absolute;
+  inset: var(--group-head) 0 0;
+  z-index: -1;
+  border-radius: var(--group-radius);
   /* 保留半透明底色，不在滚动边缘对动态背景逐卡片重采样。 */
   background: color-mix(in srgb, var(--glass-bg-card) 86%, transparent);
-
+  box-shadow: inset 0 0 0 1px var(--mat-card-border);
 }
+/* 只有一个操作的卡片：标题留在卡片内，与按钮同行。 */
+.group:has(> .groupTitleBare)::before { inset: 0; }
 
 /* 从左侧子菜单跳转后，目标卡片短暂描边提示落点。 */
-.group[data-settings-landed],
+.group[data-settings-landed]::before { animation: settingsLanded 1600ms var(--sm-ease-out); }
 [data-settings-landed] > section { animation: settingsLanded 1600ms var(--sm-ease-out); }
 @keyframes settingsLanded {
-  0%, 35% { border-color: var(--sm-border-strong); box-shadow: 0 0 0 1px var(--sm-border-strong), var(--glow-soft); }
-  100% { box-shadow: 0 0 0 1px transparent; }
+  0%, 35% { box-shadow: inset 0 0 0 1px var(--sm-border-strong), 0 0 0 1px var(--sm-border-strong), var(--glow-soft); }
+  100% { box-shadow: inset 0 0 0 1px var(--mat-card-border), 0 0 0 1px transparent; }
 }
 
 .group:has(:global([data-settings-info]:hover)) { z-index: 2; }
 
 .groupHint {
   margin: 0;
-  padding: 14px 20px;
+  padding: 14px var(--row-pad);
   color: var(--sm-text-secondary);
   font-size: 12px;
   line-height: 1.7;
 }
 
+/* 组标题：卡片外、左对齐卡片内文字，右侧可放组级操作。 */
 .groupTitle {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  height: var(--group-head);
   margin: 0;
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid var(--sm-border);
+  padding: 0 calc(var(--row-pad) - 4px) 6px;
+  /* 说明图标紧跟标题；组级操作（标题后的其他元素）推到右侧。 */
+  justify-content: flex-start;
   color: var(--sm-text-primary);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-size: 15px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
 }
 
 .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 54px;
-  padding: 13px 20px;
+  min-height: 56px;
+  padding: 12px var(--row-pad);
   gap: 14px;
-  border-bottom: 1px solid var(--sm-border);
+  /* 缩进分隔线：两端各留一个行内边距。 */
+  background: linear-gradient(var(--row-line), var(--row-line)) no-repeat left var(--row-pad) bottom / calc(100% - var(--row-pad) * 2) 1px;
 }
 
-.row:last-child { border-bottom: none; }
+.row:last-child { background: none; }
 .rowControls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 /* 单项动效两列排布，分隔线沿用行边框。 */
-.effectGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--sm-border); }
-.effectGrid .row:nth-child(odd) { border-right: 1px solid var(--sm-border); }
+.effectGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--row-line, var(--sm-border)); }
+.effectGrid .row:nth-child(odd) { border-right: 1px solid var(--row-line, var(--sm-border)); }
 .effectGrid .row:last-child,
-.effectGrid .row:nth-last-child(2):nth-child(odd) { border-bottom: none; }
+.effectGrid .row:nth-last-child(2):nth-child(odd) { background: none; }
 /* 奇数项时最后一项独占一行 */
 .effectGrid .row:last-child:nth-child(odd) { grid-column: 1 / -1; border-right: none; }
 
 /* 控件动效：批量开关一行，细节展开为嵌套两列。 */
-.controlGroup { border-top: 1px solid var(--sm-border); }
+.controlGroup { border-top: 1px solid var(--row-line, var(--sm-border)); }
 .detailToggle {
   display: inline-flex;
   align-items: center;
@@ -358,13 +376,39 @@
 :global([data-page-motion-off]) :is(.controlDetail, .detailToggle svg) { transition: none; }
 
 /* 只有一个操作的卡片：标题与按钮同行，不再单独占一行。 */
-.groupTitleBare { border-bottom: none; padding-bottom: 17px; }
+.groupTitle > :not([data-settings-info]):last-child:not(:first-child) { margin-left: auto; }
+.groupTitleBare { height: auto; min-height: 64px; padding: 14px var(--row-pad); font-size: 14px; }
 .groupTitleBare h3 { display: flex; align-items: center; margin: 0; font: inherit; }
 .groupTitleBare [data-settings-info] { margin-left: 8px; }
 
 .rowIcon { color: var(--sm-text-secondary); display: flex; align-items: center; }
 
-.rowLabel { min-width: 0; color: color-mix(in srgb, var(--sm-text-primary) 74%, transparent); font-size: 13px; flex: 1; }
+/* 设置页按钮只分两种：普通操作是与分段轨道同材质的玻璃胶囊（--ctl-*），主操作用 Astryx primary（强调色）。
+   行内的 ghost 文字按钮也收成胶囊；组标题右侧的 ghost（恢复默认等）保持文字链接。 */
+.settingsContent :global(.astryx-button) {
+  min-height: 30px;
+  padding-inline: 14px;
+  font-size: 13px;
+  font-weight: 560;
+}
+.settingsContent :global(.astryx-button:is([data-variant='secondary'], [data-variant='ghost'])) {
+  background: var(--ctl-surface);
+  box-shadow: var(--ctl-ring);
+  color: var(--sm-text-primary);
+}
+.settingsContent :global(.astryx-button:is([data-variant='secondary'], [data-variant='ghost']):hover:not([aria-disabled='true'])) {
+  background: color-mix(in srgb, var(--sm-text-primary) 8%, var(--ctl-surface));
+}
+.settingsContent .groupTitle :global(.astryx-button[data-variant='ghost']) {
+  background: none;
+  box-shadow: none;
+  color: var(--sm-text-secondary);
+}
+.settingsContent :global(.astryx-button[aria-disabled='true']) { opacity: 0.45; }
+
+.rowLabel { min-width: 0; color: var(--sm-text-primary); font-size: 13.5px; font-weight: 500; flex: 1; }
+/* 行内说明：放在标签下面一行，不挤在控件旁边。 */
+.rowHint { display: block; margin-top: 3px; color: var(--sm-text-secondary); font-size: 11.5px; font-weight: 400; }
 .rowLabel [data-settings-info],
 .playbackFieldLabel [data-settings-info] { margin-left: 8px; }
 .rowLabel [data-info-tooltip],
@@ -390,7 +434,7 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid var(--sm-border);
+  border: 1px solid var(--row-line, var(--sm-border));
   border-radius: 50%;
   color: var(--sm-text-secondary);
   transition: background 150ms, border-color 150ms, color 150ms;
@@ -407,12 +451,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 82px;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--sm-border);
+  min-height: 76px;
+  padding: 16px var(--row-pad);
+  background: linear-gradient(var(--row-line), var(--row-line)) no-repeat left calc(var(--row-pad) + 50px) bottom / calc(100% - var(--row-pad) * 2 - 50px) 1px;
 }
 
-.providerRow:last-child { border-bottom: none; }
+.providerRow:last-child { background: none; }
 
 .providerMark { display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; }
 .providerMark svg,
@@ -438,7 +482,7 @@
 .providerStatus[data-active='true'] { background: var(--sm-color-success); }
 
 .playbackStrategyRow {
-  border-bottom: 1px solid var(--sm-border);
+  border-bottom: 1px solid var(--row-line, var(--sm-border));
 }
 
 .playbackStrategy {
@@ -457,7 +501,7 @@
 
 .playbackProviderCount {
   padding: 4px 9px;
-  border: 1px solid var(--sm-border);
+  border: 1px solid var(--row-line, var(--sm-border));
   border-radius: var(--sm-radius-pill);
   color: var(--sm-text-secondary);
   background: var(--sm-fill-subtle);
@@ -476,7 +520,7 @@
 .playbackOrderBlock {
   position: relative;
   padding: 14px 20px;
-  border-bottom: 1px solid var(--sm-border);
+  border-bottom: 1px solid var(--row-line, var(--sm-border));
 }
 
 .playbackFieldLabel,
@@ -494,20 +538,21 @@
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 3px;
-  border-radius: 11px;
+  /* 与设置页分段切换同尺寸：32px 高胶囊、13px 字。 */
+  border-radius: var(--sm-radius-pill);
   background: var(--ctl-surface);
   box-shadow: var(--ctl-ring);
 }
 
 .playbackModeButton {
-  min-height: 32px;
-  padding: 6px 10px;
+  min-height: 26px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--sm-radius-pill);
   background: transparent;
   color: var(--sm-text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   transition: color 160ms ease, background 160ms ease, box-shadow 160ms ease;
 }
@@ -515,6 +560,7 @@
 .playbackModeButton:hover { color: var(--sm-text-hover); }
 
 .playbackModeButtonActive {
+  font-weight: 600;
   color: var(--ctl-active-text);
   background: var(--ctl-active-bg);
   box-shadow: var(--ctl-active-ring);
@@ -524,7 +570,7 @@
   position: relative;
   margin: 0;
   padding: 12px 20px;
-  border-bottom: 1px solid var(--sm-border);
+  border-bottom: 1px solid var(--row-line, var(--sm-border));
   color: var(--sm-text-muted);
   font-size: 10px;
   line-height: 1.5;
@@ -600,7 +646,7 @@
   display: flex;
   gap: 2px;
   background: var(--sm-bg-base);
-  border: 1px solid var(--sm-border);
+  border: 1px solid var(--row-line, var(--sm-border));
   border-radius: var(--sm-radius-pill);
   padding: 2px;
 }
@@ -632,7 +678,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 11px 20px;
-  border-bottom: 1px solid var(--sm-border);
+  border-bottom: 1px solid var(--row-line, var(--sm-border));
   color: var(--sm-text-secondary);
   font-size: 10px;
   line-height: 1.5;
@@ -683,7 +729,7 @@
 @media (max-width: 1000px) {
   .settingsLayout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .drawer { top: var(--sm-topbar-height, 0px); z-index: 5; background: var(--sm-bg-base); }
-  .navigation { width: 100%; max-height: none; padding: 6px 0; overflow: hidden; border-bottom: 1px solid var(--sm-border); }
+  .navigation { width: 100%; max-height: none; padding: 6px 0; overflow: hidden; border-bottom: 1px solid var(--row-line, var(--sm-border)); }
   .tabBar { min-height: 0; flex-direction: row; gap: 4px; overflow-x: auto; scrollbar-width: none; }
   .navCategory { flex: 0 0 auto; }
   .tab { width: auto; padding: 10px 12px; }
@@ -719,7 +765,7 @@
   .rowLabel { flex-basis: 42%; }
   .effectGrid { grid-template-columns: minmax(0, 1fr); }
   .effectGrid .row:nth-child(odd) { border-right: none; }
-  .effectGrid .row:nth-last-child(2) { border-bottom: 1px solid var(--sm-border); }
+  .effectGrid .row:nth-last-child(2) { border-bottom: 1px solid var(--row-line, var(--sm-border)); }
   .rowValue { margin-left: auto; }
   .fontPairRow .rowLabel { flex-basis: 100%; }
   .fontPair { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }

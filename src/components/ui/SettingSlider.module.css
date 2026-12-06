@@ -1,4 +1,4 @@
-/* 设置页滑条：胶囊滑条 + 可点开输入的数值 */
+/* 设置页滑条：细轨圆钮 + 可点开输入的数值（紧跟在滑条后面） */
 .root {
   display: flex;
   align-items: center;
@@ -19,12 +19,12 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  min-width: 52px;
+  justify-content: flex-start;
+  min-width: 48px;
   height: 24px;
   padding: 0 6px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 

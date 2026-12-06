@@ -1221,12 +1221,14 @@ export function SettingsPage() {
                     <InfoButton label="音源与账户" text="登录并启用后，平台才会参与浏览和联网播放。停用或退出登录后不再向它获取歌曲，但已有本地缓存仍可播放。来源标识只控制角标显示，不改变播放平台。" />
                   </h3>
                   <div data-setting-row className={styles.row}>
-                    <span className={styles.rowLabel}>来源标识</span>
+                    <span className={styles.rowLabel}>
+                      来源标识
+                      <span className={styles.rowHint}>
+                        {sourceBadgeMode === 'dynamic' ? '悬停或聚焦时显示' : sourceBadgeMode === 'hidden' ? '隐藏内容中的来源角标' : '始终显示'}
+                      </span>
+                    </span>
                     <SettingsSegmented label="来源标识" value={sourceBadgeMode} onChange={setSourceBadgeMode}
                       options={[{ value: 'always', label: '常显' }, { value: 'dynamic', label: '动态' }, { value: 'hidden', label: '隐藏' }] as const} />
-                    <span className={styles.rowValue}>
-                      {sourceBadgeMode === 'dynamic' ? '悬停或聚焦时显示' : sourceBadgeMode === 'hidden' ? '隐藏内容中的来源角标' : '始终显示'}
-                    </span>
                   </div>
                   {listProviders().map((provider) => {
                     const source = provider.descriptor.id
@@ -1765,7 +1767,7 @@ export function SettingsPage() {
                         <Button label="前往下载" variant="primary" size="sm" className="no-drag" href={updateInfo.release.htmlUrl} target="_blank" rel="noopener noreferrer" />
                       )
                     ) : (
-                      <Button label="检查更新" variant="secondary" size="sm" className="no-drag" isLoading={checking} isDisabled={checking} onClick={() => void checkForUpdate()} />
+                      <Button label="检查更新" variant="primary" size="sm" className="no-drag" isLoading={checking} isDisabled={checking} onClick={() => void checkForUpdate()} />
                     )}
                     </span>
                   </div>
