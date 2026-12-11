@@ -36,7 +36,7 @@
   pointer-events: auto;
   -webkit-app-region: no-drag;
   padding: 12px 18px 12px 12px;
-  /* 左侧铺一层封面取色的静态晕染，呼应正在播放的内容。 */
+  /* 毛玻璃：轻微封面染色，避免播放栏成为一块无层次的系统面板。 */
   background:
     radial-gradient(90% 160% at 0% 50%, color-mix(in srgb, var(--ambient-1) 16%, transparent), transparent 60%),
     linear-gradient(135deg, var(--glass-bg-card), var(--glass-bg-base));
@@ -60,11 +60,36 @@
   box-shadow: var(--mat-chrome-ring);
 }
 
-/* 宽屏播放栏始终可见，用主题底色和原有封面渐变代替动态背景取样。 */
-:global([data-large-render-viewport]) .dock .panel {
-  background-color: color-mix(in srgb, var(--sm-bg-base) 94%, transparent);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+/* 简单：使用不透明主题底色，不保留玻璃渐变和封面染色。 */
+:global([data-surface-style='plain']) .dock .panel {
+  background: var(--glass-bg-card);
+  border-color: var(--mat-chrome-border);
+  box-shadow: var(--mat-chrome-ring);
+}
+
+/* 流体玻璃：材质由全局 token 和 data-lg 折射提供，避免自定义渐变遮住透镜效果。 */
+:global([data-surface-style='liquid']) .dock .panel {
+  overflow: hidden;
+  background: var(--glass-bg-card);
+  border-color: var(--mat-chrome-border);
+  box-shadow: var(--mat-chrome-ring);
+}
+
+/* 弧面边缘：上沿接光、下沿收暗，配合 data-lg 的内容折射显出玻璃厚度。 */
+:global([data-surface-style='liquid']) .dock .panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(165deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.06) 16%,
+    transparent 38%,
+    color-mix(in srgb, var(--sm-text-primary) 7%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 16%, transparent);
 }
 
 /* 挂载时从下方浮起；从歌词页收起回来时与飞回的封面衔接。 */
