@@ -19,7 +19,6 @@ export function ReleaseHistoryPage() {
       <div className={styles.content}>
         <BackButton onClick={() => goBack()} label="返回设置" />
         <header className={styles.header}>
-          <span className={styles.eyebrow}>SIMPLE MUSIC / RELEASE NOTES</span>
           <h1 ref={headingRef} tabIndex={-1}>更新日志</h1>
         </header>
         <ReleaseHistory currentVersion={currentVersion} />

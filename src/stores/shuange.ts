@@ -33,6 +33,9 @@ const LISTENED_SEC = 18
 const HISTORY_LIMIT = 100
 const PRELOAD_INTERVAL_MS = 100
 const PRELOAD_CONCURRENCY = 2
+/** 没有可用音源时的错误文案；刷歌页据此改为引导打开音源设置，而不是重试。 */
+export const SHUANGE_NO_SOURCE = '请先启用至少一个音乐平台'
+
 export const SHUANGE_COVER_PX = 768
 
 /** 竞态守卫:每次 enter / loadIndex 递增,leave 也递增以作废在途异步 */
@@ -364,7 +367,7 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
       const source = providerState.playbackOrder.find((id) =>
         providerState.byId[id].enabled && providerState.byId[id].auth === 'authenticated'
       )
-      if (!source) throw new Error('请先启用至少一个音乐平台')
+      if (!source) throw new Error(SHUANGE_NO_SOURCE)
       const svc = serviceFor(source)
       // 新进入刷歌页从个性化页重新暖池；同一会话中的“换一批”不会重置这个游标。
       nextRecommendPage[source] = 0
@@ -372,7 +375,7 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
       const songs = await takeOrRefillCandidateBatch(svc, source, CANDIDATE_BATCH_SIZE)
       if (my !== shuangeSession) return
       if (!songs.length) {
-        set({ loading: false, error: '暂时没有推荐内容,稍后再来' })
+        set({ loading: false, error: '暂时没有推荐内容，稍后再来' })
         return
       }
       set({ feed: songs, index: -1, loading: false, error: null })
@@ -396,12 +399,12 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
       const source = providerState.playbackOrder.find((id) =>
         providerState.byId[id].enabled && providerState.byId[id].auth === 'authenticated'
       )
-      if (!source) throw new Error('请先启用至少一个音乐平台')
+      if (!source) throw new Error(SHUANGE_NO_SOURCE)
       const svc = serviceFor(source)
       const songs = await takeOrRefillCandidateBatch(svc, source, CANDIDATE_BATCH_SIZE)
       if (my !== shuangeSession) return
       if (!songs.length) {
-        set({ loading: false, error: '暂时没有新的推荐内容,稍后再来' })
+        set({ loading: false, error: '暂时没有新的推荐内容，稍后再来' })
         return
       }
       set({ feed: songs, index: -1, direction: 1, offset: null, loading: false, error: null })
@@ -436,10 +439,10 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
     set({ active: true, feed: [], index: -1, historyEnd: -1, direction: 1, offset: null, loading: true, stage: 'candidates', error: null })
     try {
       const target = getShuangeFeedContext()
-      if (!target) throw new Error('请先启用至少一个音乐平台')
+      if (!target) throw new Error(SHUANGE_NO_SOURCE)
       await get().warmup()
       if (my !== shuangeSession || !isShuangeFeedCurrent(target)) return
-      if (!target.current.length) throw new Error('暂时没有推荐内容,稍后再来')
+      if (!target.current.length) throw new Error('暂时没有推荐内容，稍后再来')
       set({ feed: target.current })
       await get().loadIndex(0)
     } catch (error) {
@@ -457,7 +460,7 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
     try {
       const tracks = await prepareStandby(target)
       if (my !== shuangeSession || !isShuangeFeedCurrent(target)) return
-      if (!tracks.length) throw new Error('暂时没有新的推荐内容,稍后再来')
+      if (!tracks.length) throw new Error('暂时没有新的推荐内容，稍后再来')
       recordCurrentListen(get())
       target.current = tracks
       target.standby = []
@@ -545,7 +548,7 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
         })
       }
     } catch (error) {
-      if (my === shuangeSession) set({ loading: false, stage: null, error: (error as Error)?.message || '播放准备失败,请重试' })
+      if (my === shuangeSession) set({ loading: false, stage: null, error: (error as Error)?.message || '播放准备失败，请重试' })
     }
   },
 
@@ -588,7 +591,7 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
     try {
       const tracks = await prepareStandby(target)
       if (my !== shuangeSession || !get().active || !isShuangeFeedCurrent(target) || (canAdvance && !canAdvance())) return
-      if (!tracks.length) throw new Error('暂时没有新的推荐内容,请重试')
+      if (!tracks.length) throw new Error('暂时没有新的推荐内容，请重试')
       target.current = tracks
       target.standby = []
       set({ feed: [...feed, ...tracks], error: null })
@@ -596,7 +599,7 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
     } catch (error) {
       if (my === shuangeSession) {
         pendingAudioIndex = null
-        set({ loading: false, stage: null, error: (error as Error)?.message || '补充失败,请重试' })
+        set({ loading: false, stage: null, error: (error as Error)?.message || '补充失败，请重试' })
       }
     }
   },

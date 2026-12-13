@@ -8,6 +8,7 @@ import { PlaylistPreviewModal } from '../components/Explore/PlaylistPreviewModal
 import { PlaylistDetailView } from '../components/Playlist/PlaylistDetailView'
 import { ListScrollActivity, observeCardScrollActivity } from '../components/ui/list-scroll-activity'
 import { GradientText } from '../components/ui/GradientText'
+import { ActionButton } from '../components/ui/ActionButton'
 import { pageTransition } from '../lib/motion-presets'
 import { providerAccountSession } from '../lib/provider-account-session'
 import type { Playlist } from '../types/domain'
@@ -132,7 +133,6 @@ export function ExplorePage({ detail = null }: { detail?: Extract<AppView, { typ
       <motion.header
         className={styles.intro}
       >
-        <p className={styles.kicker}>YOUR MUSIC CONSTELLATION</p>
         <h1 className={styles.greeting}><GradientText>{greeting()}</GradientText></h1>
       </motion.header>
 
@@ -154,10 +154,12 @@ export function ExplorePage({ detail = null }: { detail?: Extract<AppView, { typ
         </AnimatePresence>
       ) : (
         <div className={styles.noProviders}>
-          <p>先登录音乐平台，再到设置中明确启用；推荐内容才会出现在这里。</p>
-          <button className="no-drag" onClick={() => useNavigationStore.getState().navigateTo('settings')}>
-            打开音源设置
-          </button>
+          <p>启用音源后，这里会显示推荐内容。</p>
+          <ActionButton label="打开音源设置" primary onClick={() => {
+            const navigation = useNavigationStore.getState()
+            navigation.requestSettingsMusic()
+            navigation.navigateTo('settings')
+          }} />
         </div>
       )}
 

@@ -376,7 +376,7 @@ function RecentPlaysList({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | 
   if (!items.length) {
     return (
       <div className={styles.emptyHint}>
-        <p>还没有播放记录,去探索页听点什么吧</p>
+        <p>还没有播放记录，去探索页听点什么吧</p>
       </div>
     )
   }
@@ -416,7 +416,7 @@ function LocalSortMenu({
         type="button"
         className={`${styles.sortDirBtn} no-drag`}
         onClick={() => onChange(field, dir === 'asc' ? 'desc' : 'asc')}
-        aria-label={dir === 'asc' ? '当前升序,点击改为降序' : '当前降序,点击改为升序'}
+        aria-label={dir === 'asc' ? '当前升序，点击改为降序' : '当前降序，点击改为升序'}
         title={dir === 'asc' ? '升序' : '降序'}
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={dir === 'asc' ? 'M12 20V4m-5 5 5-5 5 5' : 'M12 4v16m-5-5 5 5 5-5'} /></svg>
@@ -478,7 +478,7 @@ function LocalMusicTab({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | nu
       await localMusicService.addFolder(result.filePath)
       await refresh()
     } catch {
-      useToastStore.getState().show('导入失败,请重试')
+      useToastStore.getState().show('导入失败，请重试')
     } finally {
       if (mounted.current) setScanning(false)
     }
@@ -589,7 +589,7 @@ function LocalMusicTab({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | nu
       </div>}
       {loading && !tracks.length ? <p className={styles.emptyHint} role="status">正在读取本地音乐…</p>
         : !visibleTracks.length ? <div className={styles.emptyHint}>
-          {!loadFailed && <p>{tracks.length === 0 ? '还没有导入本地音乐,点击「添加文件夹」开始' : '没有匹配的曲目'}</p>}
+          {!loadFailed && <p>{tracks.length === 0 ? '还没有导入本地音乐，点击「添加文件夹」开始' : '没有匹配的曲目'}</p>}
         </div>
           : !showingTracks ? <div className={styles.localAlbumGrid} aria-label="本地专辑">
             {visibleAlbums.map(item => <PlaylistCard key={item.key} playlist={{

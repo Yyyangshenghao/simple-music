@@ -251,7 +251,7 @@ describe('shuange store', () => {
     await useShuangeStore.getState().refresh()
     await useShuangeStore.getState().refresh()
 
-    expect(useShuangeStore.getState().error).toBe('暂时没有新的推荐内容,稍后再来')
+    expect(useShuangeStore.getState().error).toBe('暂时没有新的推荐内容，稍后再来')
     expect(getDailySongs).toHaveBeenCalledOnce()
     expect(getRadioSongs).not.toHaveBeenCalled()
   })

@@ -7,6 +7,7 @@ import type { ProviderId } from '../providers/types'
 import { sizedImage } from '../lib/image-size'
 import { isCatalogUnavailable } from '../lib/track-availability'
 import { useNavigationStore, type SearchPageState } from '../stores/navigation'
+import { ActionButton } from '../components/ui/ActionButton'
 import { usePlaylistStore } from '../stores/playlist'
 import { ScrollArea } from '../components/ui/ScrollArea'
 import { SourceBadge } from '../components/ui/SourceBadge'
@@ -212,11 +213,11 @@ export function SearchPage({ keyword, initialState, focusInput }: { keyword: str
           {sources.length === 0 ? (
             <div className={styles.empty}>
               <h2>暂无可搜索的音源</h2>
-              <p>请在设置中启用音源，部分平台需要先登录。</p>
-              <button type="button" onClick={() => {
+              <p>启用音源后即可搜索，部分平台需要先登录。</p>
+              <ActionButton label="打开音源设置" primary onClick={() => {
                 useNavigationStore.getState().requestSettingsMusic()
                 navigateTo('settings')
-              }}>前往设置</button>
+              }} />
             </div>
           ) : keyword && (
             <>

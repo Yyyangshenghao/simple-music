@@ -1,4 +1,5 @@
 import { ExploreModuleSettings } from '../components/Settings/ExploreModuleSettings'
+import { GradientText } from '../components/ui/GradientText'
 import { TopMenuSettings } from '../components/Settings/TopMenuSettings'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -1160,7 +1161,7 @@ export function SettingsPage() {
     <div className={`${styles.page} ${pageScroll.viewport}`} ref={pageRef} data-astryx-theme="neutral">
       <div className={styles.shell}>
         <header className={styles.hero}>
-          <h1 className={styles.title}>设置</h1>
+          <h1 className={styles.title}><GradientText>设置</GradientText></h1>
         </header>
         <div className={styles.settingsLayout} data-reduced-motion={!indicatorMotion}>
           <aside className={styles.drawer}>

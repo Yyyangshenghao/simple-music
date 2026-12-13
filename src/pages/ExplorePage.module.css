@@ -11,14 +11,6 @@
   margin: 24px auto 8px;
 }
 
-.kicker {
-  margin: 0 0 6px;
-  color: var(--sm-text-secondary);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-}
-
 .greeting {
   margin: 0;
   font-size: clamp(28px, 3.2vw, 38px);
@@ -38,14 +30,6 @@
   background: var(--glass-bg-base);
 }
 
-.noProviders button {
-  margin-top: 12px;
-  padding: 8px 16px;
-  border: 1px solid var(--sm-border);
-  border-radius: var(--sm-radius-pill);
-  background: var(--sm-accent);
-  color: var(--sm-text-on-accent);
-  cursor: pointer;
-}
+.noProviders p { margin: 0 0 14px; font-size: 14px; }
 
 .bottomSpace { height: 88px; }

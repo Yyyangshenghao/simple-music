@@ -45,12 +45,12 @@ export const useSleepTimerStore = create<SleepTimerStore>((set, get) => {
       set({ phase: 'finishing-track', endAt: null, remainingSec: 0 })
       setStopAfterCurrent(() => {
         set({ phase: 'idle' })
-        useToastStore.getState().show('定时关闭:已停止播放')
+        useToastStore.getState().show('定时关闭：已停止播放')
       })
     } else {
       usePlayerStore.getState().pause()
       set({ phase: 'idle', endAt: null, remainingSec: 0 })
-      useToastStore.getState().show('定时关闭:已停止播放')
+      useToastStore.getState().show('定时关闭：已停止播放')
     }
   }
 

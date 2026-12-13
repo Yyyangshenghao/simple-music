@@ -18,10 +18,9 @@
 .title {
   margin: 0;
   color: var(--sm-text-primary);
-  font-size: 32px;
-  font-weight: 720;
-  letter-spacing: -0.035em;
-  line-height: 1.2;
+  font-size: var(--sm-page-title-size);
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 .settingsLayout {
