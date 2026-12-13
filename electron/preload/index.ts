@@ -26,6 +26,7 @@ import type {
   BackgroundImportResult,
   FileResult,
   ImportResult,
+  SystemFontFace,
   SystemFontResult
 } from '../../src/types/ipc'
 import type { DevMetricsSnapshot } from '../../src/types/dev-metrics'
@@ -140,6 +141,7 @@ const api = {
   importBackground: (): Promise<BackgroundImportResult> => ipcRenderer.invoke('background:import'),
   removeBackground: (id: string): Promise<OkResult> => ipcRenderer.invoke('background:remove', { id }),
   listSystemFonts: (): Promise<SystemFontResult> => ipcRenderer.invoke('system:list-fonts'),
+  listFontFaces: (family: string): Promise<SystemFontFace[]> => ipcRenderer.invoke('system:font-faces', family),
   restartApp: (): Promise<OkResult> => ipcRenderer.invoke('app:restart'),
   installUpdate: (filePath: string, version?: string): Promise<OkResult> =>
     ipcRenderer.invoke('app:install-update', { filePath, version }),

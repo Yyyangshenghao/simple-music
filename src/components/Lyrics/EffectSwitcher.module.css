@@ -1,5 +1,5 @@
 .embedded {
-  --particle-ink: rgb(var(--lyrics-ink-rgb, 255, 255, 255));
+  --particle-ink: var(--lyrics-tint-ink, rgb(var(--lyrics-ink-rgb, 255, 255, 255)));
   color: var(--particle-ink);
   display: flex;
   flex-direction: column;
@@ -43,11 +43,11 @@
   transition: color 0.18s ease, background 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.menuTabs button:hover { background: color-mix(in srgb, var(--particle-ink) 6%, transparent); color: var(--particle-ink); }
+.menuTabs button:hover { background: color-mix(in srgb, var(--particle-ink) 6%, transparent); color: var(--lyrics-hover, var(--particle-ink)); }
 .menuTabs button:active { transform: scale(0.94); transition-duration: 0.08s; }
 .menuTabs button[aria-selected='true'] {
   background: transparent;
-  color: var(--particle-ink);
+  color: var(--lyrics-emphasis, var(--particle-ink));
   font-weight: 600;
 }
 
@@ -83,7 +83,7 @@
 .styleGrid button:hover { background: color-mix(in srgb, var(--particle-ink) 10%, transparent); }
 .styleGrid button[aria-pressed='true'] {
   border-color: color-mix(in srgb, var(--particle-ink) 35%, transparent);
-  color: var(--particle-ink);
+  color: var(--lyrics-emphasis, var(--particle-ink));
   font-weight: 650;
 }
 

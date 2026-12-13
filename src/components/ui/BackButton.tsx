@@ -41,7 +41,7 @@ export function BackButton({ onClick, label = '返回', ariaLabel, className, au
   const button = (
     <button
       type="button"
-      className={`${styles.backBtn} no-drag${autoHide ? '' : className ? ` ${className}` : ''}`}
+      data-lg="" className={`${styles.backBtn} no-drag${autoHide ? '' : className ? ` ${className}` : ''}`}
       onClick={onClick}
       aria-label={ariaLabel ?? label}
       title={label}

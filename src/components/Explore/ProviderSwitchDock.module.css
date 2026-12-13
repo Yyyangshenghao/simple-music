@@ -15,21 +15,21 @@
   width: 154px;
   box-sizing: border-box;
   padding: 7px 7px 7px 8px;
-  border: 1px solid var(--glass-border-card);
+  border: 1px solid var(--mat-card-border);
   border-radius: 22px;
   background:
-    linear-gradient(145deg, color-mix(in srgb, var(--dock-color) 11%, transparent), transparent 52%),
-    var(--glass-bg-card);
-  box-shadow: -12px 14px 42px rgba(0, 0, 0, 0.24);
-  backdrop-filter: var(--glass-blur-card) saturate(118%);
-  -webkit-backdrop-filter: var(--glass-blur-card) saturate(118%);
+    linear-gradient(145deg, color-mix(in srgb, var(--dock-color) calc(11% * var(--mat-brand-halo-k)), transparent), transparent 52%),
+    var(--mat-card-bg);
+  box-shadow: -12px 14px 42px rgba(0, 0, 0, calc(0.24 * var(--mat-shadow-k)));
+  backdrop-filter: var(--mat-card-blur);
+  -webkit-backdrop-filter: var(--mat-card-blur);
   transform: translateX(122px);
   transition: transform 260ms var(--sm-ease-out), box-shadow 220ms ease;
 }
 
 .open .panel {
   transform: translateX(0);
-  box-shadow: -18px 18px 52px rgba(0, 0, 0, 0.32);
+  box-shadow: -18px 18px 52px rgba(0, 0, 0, calc(0.32 * var(--mat-shadow-k)));
 }
 
 .heading {
@@ -106,7 +106,7 @@
 
 .option:hover {
   background: var(--sm-fill-hover);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .option:focus-visible {
@@ -115,8 +115,10 @@
 }
 
 .active {
-  background: color-mix(in srgb, var(--provider-color) 12%, var(--sm-fill-subtle));
-  color: var(--sm-text-primary);
+  /* 选中项与其他分段控件同一语言（--ctl-active-*），品牌色只留在 logo 与信号点上。 */
+  background: var(--ctl-active-bg);
+  box-shadow: var(--ctl-active-ring);
+  color: var(--ctl-active-text);
 }
 
 .logo {
@@ -126,10 +128,10 @@
   height: 30px;
   flex: 0 0 30px;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--provider-color) 28%, var(--sm-border));
+  border: 0;
   border-radius: 11px;
-  background: color-mix(in srgb, var(--provider-color) 9%, var(--sm-bg-elevated));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--provider-color) 14%, transparent);
+  background: var(--mat-badge-bg);
+  box-shadow: var(--mat-badge-ring);
 }
 
 .logo > svg,
@@ -193,3 +195,6 @@
 
 /* 关闭「开关与选项」时直接到位。 */
 :global([data-toggle-motion-off]) :is(.panel, .heading, .option, .edgeHint) { transition: none !important; animation: none !important; }
+
+/* 不透明歌词页铺满时跳过渲染，保留 DOM 与滚动位置（见 LyricsPanel 的 data-lyrics-covering）。 */
+:global(:root[data-lyrics-covering]) .root { content-visibility: hidden; }

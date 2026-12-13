@@ -3,5 +3,5 @@
 .link:active { background: var(--sm-fill-active); }
 .link > svg { flex: none; }
 .arrow { color: var(--sm-text-secondary); transition: transform 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out); }
-:global(html:not([data-icon-motion-off])) .link:hover .arrow { transform: translateX(2px); color: var(--sm-text-primary); }
+:global(html:not([data-icon-motion-off])) .link:hover .arrow { transform: translateX(2px); color: var(--sm-text-hover); }
 @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } .link:hover .arrow { transform: none !important; } }

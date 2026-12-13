@@ -9,8 +9,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: var(--sm-blur);
+  background: var(--mat-scrim);
+  backdrop-filter: var(--mat-scrim-blur);
+  -webkit-backdrop-filter: var(--mat-scrim-blur);
 }
 
 .panel {
@@ -19,15 +20,11 @@
   width: min(420px, calc(100vw - 48px));
   height: min(560px, calc(100vh - 96px));
   overflow: hidden;
-  background: var(--sm-bg-overlay);
-  border: 1px solid var(--sm-border);
-  border-radius: var(--sm-radius-card);
-  box-shadow: var(--sm-shadow);
-}
-
-/* 去掉背景模糊后，用随主题调整的不透明底色隔开页面内容。 */
-[data-surface-style='plain'] .panel {
-  background: var(--sm-bg-base);
+  border-radius: var(--sm-dialog-radius);
+  background: var(--mat-dialog-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-dialog-blur);
+  box-shadow: var(--mat-dialog-ring);
 }
 
 .header { display: flex; flex-shrink: 0; gap: 14px; padding: 16px 16px 12px; }
@@ -77,7 +74,7 @@
   padding: 0;
   transition: background 150ms, color 150ms;
 }
-.closeBtn:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.closeBtn:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 
 .actions { display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; gap: 8px; padding: 0 16px 12px; }
 
@@ -183,4 +180,4 @@
 
 .more { display: block; width: 100%; padding: 12px; border: 0; background: none; text-align: center; font-size: 12px; color: var(--sm-text-secondary); }
 button.more { cursor: pointer; }
-button.more:hover { color: var(--sm-text-primary); }
+button.more:hover { color: var(--sm-text-hover); }

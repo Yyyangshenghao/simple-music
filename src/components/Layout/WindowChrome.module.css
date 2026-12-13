@@ -64,10 +64,12 @@
   gap: 2px;
   height: 36px;
   padding: 2px;
-  border: 1px solid var(--glass-border-base);
+  border: 0;
   border-radius: var(--sm-radius-pill);
-  background: color-mix(in srgb, var(--sm-bg-base) 60%, var(--glass-bg-base));
-  backdrop-filter: var(--glass-blur-base);
+  background: color-mix(in srgb, var(--sm-bg-base) 60%, var(--mat-ctl-bg));
+  backdrop-filter: var(--lg-refract,) var(--mat-ctl-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-ctl-blur);
+  box-shadow: var(--mat-ctl-ring);
 }
 
 .captionButtonsWin .captionBtn {

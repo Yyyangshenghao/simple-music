@@ -24,8 +24,8 @@ interface ScrubSliderProps {
   ariaLabel: string
   ariaValueText?(value: number): string
   size?: 'regular' | 'compact'
-  /** capsule：常态即为有体积的圆角胶囊，不显示滑块与悬停预览段。 */
-  variant?: 'line' | 'capsule'
+  /** capsule：常态即为有体积的圆角胶囊，不显示滑块与悬停预览段；knob：细轨 + 常显圆形滑块（设置页）。 */
+  variant?: 'line' | 'capsule' | 'knob'
   disabled?: boolean
   className?: string
 }

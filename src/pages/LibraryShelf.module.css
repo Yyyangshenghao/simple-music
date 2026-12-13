@@ -64,7 +64,7 @@
 .pillButton { gap: 6px; padding: 0 14px 0 11px; font-size: 12px; font-weight: 500; }
 .iconButton { width: 32px; padding: 0; color: var(--sm-text-secondary); }
 .pillButton:hover:not(:disabled),
-.iconButton:hover:not(:disabled) { background: linear-gradient(color-mix(in srgb, white 8%, transparent), transparent), var(--sm-fill-hover); border-color: var(--sm-border-strong); color: var(--sm-text-primary); }
+.iconButton:hover:not(:disabled) { background: linear-gradient(color-mix(in srgb, white 8%, transparent), transparent), var(--sm-fill-hover); border-color: var(--sm-border-strong); color: var(--sm-text-hover); }
 .pillButton:active:not(:disabled),
 .iconButton:active:not(:disabled) { transform: scale(0.96); }
 .pillButton:focus-visible,

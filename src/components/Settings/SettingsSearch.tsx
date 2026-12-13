@@ -126,7 +126,7 @@ export function SettingsSearch({ pageRef, onNavigate }: {
         </button>}
     </div>
     <AnimatePresence>
-      {open && <motion.div key="results" ref={list} id={resultId} role="listbox" aria-label="设置搜索结果" className={styles.results}
+      {open && <motion.div key="results" ref={list} id={resultId} role="listbox" aria-label="设置搜索结果" data-lg="" className={styles.results}
         initial={{ opacity: 0, y: -tooltipPop.rise, scale: tooltipPop.scale }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -tooltipPop.rise, scale: tooltipPop.scale }}

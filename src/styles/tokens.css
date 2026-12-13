@@ -4,6 +4,11 @@
 @property --ambient-3 { syntax: '<color>'; inherits: true; initial-value: #b497cf; }
 /* inherits 必须为 false:该变量每帧被 JS 改写(useAudioEnergy),若可继承会让持有元素整个子树每帧重算样式 */
 @property --audio-energy { syntax: '<number>'; inherits: false; initial-value: 0; }
+/* 次要文字的自适应加强 0-1：AmbientBackground 按背景实际亮度写入；背景越靠近文字色，文字越实（见 theme-tone.inkBoostForLuma） */
+@property --sm-ink-boost { syntax: '<number>'; inherits: true; initial-value: 0; }
+/* 文字染色：--sm-ink-tint 为主题色、--sm-ink-tint-k 为强度（0 不染 / 1 轻染 / 2 明显），由 useAccentTheme 写入；
+   各级文字按层级混入主题色——正文 6%、次要 26%、弱化 30%（再乘强度）。主题色本身已保证对底色 4.5:1，混入后对比度不降。 */
+@property --sm-ink-tint-k { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 /* ── 深色模式（主） ── */
 :root {
@@ -17,12 +22,23 @@
   --sm-accent-hover:   color-mix(in srgb, var(--sm-accent) 88%, var(--sm-text-on-accent));
   --sm-accent-pressed: color-mix(in srgb, var(--sm-accent) 78%, var(--sm-text-on-accent));
   --sm-accent-warm:    rgba(255, 255, 255, 0.70);
-  --sm-text-primary:   rgba(255, 255, 255, 0.92);
-  --sm-text-secondary: rgba(255, 255, 255, 0.45);
+  /* 播放控件墨色（切歌、循环、未点亮的红心、工具钮）：以歌词页为准，墨色按染色强度混入主题色、65% 不透明。 */
+  --sm-control-ink:    color-mix(in srgb, color-mix(in oklab, #fff, var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k))) 65%, transparent);
+  --sm-ink-tint:       #808080;
+  /* 渐变大标题的三色：默认跟封面氛围色；选了固定主题色时由 useAccentTheme 换成主题色的同色系 */
+  --title-1: var(--ambient-1);
+  --title-2: var(--ambient-2);
+  --title-3: var(--ambient-3);
+  /* 标题色往文字色混的系数：封面色未经对比度处理，混满（1）；固定主题色已保证对比，只轻混 */
+  --title-ink-k: 1;
+  /* 重点文字（正在播放的歌名、选中项、文字操作悬停）：染色开启时用主题色，否则同正文 */
+  --sm-text-emphasis:  var(--sm-text-primary);
+  --sm-text-primary:   color-mix(in oklab, rgba(255, 255, 255, calc(0.92 + 0.08 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(6% * var(--sm-ink-tint-k)));
+  --sm-text-secondary: color-mix(in oklab, rgba(255, 255, 255, calc(0.56 + 0.24 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
   --sm-border:         rgba(255, 255, 255, 0.10);
   --sm-border-strong:  rgba(255, 255, 255, 0.22);
-  --sm-text-muted:     rgba(255, 255, 255, 0.32);
-  --sm-text-faint:     rgba(255, 255, 255, 0.20);
+  --sm-text-muted:     color-mix(in oklab, rgba(255, 255, 255, calc(0.42 + 0.26 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
+  --sm-text-faint:     color-mix(in oklab, rgba(255, 255, 255, calc(0.26 + 0.2 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
   --sm-fill-subtle:    rgba(255, 255, 255, 0.06);
   --sm-fill-hover:     rgba(255, 255, 255, 0.10);
   --sm-fill-active:    rgba(255, 255, 255, 0.14);
@@ -61,6 +77,10 @@
   --sm-switch-track-on:   rgba(255, 255, 255, 0.62);
   --sm-switch-thumb:      #ffffff;
   --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.30), 0 3px 8px rgba(0, 0, 0, 0.35);
+  /* 流体玻璃透镜：白色高光细边在深色下足够，墨色细边关闭；浮起投影取底色。 */
+  --sm-lens-ink-edge: 0;
+  --mat-shadow-k: 1;
+  --sm-lens-lift-shadow: 0 6px 18px color-mix(in srgb, var(--sm-bg-base) 26%, transparent);
 
   /* 字体:用户可在设置里自定义,留空则用此默认系统字体栈 */
   --sm-font-sans:      -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -94,6 +114,11 @@
   --glow-ring: 0 0 0 1px color-mix(in srgb, var(--ambient-2) 35%, transparent),
                0 0 24px color-mix(in srgb, var(--ambient-1) 30%, transparent);
   --ambient-gradient: linear-gradient(120deg, var(--ambient-1), var(--ambient-2), var(--ambient-3));
+  /* 渐变标题：封面色往文字色方向混，保证任何封面下都读得清；背景越难读混得越多 */
+  --ambient-text-gradient: linear-gradient(120deg,
+    color-mix(in oklab, var(--title-1), white calc(30% * var(--title-ink-k) + 30% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--title-2), white calc(22% * var(--title-ink-k) + 30% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--title-3), white calc(26% * var(--title-ink-k) + 30% * var(--sm-ink-boost))));
   --detail-cover-filter: blur(24px) brightness(0.55) saturate(1.2);
   --detail-cover-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.25) 40%, rgba(0, 0, 0, 0.5) 100%);
   --artist-cover-scrim-opacity: 1;
@@ -107,12 +132,13 @@
     --sm-bg-overlay:     color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(255, 255, 255, 0.88));
     --sm-accent:         rgba(0, 0, 0, 0.85);
     --sm-accent-warm:    rgba(0, 0, 0, 0.60);
-    --sm-text-primary:   rgba(0, 0, 0, 0.90);
-    --sm-text-secondary: rgba(0, 0, 0, 0.60);
+    --sm-control-ink:    color-mix(in srgb, color-mix(in oklab, #000, var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k))) 65%, transparent);
+    --sm-text-primary:   color-mix(in oklab, rgba(0, 0, 0, calc(0.88 + 0.1 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(6% * var(--sm-ink-tint-k)));
+    --sm-text-secondary: color-mix(in oklab, rgba(0, 0, 0, calc(0.64 + 0.2 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
     --sm-border:         rgba(0, 0, 0, 0.10);
     --sm-border-strong:  rgba(0, 0, 0, 0.16);
-    --sm-text-muted:     rgba(0, 0, 0, 0.45);
-    --sm-text-faint:     rgba(0, 0, 0, 0.35);
+    --sm-text-muted:     color-mix(in oklab, rgba(0, 0, 0, calc(0.52 + 0.24 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
+    --sm-text-faint:     color-mix(in oklab, rgba(0, 0, 0, calc(0.38 + 0.2 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
     --sm-fill-subtle:    rgba(0, 0, 0, 0.05);
     --sm-fill-hover:     rgba(0, 0, 0, 0.08);
     --sm-fill-active:    rgba(0, 0, 0, 0.10);
@@ -124,6 +150,10 @@
     --sm-switch-track-on:   rgba(0, 0, 0, 0.82);
     --sm-switch-thumb:      #ffffff;
     --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.14), 0 3px 8px rgba(0, 0, 0, 0.12);
+    /* 流体玻璃透镜：浅底上白色细边看不见，补一道上弱下强的墨色细边；浮起投影改用真实暗影。 */
+    --sm-lens-ink-edge: 1;
+    --mat-shadow-k: 0.45;
+    --sm-lens-lift-shadow: 0 2px 5px rgba(0, 0, 0, 0.07), 0 8px 20px rgba(0, 0, 0, 0.14);
 
     --sm-color-success:  #166534;
     --sm-color-danger:   #b91c1c;
@@ -139,6 +169,10 @@
     --detail-cover-filter: blur(32px) brightness(1.05) saturate(0.72);
     --detail-cover-scrim: linear-gradient(180deg, rgba(246, 248, 250, 0.88) 0%, rgba(246, 248, 250, 0.82) 44%, rgba(246, 248, 250, 0.9) 100%);
     --artist-cover-scrim-opacity: 0.5;
+    --ambient-text-gradient: linear-gradient(120deg,
+      color-mix(in oklab, var(--title-1), black calc(36% * var(--title-ink-k) + 24% * var(--sm-ink-boost))),
+      color-mix(in oklab, var(--title-2), black calc(44% * var(--title-ink-k) + 24% * var(--sm-ink-boost))),
+      color-mix(in oklab, var(--title-3), black calc(40% * var(--title-ink-k) + 24% * var(--sm-ink-boost))));
 
     /* 浅色模式：辉光减半，避免刺眼 */
     --glow-soft: 0 0 48px color-mix(in srgb, var(--ambient-1) 14%, transparent);
@@ -155,12 +189,13 @@
   --sm-bg-overlay:     color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(255, 255, 255, 0.88));
   --sm-accent:         rgba(0, 0, 0, 0.85);
   --sm-accent-warm:    rgba(0, 0, 0, 0.60);
-  --sm-text-primary:   rgba(0, 0, 0, 0.90);
-  --sm-text-secondary: rgba(0, 0, 0, 0.60);
+  --sm-control-ink:    color-mix(in srgb, color-mix(in oklab, #000, var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k))) 65%, transparent);
+  --sm-text-primary:   color-mix(in oklab, rgba(0, 0, 0, calc(0.88 + 0.1 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(6% * var(--sm-ink-tint-k)));
+  --sm-text-secondary: color-mix(in oklab, rgba(0, 0, 0, calc(0.64 + 0.2 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
   --sm-border:         rgba(0, 0, 0, 0.10);
   --sm-border-strong:  rgba(0, 0, 0, 0.16);
-  --sm-text-muted:     rgba(0, 0, 0, 0.45);
-  --sm-text-faint:     rgba(0, 0, 0, 0.35);
+  --sm-text-muted:     color-mix(in oklab, rgba(0, 0, 0, calc(0.52 + 0.24 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
+  --sm-text-faint:     color-mix(in oklab, rgba(0, 0, 0, calc(0.38 + 0.2 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
   --sm-fill-subtle:    rgba(0, 0, 0, 0.05);
   --sm-fill-hover:     rgba(0, 0, 0, 0.08);
   --sm-fill-active:    rgba(0, 0, 0, 0.10);
@@ -172,6 +207,10 @@
   --sm-switch-track-on:   rgba(0, 0, 0, 0.82);
   --sm-switch-thumb:      #ffffff;
   --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.14), 0 3px 8px rgba(0, 0, 0, 0.12);
+  /* 流体玻璃透镜：浅底上白色细边看不见，补一道上弱下强的墨色细边；浮起投影改用真实暗影。 */
+  --sm-lens-ink-edge: 1;
+  --mat-shadow-k: 0.45;
+  --sm-lens-lift-shadow: 0 2px 5px rgba(0, 0, 0, 0.07), 0 8px 20px rgba(0, 0, 0, 0.14);
 
   --sm-color-success:  #166534;
   --sm-color-danger:   #b91c1c;
@@ -187,6 +226,10 @@
   --detail-cover-filter: blur(32px) brightness(1.05) saturate(0.72);
   --detail-cover-scrim: linear-gradient(180deg, rgba(246, 248, 250, 0.88) 0%, rgba(246, 248, 250, 0.82) 44%, rgba(246, 248, 250, 0.9) 100%);
   --artist-cover-scrim-opacity: 0.5;
+  --ambient-text-gradient: linear-gradient(120deg,
+    color-mix(in oklab, var(--title-1), black calc(36% * var(--title-ink-k) + 24% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--title-2), black calc(44% * var(--title-ink-k) + 24% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--title-3), black calc(40% * var(--title-ink-k) + 24% * var(--sm-ink-boost))));
 
   /* 浅色模式：辉光减半，避免刺眼 */
   --glow-soft: 0 0 48px color-mix(in srgb, var(--ambient-1) 14%, transparent);
@@ -201,12 +244,13 @@
   --sm-bg-overlay:     color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), rgba(255, 255, 255, 0.10));
   --sm-accent:         rgba(255, 255, 255, 0.92);
   --sm-accent-warm:    rgba(255, 255, 255, 0.70);
-  --sm-text-primary:   rgba(255, 255, 255, 0.92);
-  --sm-text-secondary: rgba(255, 255, 255, 0.45);
+  --sm-control-ink:    color-mix(in srgb, color-mix(in oklab, #fff, var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k))) 65%, transparent);
+  --sm-text-primary:   color-mix(in oklab, rgba(255, 255, 255, calc(0.92 + 0.08 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(6% * var(--sm-ink-tint-k)));
+  --sm-text-secondary: color-mix(in oklab, rgba(255, 255, 255, calc(0.56 + 0.24 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
   --sm-border:         rgba(255, 255, 255, 0.10);
   --sm-border-strong:  rgba(255, 255, 255, 0.22);
-  --sm-text-muted:     rgba(255, 255, 255, 0.32);
-  --sm-text-faint:     rgba(255, 255, 255, 0.20);
+  --sm-text-muted:     color-mix(in oklab, rgba(255, 255, 255, calc(0.42 + 0.26 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
+  --sm-text-faint:     color-mix(in oklab, rgba(255, 255, 255, calc(0.26 + 0.2 * var(--sm-ink-boost))), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
   --sm-fill-subtle:    rgba(255, 255, 255, 0.06);
   --sm-fill-hover:     rgba(255, 255, 255, 0.10);
   --sm-fill-active:    rgba(255, 255, 255, 0.14);
@@ -218,6 +262,10 @@
   --sm-switch-track-on:   rgba(255, 255, 255, 0.62);
   --sm-switch-thumb:      #ffffff;
   --sm-switch-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.30), 0 3px 8px rgba(0, 0, 0, 0.35);
+  /* 流体玻璃透镜：白色高光细边在深色下足够，墨色细边关闭；浮起投影取底色。 */
+  --sm-lens-ink-edge: 0;
+  --mat-shadow-k: 1;
+  --sm-lens-lift-shadow: 0 6px 18px color-mix(in srgb, var(--sm-bg-base) 26%, transparent);
 
   --sm-color-success:  #7fdca4;
   --sm-color-danger:   #ff8b8b;
@@ -241,6 +289,11 @@
   --glow-ring: 0 0 0 1px color-mix(in srgb, var(--ambient-2) 35%, transparent),
                0 0 24px color-mix(in srgb, var(--ambient-1) 30%, transparent);
   --ambient-gradient: linear-gradient(120deg, var(--ambient-1), var(--ambient-2), var(--ambient-3));
+  /* 渐变标题：封面色往文字色方向混，保证任何封面下都读得清；背景越难读混得越多 */
+  --ambient-text-gradient: linear-gradient(120deg,
+    color-mix(in oklab, var(--title-1), white calc(30% * var(--title-ink-k) + 30% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--title-2), white calc(22% * var(--title-ink-k) + 30% * var(--sm-ink-boost))),
+    color-mix(in oklab, var(--title-3), white calc(26% * var(--title-ink-k) + 30% * var(--sm-ink-boost))));
   --detail-cover-filter: blur(24px) brightness(0.55) saturate(1.2);
   --detail-cover-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.25) 40%, rgba(0, 0, 0, 0.5) 100%);
   --artist-cover-scrim-opacity: 1;
@@ -257,7 +310,7 @@
   --ctl-surface:     var(--glass-bg-base);
   --ctl-ring:        inset 0 0 0 1px var(--glass-border-base);
   --ctl-active-bg:   linear-gradient(color-mix(in srgb, white 7%, transparent), transparent), var(--sm-fill-active);
-  --ctl-active-text: var(--sm-text-primary);
+  --ctl-active-text: var(--sm-text-emphasis);
   --ctl-active-ring:
     inset 0 0 0 1px var(--glass-border-card),
     inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
@@ -324,31 +377,158 @@
   -webkit-backdrop-filter: none !important;
 }
 
-/* 流体玻璃：面板更通透，仍保留轻模糊保证文字可读，不描边。 */
+/* 流体玻璃：全应用只有一种底——薄薄一层雾面（深色压一点底色 + 白雾，浅色更白更厚）+ 中等模糊，
+   背后内容的大致形状与颜色透得出来（参照 iOS 26 标签栏/迷你播放条）。栏、卡片、浮层、对话框、小按钮共用。 */
 [data-surface-style='liquid'] {
-  --glass-bg-base:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-text-primary) 3%, transparent));
-  --glass-bg-card:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-text-primary) 4%, transparent));
-  --glass-bg-modal:   color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), color-mix(in srgb, var(--sm-bg-base) 38%, transparent));
-  --glass-blur-base:  blur(10px) saturate(115%);
-  --glass-blur-card:  blur(16px) saturate(115%);
-  --glass-blur-modal: blur(28px) saturate(115%);
+  --mat-lg-fill: color-mix(in srgb, var(--sm-bg-base) calc(16% + 30% * var(--sm-lens-ink-edge)), color-mix(in srgb, white 8%, transparent));
+  --mat-lg-blur: blur(8px) saturate(170%) brightness(1.04);
+  --glass-bg-base:    color-mix(in srgb, var(--sm-tint) var(--sm-tint-strength), var(--mat-lg-fill));
+  --glass-bg-card:    var(--glass-bg-base);
+  --glass-bg-modal:   var(--glass-bg-base);
+  --glass-blur-base:  var(--mat-lg-blur);
+  --glass-blur-card:  var(--mat-lg-blur);
+  --glass-blur-modal: var(--mat-lg-blur);
   /* 控件：与播放键/我的库透镜同语言——内部通透，上亮下弱的细边（白 0.5 → 0.06 → 0.2）+ 浅投影。 */
-  --ctl-surface:     transparent;
+  /* 分段轨道（顶栏导航、我的库分类等）：参照 iOS 26 标签栏，比面板更薄的一层雾，靠一圈高光细边显出玻璃厚度；
+     浅色（--sm-lens-ink-edge = 1）雾更白、高光更亮，外侧补一道极淡墨线与浅底分开。 */
+  --ctl-surface:     color-mix(in srgb, var(--sm-bg-base) calc(16% - 4% * var(--sm-lens-ink-edge)), color-mix(in srgb, white calc(6% + 12% * var(--sm-lens-ink-edge)), transparent));
   --ctl-ring:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 14%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) 6%, transparent);
-  --ctl-active-bg:   color-mix(in srgb, var(--sm-text-primary) 5%, transparent);
-  --ctl-active-text: var(--sm-text-primary);
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.08 + 0.32 * var(--sm-lens-ink-edge))),
+    inset 0 1px 1px rgba(255, 255, 255, calc(0.22 + 0.5 * var(--sm-lens-ink-edge))),
+    inset 0 -1px 1px rgba(255, 255, 255, calc(0.06 + 0.3 * var(--sm-lens-ink-edge))),
+    0 0 0 0.5px color-mix(in srgb, var(--sm-text-primary) calc(10% * var(--sm-lens-ink-edge)), transparent),
+    0 10px 28px -12px rgba(0, 0, 0, calc(0.4 - 0.2 * var(--sm-lens-ink-edge)));
+  /* 选中项：通透透镜，内部只极轻提亮，不压灰；形状交给上亮下弱的高光细边。 */
+  --ctl-active-bg:   color-mix(in srgb, white calc(4% + 6% * var(--sm-lens-ink-edge)), transparent);
+  --ctl-active-text: var(--sm-text-emphasis);
   --ctl-active-ring:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 20%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) 6%, transparent),
-    0 4px 12px -6px rgba(0, 0, 0, 0.28);
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.14 + 0.4 * var(--sm-lens-ink-edge))),
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.4 + 0.5 * var(--sm-lens-ink-edge))),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) calc(8% + 2% * var(--sm-lens-ink-edge)), transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--sm-text-primary) calc(7% * var(--sm-lens-ink-edge)), transparent),
+    0 2px 8px -3px rgba(0, 0, 0, calc(0.22 - 0.1 * var(--sm-lens-ink-edge)));
   --ctl-play-bg:     transparent;
   --ctl-play-ring:   0 4px 12px -6px rgba(0, 0, 0, 0.28);
   --ctl-play-rim:    block;
   --ctl-cta-hover-bg: color-mix(in srgb, var(--sm-text-primary) 10%, transparent);
 }
 
+/* 流体玻璃折射滤镜（src/lib/liquid-glass.ts 按元素尺寸写入 url(#id)）：必须不继承，
+   否则玻璃里的子元素会拿到父级尺寸的滤镜。 */
+@property --lg-refract {
+  syntax: '*';
+  inherits: false;
+}
+
+/* ── 材质（--mat-*）：全应用玻璃表面只分五级，组件只引用材质，不再各写模糊/底色/细边/投影 ──
+   float  浮层：菜单、弹出面板、下拉、提示、Toast、队列
+   dialog 对话框；scrim 为对话框遮罩
+   card   页内卡片与工具条
+   chrome 栏：播放栏、顶栏、吸顶条
+   ctl    本身就是玻璃的小按钮：返回、关闭、圆钮、翻页、音量条
+   -ring 是完整 box-shadow 列表（细边 + 投影），使用处 border 置 0；--mat-shadow-k 由主题给（浅色减弱）。
+   放在三种风格块之后：:root 为毛玻璃默认值，plain / liquid 依次覆盖。 */
+:root {
+  --mat-float-bg:     color-mix(in srgb, var(--sm-bg-base) 66%, transparent);
+  --mat-float-blur:   var(--glass-blur-modal) saturate(150%);
+  --mat-float-radius: 18px;
+  /* 大面板与浮层不描边、不加高光带，只靠毛玻璃 + 浅投影分层。 */
+  --mat-float-ring:   0 18px 48px -8px rgba(0, 0, 0, calc(0.34 * var(--mat-shadow-k)));
+
+  --mat-dialog-bg:    color-mix(in srgb, var(--sm-bg-base) 84%, transparent);
+  --mat-dialog-blur:  var(--glass-blur-modal) saturate(140%);
+  --mat-dialog-ring:   0 24px 64px -16px rgba(0, 0, 0, calc(0.5 * var(--mat-shadow-k)));
+  --mat-scrim:        rgba(0, 0, 0, 0.42);
+  --mat-scrim-blur:   blur(6px);
+
+  /* 卡片按尺寸各取圆角；细边用 border 颜色（不改盒子尺寸）。 */
+  --mat-card-bg:      var(--glass-bg-card);
+  --mat-card-blur:    var(--glass-blur-card);
+  --mat-card-border:  var(--glass-border-card);
+  --mat-card-hover-border: var(--sm-border-strong);
+  --mat-card-hover-shadow: 0 10px 30px -10px rgba(0, 0, 0, calc(0.3 * var(--mat-shadow-k)));
+
+  --mat-chrome-border: var(--glass-border-base);
+  --mat-chrome-blur:   var(--glass-blur-base) saturate(120%);
+  --mat-chrome-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 2px rgba(0, 0, 0, calc(0.06 * var(--mat-shadow-k))),
+    0 18px 40px -16px rgba(0, 0, 0, calc(0.32 * var(--mat-shadow-k)));
+
+  /* 平台来源徽标、试听/换源徽标等小标签：品牌色只留在 logo 本身，底与细边随风格。 */
+  --mat-badge-bg:     color-mix(in srgb, var(--sm-bg-base) 30%, var(--glass-bg-card));
+  --mat-badge-ring:   inset 0 0 0 1px var(--glass-border-card), inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
+  /* 平台头像外圈：毛玻璃保留品牌色柔光。 */
+  --mat-brand-halo-k: 1;
+
+  --mat-ctl-bg:       var(--glass-bg-base);
+  --mat-ctl-hover-bg: var(--glass-bg-card);
+  --mat-ctl-blur:     var(--glass-blur-base) saturate(130%);
+  --mat-ctl-ring:
+    inset 0 0 0 1px var(--glass-border-base),
+    inset 0 1px 0 color-mix(in srgb, white 10%, transparent),
+    0 3px 10px -4px rgba(0, 0, 0, calc(0.3 * var(--mat-shadow-k)));
+}
+/* 简单：全部实底，细边 + 小投影，无高光。 */
+[data-surface-style='plain'] {
+  --mat-float-bg:     var(--sm-bg-base);
+  --mat-float-ring:   inset 0 0 0 1px var(--sm-border), 0 8px 24px -8px rgba(0, 0, 0, calc(0.3 * var(--mat-shadow-k)));
+  --mat-dialog-bg:    var(--sm-bg-base);
+  --mat-dialog-ring:  inset 0 0 0 1px var(--sm-border-strong), 0 16px 48px -16px rgba(0, 0, 0, calc(0.45 * var(--mat-shadow-k)));
+  --mat-scrim:        rgba(0, 0, 0, 0.5);
+  --mat-chrome-ring:  0 1px 2px rgba(0, 0, 0, calc(0.06 * var(--mat-shadow-k))), 0 12px 32px -16px rgba(0, 0, 0, calc(0.3 * var(--mat-shadow-k)));
+  --mat-ctl-ring:     inset 0 0 0 1px var(--glass-border-base);
+  --mat-badge-bg:     var(--sm-bg-base);
+  --mat-badge-ring:   inset 0 0 0 1px var(--sm-border);
+  --mat-brand-halo-k: 0;
+}
+/* 流体玻璃（典范为我的库透镜）：面板内部通透、轻模糊、只轻提饱和；大面板不描边、不加高光，只留浅投影；
+   小按钮用透镜同款上亮下弱细边，浅色下靠墨色细边（随正文色）显形。 */
+[data-surface-style='liquid'] {
+  /* 底色与模糊统一取上方 --mat-lg-fill / --mat-lg-blur；折射（--lg-refract）排在模糊之前。 */
+  --mat-float-bg:     var(--glass-bg-base);
+  --mat-float-blur:   var(--mat-lg-blur);
+  --mat-float-ring:   0 16px 44px -12px rgba(0, 0, 0, calc(0.38 * var(--mat-shadow-k)));
+  --mat-dialog-bg:    var(--glass-bg-base);
+  --mat-dialog-blur:  var(--mat-lg-blur);
+  --mat-scrim:        rgba(0, 0, 0, 0.32);
+  --mat-card-border:  color-mix(in srgb, var(--sm-text-primary) 6%, transparent);
+  --mat-card-hover-border: color-mix(in srgb, var(--sm-text-primary) 12%, transparent);
+  --mat-chrome-border: transparent;
+  --mat-chrome-blur:  var(--mat-lg-blur);
+  --mat-chrome-ring:  0 18px 40px -16px rgba(0, 0, 0, calc(0.32 * var(--mat-shadow-k)));
+  --mat-badge-bg:     var(--glass-bg-base);
+  --mat-badge-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 14%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) calc(6% + 6% * var(--sm-lens-ink-edge)), transparent);
+  --mat-brand-halo-k: 0;
+  --mat-ctl-bg:       var(--glass-bg-base);
+  --mat-ctl-hover-bg: color-mix(in srgb, var(--sm-text-primary) 6%, var(--glass-bg-base));
+  --mat-ctl-blur:     var(--mat-lg-blur);
+  /* 原本不取背景的底座（顶栏分段导航等）也用同一层玻璃。 */
+  --mat-refract-tone: var(--mat-lg-blur);
+  --mat-ctl-ring:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 18%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--sm-text-primary) calc(6% + 6% * var(--sm-lens-ink-edge)), transparent),
+    0 4px 12px -6px rgba(0, 0, 0, calc(0.28 * var(--mat-shadow-k)));
+}
+
 /* ── 无障碍：去除动画 ── */
+
+/* 文字染色开启时，重点文字（正在播放的歌名、选中项、文字操作悬停）直接用主题色；
+   毛玻璃/流体的播放键与主操作同属重点，墨色一并换成主题色（简单风格本就是强调色实底）。 */
+:root[data-text-tint] {
+  --sm-text-emphasis: var(--sm-accent);
+}
+/* 悬停高亮：比选中项（--sm-text-emphasis）轻一档，轻染混 60% 主题色、明显直接到主题色；不染/单色时即正文色。 */
+:root { --sm-text-hover: color-mix(in oklab, var(--sm-text-primary), var(--sm-accent) calc(min(100%, 60% * var(--sm-ink-tint-k)))); }
+/* 标记色（正在播放的竖条/跳动柱、选中发光、播放键流光）：选了主题色就用主题色；
+   单色时不声明，使用处写 var(--sm-mark, var(--ambient-1))，在元素上就地取（悬浮窗把封面色写在局部节点上）。 */
+:root[data-accent] { --sm-mark: var(--sm-accent); }
+:root[data-text-tint]:not([data-surface-style='plain']) {
+  /* 播放键墨色与歌词页一致：混入 80% 主题色（明显染色时即主题色）。 */
+  --ctl-play-ink: color-mix(in oklab, var(--sm-text-primary), var(--sm-ink-tint) calc(min(100%, 80% * var(--sm-ink-tint-k))));
+  --ctl-cta-text: var(--sm-text-emphasis);
+}

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { api } from '../lib/api'
-import { usePlayerStore, registerTrackEndedHandler, registerPlayFromQueueHandler } from './player'
+import { usePlayerStore, registerTrackEndedHandler, registerPlayFromQueueHandler, registerAutoNextPeek } from './player'
 import { useSettingsStore } from './settings'
 import { isProviderParticipating, useProviderStore } from './providers'
 import { serviceFor } from '../lib/service-registry'
@@ -260,4 +260,14 @@ export const usePlaylistStore = create<PlaylistStore>((set, get) => ({
 
 // 自然播完后的走序(列表循环/随机切下一首,单曲循环原地重播)
 registerTrackEndedHandler(() => usePlaylistStore.getState().handleTrackEnded())
+registerAutoNextPeek(() => {
+  const mode = useSettingsStore.getState().playMode
+  if (mode === 'one') return null
+  const state = usePlaylistStore.getState()
+  if (state.queueIndex < 0 || state.queue.length < 2) return null
+  const step = getQueueStep(state, mode, +1)
+  // 随机走序尚未落定时结束那一刻会重新洗牌，无法提前确定下一首
+  if (step.shuffleOrder !== state.shuffleOrder || step.index === state.queueIndex) return null
+  return state.queue[step.index] ?? null
+})
 registerPlayFromQueueHandler(() => usePlaylistStore.getState().next())

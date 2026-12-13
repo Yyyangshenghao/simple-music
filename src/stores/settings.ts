@@ -15,8 +15,8 @@ import {
 import type { HotkeyBinding, MiniPlayerAppearance, NotchAppearance } from '../types/ipc'
 import { clampNotchLyricWidth, DEFAULT_NOTCH_APPEARANCE } from '../lib/notch-layout'
 import { DEFAULT_KARAOKE_MODEL, isKaraokeModelId, type KaraokeModelId } from '../types/karaoke'
-import type { AudioQuality, FxArchive, Lyrics3dEffect, Lyrics3dParams, Lyrics3dStyle, LyricsLayoutParams, LyricsPanelMode, PerformanceFlags, PlayMode, SurfaceStyle } from '../types/domain'
-import { SURFACE_STYLES } from '../types/domain'
+import type { AudioQuality, FxArchive, Lyrics3dEffect, Lyrics3dParams, Lyrics3dStyle, LyricsLayoutParams, LyricsPanelMode, PerformanceFlags, PlayMode, SurfaceStyle, TextTint } from '../types/domain'
+import { SURFACE_STYLES, TEXT_TINTS } from '../types/domain'
 
 export const SETTINGS_STORAGE_KEY = 'simplemusic-settings'
 export const CONTENT_GUTTER_MIN = 16
@@ -75,7 +75,8 @@ export const DEFAULT_LYRICS_3D: Lyrics3dParams = {
   rippleAmplitude: 0.5,
   rippleSensitivity: 0.5,
   rippleDuration: 0.55,
-  fpsCap: 120,
+  // 每帧都要整窗重绘，开销基本随帧数线性增长；60 帧足够顺滑，已存的 120/不限保持不变。
+  fpsCap: 60,
   renderScale: 1.25
 }
 
@@ -125,6 +126,21 @@ export const PERFORMANCE_PRESETS: Record<PerformancePreset, PerformanceFlags> = 
 
 export interface LyricsGuestSources { netease: boolean; qq: boolean }
 export interface LyricsPlatformSources extends LyricsGuestSources { apple: boolean; qishui: boolean }
+
+export type TrackTransitionMode = 'off' | 'gapless' | 'crossfade'
+export const CROSSFADE_MIN = 1
+export const CROSSFADE_MAX = 12
+export const CROSSFADE_DEFAULT = 5
+
+function normalizeTrackTransition(value: unknown): TrackTransitionMode {
+  return value === 'off' || value === 'crossfade' ? value : 'gapless'
+}
+
+function normalizeCrossfadeSeconds(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.round(Math.max(CROSSFADE_MIN, Math.min(CROSSFADE_MAX, value)))
+    : CROSSFADE_DEFAULT
+}
 
 interface PersistedSettings {
   hotkeys: HotkeyBinding[]
@@ -176,6 +192,8 @@ interface PersistedSettings {
   /** 主题色：mono=原黑白单色，cover=跟随封面主色，custom=accentCustom，其余为预设。 */
   accentMode: AccentMode
   accentCustom: string
+  /** 文字跟随主题色的程度：off=纯黑白，soft=轻染（默认），strong=明显；单色主题时不生效。 */
+  textTint: TextTint
   contentLayout: 'framed' | 'full'
   /** 界面风格：面板、菜单与弹窗表面统一切换。 */
   surfaceStyle: SurfaceStyle
@@ -189,6 +207,10 @@ interface PersistedSettings {
   /** 伴奏混回的和声（两侧人声）比例，0–1 */
   karaokeBacking: number
   playMode: PlayMode
+  /** 自然播完时的歌曲衔接：关闭、无缝接续或交叉淡化 */
+  trackTransition: TrackTransitionMode
+  /** 交叉淡化秒数 */
+  crossfadeSeconds: number
   /** 自定义字体名称,空字符串表示跟随默认系统字体栈。 */
   fontFamily: string
   /** 界面中文回退字体,空字符串表示跟随系统默认。 */
@@ -268,6 +290,7 @@ interface SettingsStore extends PersistedSettings {
   setLyricsPlayerStyle(v: 'stage' | 'dock'): void
   setThemeMode(m: 'auto' | 'light' | 'dark'): void
   setAccent(mode: AccentMode, custom?: string): void
+  setTextTint(tint: TextTint): void
   setContentLayout(layout: 'framed' | 'full'): void
   setSurfaceStyle(style: SurfaceStyle): void
   setContentGutter(value: number): void
@@ -278,6 +301,8 @@ interface SettingsStore extends PersistedSettings {
   setKaraokeModel(model: KaraokeModelId): void
   setKaraokeVocalMix(lead: number, backing: number): void
   setPlayMode(m: PlayMode): void
+  setTrackTransition(mode: TrackTransitionMode): void
+  setCrossfadeSeconds(seconds: number): void
   setFontFamily(f: string): void
   setFontFamilyCjk(f: string): void
   setLyricsFontFamily(f: string): void
@@ -335,6 +360,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   themeMode: 'auto',
   accentMode: 'mono',
   accentCustom: '#6366f1',
+  textTint: 'soft',
   contentLayout: 'framed',
   surfaceStyle: 'frosted',
   topMenu: DEFAULT_TOP_MENU,
@@ -344,6 +370,8 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   karaokeLead: DEFAULT_KARAOKE_LEAD,
   karaokeBacking: DEFAULT_KARAOKE_BACKING,
   playMode: 'order',
+  trackTransition: 'gapless',
+  crossfadeSeconds: CROSSFADE_DEFAULT,
   fontFamily: '',
   fontFamilyCjk: '',
   lyricsFontFamily: '',
@@ -518,6 +546,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     set({ accentMode: mode, ...(isHexColor(custom) ? { accentCustom: custom } : {}) })
     get().saveToLocal()
   },
+  setTextTint(tint) {
+    if (!TEXT_TINTS.includes(tint)) return
+    set({ textTint: tint })
+    get().saveToLocal()
+  },
   setContentGutter(value) {
     set({ contentGutter: normalizeContentGutter(value) })
     get().saveToLocal()
@@ -565,6 +598,14 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   },
   setPlayMode(m) {
     set({ playMode: m })
+    get().saveToLocal()
+  },
+  setTrackTransition(mode) {
+    set({ trackTransition: normalizeTrackTransition(mode) })
+    get().saveToLocal()
+  },
+  setCrossfadeSeconds(seconds) {
+    set({ crossfadeSeconds: normalizeCrossfadeSeconds(seconds) })
     get().saveToLocal()
   },
   setFontFamily(f) {
@@ -629,8 +670,8 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   saveToLocal() {
     if (typeof localStorage === 'undefined') return
-    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance } = get()
-    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance }
+    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, textTint, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, trackTransition, crossfadeSeconds, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance } = get()
+    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, textTint, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, trackTransition, crossfadeSeconds, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance }
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data))
   },
 
@@ -712,6 +753,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         themeMode: data.themeMode ?? 'auto',
         accentMode: ACCENT_MODES.includes(data.accentMode as AccentMode) ? data.accentMode as AccentMode : 'mono',
         accentCustom: isHexColor(data.accentCustom) ? data.accentCustom : '#6366f1',
+        textTint: TEXT_TINTS.includes(data.textTint as TextTint) ? data.textTint as TextTint : 'soft',
         contentLayout: data.contentLayout === 'full' ? 'full' : 'framed',
         // 旧「减少透明度」开关并入界面风格：开着的用户迁为简单风格。
         surfaceStyle: SURFACE_STYLES.includes(data.surfaceStyle as SurfaceStyle) ? data.surfaceStyle as SurfaceStyle
@@ -723,6 +765,8 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         karaokeLead: normalizeVocalMix(data.karaokeLead, DEFAULT_KARAOKE_LEAD),
         karaokeBacking: normalizeVocalMix(data.karaokeBacking, DEFAULT_KARAOKE_BACKING),
         playMode: data.playMode ?? 'order',
+        trackTransition: normalizeTrackTransition(data.trackTransition),
+        crossfadeSeconds: normalizeCrossfadeSeconds(data.crossfadeSeconds),
         fontFamily: data.fontFamily ?? '',
         fontFamilyCjk: data.fontFamilyCjk ?? '',
         lyricsFontFamily: data.lyricsFontFamily ?? '',

@@ -92,7 +92,7 @@ export function UpdateNotesDialog() {
       {open && (
         <motion.div key="update-notes" className={`${styles.backdrop} no-drag`} onPointerDown={(event) => { if (event.target === event.currentTarget) close() }}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-          <motion.div className={styles.dialog} data-astryx-theme="neutral" role="dialog" aria-modal="true" aria-label={title}
+          <motion.div data-lg="" className={styles.dialog} data-astryx-theme="neutral" role="dialog" aria-modal="true" aria-label={title}
             initial={{ opacity: 0, scale: 0.96, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={springSnappy}>
             <header className={styles.header}>
               <div className={styles.heading}>

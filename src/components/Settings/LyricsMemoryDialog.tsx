@@ -128,7 +128,7 @@ export function LyricsMemoryDialog({ onClose }: { onClose(): void }) {
   }
   const footer = confirm ? 'confirm' : selected.length ? 'batch' : 'idle'
 
-  return <dialog ref={dialog} className={`${styles.dialog} no-drag`} data-astryx-theme="neutral" data-closing={closing || undefined} aria-labelledby="lyrics-memory-title"
+  return <dialog ref={dialog} data-lg="" className={`${styles.dialog} no-drag`} data-astryx-theme="neutral" data-closing={closing || undefined} aria-labelledby="lyrics-memory-title"
     onCancel={event => { event.preventDefault(); close() }}
     onClick={event => {
       if (event.target !== event.currentTarget) return

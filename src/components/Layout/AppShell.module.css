@@ -56,5 +56,11 @@
   position: absolute;
   inset: 0;
   visibility: hidden;
+  /* 仅 visibility:hidden 时，Chromium 仍会合成子树里的 backdrop-filter（来源徽标等），
+     在详情页上留下半透明玻璃残影；opacity 归零才彻底不画。!important 压过 motion 写入的内联 opacity。 */
+  opacity: 0 !important;
   pointer-events: none;
 }
+
+/* 不透明歌词页铺满时跳过渲染，保留 DOM 与滚动位置（见 LyricsPanel 的 data-lyrics-covering）。 */
+:global(:root[data-lyrics-covering]) .shell { content-visibility: hidden; }

@@ -1,8 +1,24 @@
 /* 设置页分段切换随界面风格（tokens.css 的 --ctl-*）。
-   Astryx 的滑动选中块（容器 ::before）逐帧复制选中项的计算样式，所以只改选中项本身即可。 */
-.root { background: var(--ctl-surface); box-shadow: var(--ctl-ring); }
+   Astryx 的滑动选中块（容器 ::before）逐帧复制选中项的计算样式，所以只改选中项本身即可。
+   全页统一一种尺寸：轨道 32px 高（3px 内边距 + 26px 选项），13px 字。 */
+.root {
+  padding: 3px;
+  border-radius: var(--sm-radius-pill);
+  background: var(--ctl-surface);
+  box-shadow: var(--ctl-ring);
+}
+.root [role='radio'] {
+  min-height: 26px;
+  padding-inline: 14px;
+  border-radius: var(--sm-radius-pill);
+  color: var(--sm-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.root [role='radio']:hover:not([aria-checked='true']) { color: var(--sm-text-hover); }
 .root [role='radio'][aria-checked='true'] {
   background: var(--ctl-active-bg);
   color: var(--ctl-active-text);
+  font-weight: 600;
   box-shadow: var(--ctl-active-ring);
 }

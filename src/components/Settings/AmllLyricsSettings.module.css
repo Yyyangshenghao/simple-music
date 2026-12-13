@@ -1,26 +1,37 @@
 /* 与设置页 .group / .groupTitle / .row / .seg 的视觉保持一致 */
 .group {
+  --group-head: 40px;
+  --row-line: color-mix(in srgb, var(--sm-text-primary) 8%, transparent);
   position: relative;
+  isolation: isolate;
   margin: 0;
   min-width: 0;
-  border: 1px solid var(--glass-border-card);
-  border-radius: 22px;
+}
+/* 组标题在卡片外，卡片底画在标题下方（同设置页 .group）。 */
+.group::before {
+  content: '';
+  position: absolute;
+  inset: var(--group-head) 0 0;
+  z-index: -1;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--glass-bg-card) 86%, transparent);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 0 0 1px var(--mat-card-border);
 }
 
 .group:has(:global([data-settings-info]:hover)) { z-index: 2; }
 
 .title {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
+  height: var(--group-head);
   margin: 0;
-  padding: 17px 20px 14px;
-  border-bottom: 1px solid var(--sm-border);
+  padding: 0 16px 6px;
   color: var(--sm-text-primary);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
 }
 
 .probe {
@@ -51,5 +62,5 @@
 
 .sampleRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 20px; color: var(--sm-text-secondary); font-size: 12px; }
 .group .priorityList { margin: 0 20px 14px; }
-.memoryRow { display: flex; align-items: center; gap: 12px; padding: 14px 20px 16px; border-top: 1px solid var(--sm-border); }
+.memoryRow { display: flex; align-items: center; gap: 12px; padding: 14px 20px 16px; border-top: 1px solid var(--row-line, var(--sm-border)); }
 

@@ -19,7 +19,7 @@
 }
 
 .link:hover {
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .plain {

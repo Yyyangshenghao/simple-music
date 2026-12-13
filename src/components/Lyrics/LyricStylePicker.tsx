@@ -447,7 +447,7 @@ export function LyricStylePicker({ onClose }: LyricStylePickerProps) {
   return (
     <>
       <motion.div className={`${styles.backdrop} no-drag`} onClick={onClose} exit={{ pointerEvents: 'none' }} />
-      <motion.div className={`${styles.menu} no-drag`} role="dialog" aria-label="动态歌词样式" data-scroll-thumb-scope=""
+      <motion.div data-lg="" className={`${styles.menu} no-drag`} role="dialog" aria-label="动态歌词样式" data-scroll-thumb-scope=""
         initial={sprout ? { opacity: 0, y: -8, scale: 0.96 } : false}
         animate={{ opacity: 1, y: 0, scale: 1, width: gallery ? GALLERY_WIDTH : MENU_WIDTH }}
         // 收回：朝右上角的箭头缩回去。

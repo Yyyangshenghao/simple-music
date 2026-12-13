@@ -448,7 +448,7 @@ export function ArtistPickerOverlay({ initialSelected, sources, onConfirm, onClo
     >
       <div className={styles.header}>
         <motion.button
-          className={`${styles.closeBtn} no-drag`}
+          data-lg="" className={`${styles.closeBtn} no-drag`}
           onClick={onClose}
           aria-label="关闭选歌手"
           whileTap={tap(tapScale)}
@@ -465,7 +465,7 @@ export function ArtistPickerOverlay({ initialSelected, sources, onConfirm, onClo
             placeholder="搜索歌手…"
           />
           {(searching || searchResults.length > 0) && (
-            <div className={styles.searchDropdown}>
+            <div data-lg="" className={styles.searchDropdown}>
               {searching && <p className={styles.hint}>搜索中…</p>}
               {!searching && searchResults.map((artist, i) => (
                 <button
@@ -536,7 +536,7 @@ export function ArtistPickerOverlay({ initialSelected, sources, onConfirm, onClo
       </div>
 
       <motion.button
-        className={`${styles.recenterBtn} no-drag`}
+        data-lg="" className={`${styles.recenterBtn} no-drag`}
         onClick={recenterCanvas}
         aria-label="回到节点中心"
         title="回到节点中心"

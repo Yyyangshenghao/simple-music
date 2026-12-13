@@ -50,15 +50,23 @@ function useSquishThumb(checked: boolean, holding: boolean) {
 type Thumb = ReturnType<typeof useSquishThumb>
 
 function Knob({ thumb }: { thumb: Thumb }) {
-  return <motion.span className={styles.thumb} aria-hidden="true" style={{ x: thumb.x, scaleX: thumb.scaleX, scaleY: thumb.scaleY }} />
+  // data-lg：流体玻璃风格下由 lib/liquid-glass 写入折射滤镜，按住时滑块变成透镜才用到。
+  return <motion.span className={styles.thumb} aria-hidden="true" data-lg="" data-lg-scale="10"
+    style={{ x: thumb.x, scaleX: thumb.scaleX, scaleY: thumb.scaleY }} />
+}
+
+/** 流体玻璃风格下按住时滑块鼓成透镜，其余风格按住时微缩。 */
+function pressSwell() {
+  return document.documentElement.getAttribute('data-surface-style') === 'liquid' ? switchSwell.lens : switchSwell.press
 }
 
 /**
  * 挤压开关（参考 React Bits SquishSwitch）：开态轨道与滑块反色；滑块按横移速度拉长压扁、落位回弹，
- * 悬停微鼓、按住压缩，支持拖动切换。减弱动态时直接落位、不形变。
+ * 悬停微鼓、按住压缩（流体玻璃风格下按住鼓成透亮透镜），支持拖动切换。减弱动态时直接落位、不形变。
  */
 export function Switch({ checked, onChange, disabled, ...rest }: SwitchProps) {
   const [holding, setHolding] = useState(false)
+  const [pressed, setPressed] = useState(false)
   const thumb = useSquishThumb(checked, holding)
   const grip = useRef<{ pointer: number; startX: number; from: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
@@ -67,6 +75,7 @@ export function Switch({ checked, onChange, disabled, ...rest }: SwitchProps) {
     const current = grip.current
     grip.current = null
     setHolding(false)
+    setPressed(false)
     thumb.swell.set(1)
     if (!current?.moved) return
     // 拖动松手：按滑块所在半边决定开关，并吞掉随后的 click
@@ -81,6 +90,7 @@ export function Switch({ checked, onChange, disabled, ...rest }: SwitchProps) {
       role="switch"
       aria-checked={checked}
       className={`${styles.track}${checked ? ` ${styles.on}` : ''} no-drag`}
+      data-pressed={pressed || undefined}
       disabled={disabled}
       onPointerEnter={(event) => { if (event.pointerType === 'mouse' && !disabled && !grip.current) thumb.swell.set(switchSwell.hover) }}
       onPointerLeave={() => { if (!grip.current) thumb.swell.set(1) }}
@@ -89,7 +99,8 @@ export function Switch({ checked, onChange, disabled, ...rest }: SwitchProps) {
         suppressClick.current = false
         grip.current = { pointer: event.pointerId, startX: event.clientX, from: thumb.x.get(), moved: false }
         event.currentTarget.setPointerCapture(event.pointerId)
-        if (!thumb.reducedMotion) thumb.swell.set(switchSwell.press)
+        setPressed(true)
+        if (!thumb.reducedMotion) thumb.swell.set(pressSwell())
       }}
       onPointerMove={(event) => {
         const current = grip.current

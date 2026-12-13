@@ -31,11 +31,15 @@
 }
 
 .card {
-  --tp-fg: rgba(255, 255, 255, 0.96);
-  --tp-fg-2: rgba(255, 255, 255, 0.64);
-  --tp-fg-3: rgba(255, 255, 255, 0.42);
+  /* 文字染色：与 tokens.css 各级文字同比例混入主题色（--sm-ink-tint-k 为 0 时即原白色）。 */
+  --tp-fg: color-mix(in oklab, rgba(255, 255, 255, 0.96), var(--sm-ink-tint) calc(6% * var(--sm-ink-tint-k)));
+  --tp-fg-2: color-mix(in oklab, rgba(255, 255, 255, 0.64), var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k)));
+  --tp-fg-3: color-mix(in oklab, rgba(255, 255, 255, 0.42), var(--sm-ink-tint) calc(30% * var(--sm-ink-tint-k)));
   --tp-hover: rgba(255, 255, 255, 0.1);
   --tp-press: rgba(255, 255, 255, 0.16);
+  /* 播放控件配色以歌词页为准（见 tokens.css --sm-control-ink）；悬浮窗固定深色，这里就地按白墨重算，不随系统浅色翻黑。 */
+  --sm-control-ink: color-mix(in srgb, color-mix(in oklab, #fff, var(--sm-ink-tint) calc(26% * var(--sm-ink-tint-k))) 65%, transparent);
+  --sm-color-like: #ff6b81;
   position: relative;
   box-sizing: border-box;
   width: 100%;
@@ -176,7 +180,7 @@
 .artist {
   font-size: 12px;
   line-height: 1.3;
-  color: var(--tp-fg-2);
+  color: var(--sm-control-ink);
 }
 
 button {
@@ -216,13 +220,13 @@ button:disabled {
   border-radius: 9px;
   display: grid;
   place-items: center;
-  color: var(--tp-fg-2);
+  color: var(--sm-control-ink);
   transition: background-color 160ms ease, color 160ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .heart:hover {
   background: var(--tp-hover);
-  color: var(--tp-fg);
+  color: var(--sm-text-hover);
 }
 
 .heart:active {
@@ -230,7 +234,7 @@ button:disabled {
 }
 
 .heart[data-liked] {
-  color: #ff4d6a;
+  color: var(--sm-color-like);
 }
 
 .heart[data-liked][data-pop] svg {
@@ -255,7 +259,7 @@ button:disabled {
 
 .ghost:hover {
   background: var(--tp-hover);
-  color: var(--tp-fg);
+  color: var(--sm-text-hover);
 }
 
 .quit:hover {
@@ -266,7 +270,8 @@ button:disabled {
 /* ── 进度 ── */
 .progress {
   margin-top: 14px;
-  --scrub-fill: rgba(255, 255, 255, 0.92);
+  /* 单色时 --sm-accent 即 0.92 白；选了主题色随之染色，与主播放栏进度一致。 */
+  --scrub-fill: var(--sm-accent);
   --scrub-track: rgba(255, 255, 255, 0.18);
   --scrub-bubble-bg: rgba(255, 255, 255, 0.95);
   --scrub-bubble-fg: #111;
@@ -311,7 +316,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--sm-accent-warm);
+  color: var(--sm-control-ink);
   transition: color 180ms var(--sm-ease-out);
 }
 
@@ -321,7 +326,7 @@ button:disabled {
 }
 
 .skip:not(:disabled):hover {
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .skip:not(:disabled):hover svg {
@@ -364,7 +369,7 @@ button:disabled {
 
 .chip:hover {
   background: var(--tp-hover);
-  color: var(--tp-fg);
+  color: var(--sm-text-hover);
 }
 
 /* 选中态与顶栏、分段切换等风格化控件同源，随界面风格（简单/毛玻璃/流体玻璃）切换；未选中保持透明。 */
@@ -381,7 +386,7 @@ button:disabled {
   align-items: center;
   gap: 8px;
   margin-top: auto;
-  --scrub-fill: rgba(255, 255, 255, 0.78);
+  --scrub-fill: color-mix(in srgb, var(--sm-accent) 85%, transparent);
   --scrub-track: rgba(255, 255, 255, 0.16);
   --scrub-bubble-bg: rgba(255, 255, 255, 0.95);
   --scrub-bubble-fg: #111;
@@ -399,7 +404,7 @@ button:disabled {
 
 .mute:not(:disabled):hover {
   background: var(--tp-hover);
-  color: var(--tp-fg);
+  color: var(--sm-text-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {

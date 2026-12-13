@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { motion, useIsPresent, type PanInfo } from 'motion/react'
 import { ShuangeCard } from '../components/Shuange/ShuangeCard'
-import { useShuangeStore } from '../stores/shuange'
+import { SHUANGE_NO_SOURCE, useShuangeStore } from '../stores/shuange'
+import { ActionButton } from '../components/ui/ActionButton'
 import { useLikesStore } from '../stores/likes'
 import { useNavigationStore } from '../stores/navigation'
 import { useShortcutStore } from '../stores/shortcuts'
@@ -139,7 +140,13 @@ export function ShuangePage() {
       {error && !track && (
         <div className={styles.error} role="alert">
           <strong>{error}</strong>
-          <button type="button" onClick={() => void useShuangeStore.getState().enter()}>再试一次</button>
+          {error === SHUANGE_NO_SOURCE
+            ? <ActionButton label="打开音源设置" primary onClick={() => {
+              const navigation = useNavigationStore.getState()
+              navigation.requestSettingsMusic()
+              navigation.navigateTo('settings')
+            }} />
+            : <ActionButton label="再试一次" primary onClick={() => void useShuangeStore.getState().enter()} />}
         </div>
       )}
     </div>

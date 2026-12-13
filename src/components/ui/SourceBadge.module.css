@@ -6,9 +6,11 @@
   width: fit-content;
   min-height: 20px;
   padding: 2px 8px 2px 5px;
-  border: 1px solid color-mix(in srgb, var(--source-color) 32%, var(--sm-border));
+  border: 0;
   border-radius: var(--sm-radius-pill);
-  background: color-mix(in srgb, var(--source-color) 10%, var(--sm-bg-overlay));
+  /* 品牌色只留在平台 logo 上，底与细边随界面风格（--mat-badge-*）。 */
+  background: var(--mat-badge-bg);
+  box-shadow: var(--mat-badge-ring);
   color: var(--sm-text-primary);
   font-size: 10px;
   font-weight: 600;

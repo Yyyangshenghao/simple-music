@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { GradientText } from '../ui/GradientText'
 import { bilibiliLinkMessage, parseBilibiliLink } from '../../lib/bilibili-link'
 import { providerAccountSession } from '../../lib/provider-account-session'
 import { loadSearchHistory, pushTerm, removeTerm, saveSearchHistory } from '../../lib/search-history'
@@ -75,7 +76,7 @@ export function SearchForm({ keyword, focusInput, busy, onRefresh, children }: {
 
   return <>
     <header className={styles.pinned} data-home={!keyword}>
-      <h1>搜索</h1>
+      <h1><GradientText>搜索</GradientText></h1>
       <form className={styles.form} role="search" aria-label="音乐搜索" onSubmit={event => {
         event.preventDefault()
         if (!composing.current) submit(draft)

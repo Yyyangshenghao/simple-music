@@ -19,7 +19,7 @@
 }
 
 .trigger svg { width: 18px; height: 18px; transition: transform 0.2s cubic-bezier(0.4, 0, 1, 1); }
-.trigger:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.trigger:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .trigger:active { background: var(--sm-fill-active); }
 .trigger[data-open] { background: var(--sm-fill-subtle); color: var(--sm-text-primary); }
 /* 齿轮随开合拧两齿，与歌词设置齿轮一致。 */
@@ -38,16 +38,15 @@
   flex-direction: column;
   gap: 4px;
   padding: 0;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--sm-bg-base) 94%, transparent);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, .22);
+  border-radius: var(--mat-float-radius);
+  background: var(--mat-float-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  box-shadow: var(--mat-float-ring);
   color: var(--sm-text-primary);
   overflow: hidden;
 }
 
-:global([data-surface-style='plain']) .panel { background: var(--sm-bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 .item {
   display: flex;
@@ -69,7 +68,7 @@
 .heading h2 { margin: 0; font-size: 18px; font-weight: 650; }
 .close { display: grid; place-items: center; width: 32px; height: 32px; padding: 6px; border: 0; border-radius: 9px; background: transparent; color: var(--sm-text-secondary); cursor: pointer; }
 .close svg { width: 20px; height: 20px; }
-.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.close:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .close:active { background: var(--sm-fill-active); }
 .body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 20px; }
 .trigger:focus-visible, .close:focus-visible { outline: 2px solid var(--sm-text-primary); outline-offset: 2px; }

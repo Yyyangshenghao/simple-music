@@ -1,5 +1,5 @@
 .gradient {
-  background: var(--ambient-gradient);
+  background: var(--ambient-text-gradient);
   background-size: 200% 100%;
   background-position: 50% 50%;
   -webkit-background-clip: text;

@@ -5,7 +5,7 @@
 :where(.group) {
   --jr-chip: var(--ctl-surface);
   --jr-text: var(--sm-text-secondary);
-  --jr-hover: var(--sm-text-primary);
+  --jr-hover: var(--sm-text-hover);
   --jr-active: var(--ctl-active-bg);
   --jr-active-text: var(--ctl-active-text);
   --jr-ring: var(--ctl-ring);

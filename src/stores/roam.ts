@@ -142,8 +142,8 @@ function clearCachedNeteasePlaylistId(): void {
 /** generate 失败原因归一为用户可读文案(原先整段 catch 静默,失败对用户完全不可见)。 */
 function describeGenerateError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err)
-  if (msg.includes('HTTP 401')) return '网易云登录已失效,请重新登录后再试'
-  if (msg === 'REQUEST_TIMEOUT') return '网络请求超时,请检查网络后重试'
+  if (msg.includes('HTTP 401')) return '网易云登录已失效，请重新登录后再试'
+  if (msg === 'REQUEST_TIMEOUT') return '网络请求超时，请检查网络后重试'
   return `生成失败:${msg}`
 }
 

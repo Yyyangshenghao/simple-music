@@ -3,6 +3,7 @@ import { matchedBilibiliTrack, subscribeCurrentTrackCover, trackCoverOf, useBili
 import { bilibiliTrackDisplay } from './bilibili-track-display'
 import { useLyricsStore } from '../stores/lyrics'
 import { useAmbientStore } from '../stores/ambient'
+import { overlayInkTint } from './accent-theme'
 import { useSettingsStore } from '../stores/settings'
 import { useShortcutStore } from '../stores/shortcuts'
 import { useGameModeStore } from '../stores/game-mode'
@@ -66,6 +67,7 @@ export function initMiniPlayerSync(): () => void {
       volume: player.volume,
       duration: player.duration,
       accent: useAmbientStore.getState().palette[0],
+      ...overlayInkTint(settings, useAmbientStore.getState().palette[0]),
       appearance: settings.miniPlayerAppearance,
       returnShortcut,
       lyricLine: showLyrics && !!trackKey && lyrics.trackKey === trackKey && lyrics.currentIndex >= 0 ? lyrics.lines[lyrics.currentIndex]?.text ?? '' : ''
@@ -94,7 +96,8 @@ export function initMiniPlayerSync(): () => void {
   const stopSettings = useSettingsStore.subscribe((state, previous) => {
     if (state.miniPlayerEnabled !== previous.miniPlayerEnabled || state.miniPlayerWidth !== previous.miniPlayerWidth
       || state.miniPlayerAppearance !== previous.miniPlayerAppearance || state.localHotkeys !== previous.localHotkeys
-      || state.hotkeys !== previous.hotkeys || state.globalHotkeysEnabled !== previous.globalHotkeysEnabled) sync()
+      || state.hotkeys !== previous.hotkeys || state.globalHotkeysEnabled !== previous.globalHotkeysEnabled
+      || state.accentMode !== previous.accentMode || state.accentCustom !== previous.accentCustom || state.textTint !== previous.textTint) sync()
   })
   const stopCover = subscribeCurrentTrackCover(sync)
   const stopIdentity = useBilibiliCoverStore.subscribe((state, previous) => {

@@ -65,7 +65,7 @@
   background: transparent;
   color: var(--search-secondary, var(--sm-text-secondary));
 }
-.form .clear:hover { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.form .clear:hover { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .form .clear:active { background: var(--sm-fill-active); }
 .submit { width: 72px; padding: 0; background: var(--sm-fill-hover); color: var(--sm-text-primary); font-weight: 500; }
 .submit:hover:not(:disabled) { background: var(--sm-fill-active); }

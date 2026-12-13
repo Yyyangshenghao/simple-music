@@ -16,7 +16,7 @@ export function Toast() {
         {notification && (
           <motion.div
             key="action"
-            className={`${styles.card} ${styles.actionCard}`}
+            data-lg="" className={`${styles.card} ${styles.actionCard}`}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
@@ -29,7 +29,7 @@ export function Toast() {
         {message && (
           <motion.div
             key={message}
-            className={styles.card}
+            data-lg="" className={styles.card}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}

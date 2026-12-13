@@ -158,7 +158,7 @@ describe('桌面歌词设置', () => {
     const html = renderToStaticMarkup(<DesktopLyricsSettings />)
     expect(html).not.toContain('aria-label="桌面歌词西文字体"')
     expect(html).not.toContain('aria-label="桌面歌词中文字体"')
-    expect(html).toContain('font-family:&#x27;Helvetica Neue&#x27;, &#x27;Songti SC&#x27;')
+    expect(html).toContain('font-family:&#x27;SM CJK Songti SC&#x27;, &#x27;Helvetica Neue&#x27;, &#x27;Songti SC&#x27;')
     expect(html).not.toContain('font-family:&#x27;Helvetica Neue&#x27;, &#x27;PingFang SC&#x27;')
   })
   it('提供独立音译开关与预览，操作提示指向左上角', () => {

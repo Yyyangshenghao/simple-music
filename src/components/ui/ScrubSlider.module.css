@@ -158,5 +158,24 @@
 /* 滚轮/轻点的跳变用短补间,拖动中保持跟手 */
 .root[data-variant='capsule']:not([data-dragging]) .fill { transition: transform 180ms var(--sm-ease-out); }
 
+/* 圆钮变体（设置页，参照 iOS）：4px 细轨常显，白色圆钮常驻，拖动时略放大。 */
+.root[data-variant='knob'] {
+  --scrub-thickness: 4px;
+  --scrub-idle-scale: 1;
+  --scrub-thumb-size: 18px;
+  --scrub-track-color: var(--scrub-track, color-mix(in srgb, var(--sm-text-primary) 14%, transparent));
+  height: 24px;
+}
+.root[data-variant='knob'] .thumb {
+  background: var(--scrub-thumb, #fff);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.28);
+  transform: translateX(var(--scrub-stretch)) scale(1);
+}
+.root[data-variant='knob'][data-dragging] .thumb {
+  transform: translateX(var(--scrub-stretch)) scale(1.15);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 3px 10px rgba(0, 0, 0, 0.32);
+}
+.root[data-variant='knob'][data-dragging] .rail { transform: none; }
+
 /* 关闭「滑杆手感」时直接到位。 */
 :global([data-slider-motion-off]) :is(.rail, .ghost, .fill, .thumb, .bubble) { transition: none !important; animation: none !important; }

@@ -3,6 +3,12 @@ import type { RefObject } from 'react'
 import { usePlayerStore } from '../stores/player'
 import { useVisualStore } from '../stores/visual'
 import { bassEnergyFrom, smoothEnergy } from '../lib/audio-energy'
+import { startThrottledFrameLoop } from '../lib/throttled-frame'
+
+/** 辉光是低频模糊效果，30fps 足够。 */
+const GLOW_FPS = 30
+/** 能量变化小于此值时不写样式：持续长音时省掉重绘与玻璃面板的背景重取样。 */
+const MIN_ENERGY_STEP = 0.015
 
 /**
  * 播放中每帧读取频谱低频能量，平滑后写入目标元素的 --audio-energy（0–1）。
@@ -32,23 +38,20 @@ export function useAudioEnergy(ref: RefObject<HTMLElement | null>, enabled = tru
       raf = requestAnimationFrame(decay)
       return () => cancelAnimationFrame(raf)
     }
-    // 辉光是低频模糊效果,30fps 足够;每帧做频谱拷贝+样式写入在 120Hz 屏上纯属浪费。
-    // backgroundThrottling 全局关闭,窗口隐藏时 rAF 照跑,故 document.hidden 时跳过工作。
-    const FRAME_MS = 1000 / 30
-    let raf = 0
+    // 限帧循环：120/144Hz 屏上也只按 30fps 唤醒渲染管线，不逐 vsync 空转。
+    // backgroundThrottling 全局关闭,窗口隐藏时循环照跑,故 document.hidden 时跳过工作。
     let energy = 0
-    let last = 0
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick)
-      if (now - last < FRAME_MS - 1 || document.hidden) return
-      last = now
+    let written = -1
+    const stop = startThrottledFrameLoop(GLOW_FPS, () => {
+      if (document.hidden) return
       const data = usePlayerStore.getState()._frequencyData()
       energy = smoothEnergy(energy, bassEnergyFrom(data))
+      if (Math.abs(energy - written) < MIN_ENERGY_STEP) return
+      written = energy
       el.style.setProperty('--audio-energy', energy.toFixed(3))
-    }
-    raf = requestAnimationFrame(tick)
+    })
     return () => {
-      cancelAnimationFrame(raf)
+      stop()
       el.style.setProperty('--audio-energy', '0')
     }
   }, [ref, playing, eco, enabled])

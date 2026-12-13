@@ -5,7 +5,7 @@ import { getMainWindow, setShortcutRecording } from '../modules/window-manager'
 import { configureHotkeys } from '../modules/hotkey-manager'
 import { configureSettingsMenu } from '../modules/settings-menu'
 import { installUpdateMac, installUpdateWindows, takeLastMacInstall } from '../modules/update-installer'
-import { listSystemFontsCached } from '../modules/font-manager'
+import { listFontFacesCached, listSystemFontsCached } from '../modules/font-manager'
 import { findLocalTrack } from '../../server/lib/local-library'
 import { updateWorkDir } from '../../server/lib/update-download-dir'
 import { updateDownloadJobs, verifyUpdateFile } from '../../server/lib/update'
@@ -15,6 +15,7 @@ import type {
   FileResult,
   ImportResult,
   OkResult,
+  SystemFontFace,
   SystemFontResult
 } from '../../src/types/ipc'
 
@@ -35,6 +36,15 @@ export function registerMiscIpc(): void {
       return { ok: true, fonts: await listSystemFontsCached() }
     } catch (e) {
       return { ok: false, fonts: [], error: (e as Error).message || 'LIST_FONTS_FAILED' }
+    }
+  })
+
+  ipcMain.handle('system:font-faces', async (_e, family: unknown): Promise<SystemFontFace[]> => {
+    if (typeof family !== 'string') return []
+    try {
+      return await listFontFacesCached(family)
+    } catch {
+      return []
     }
   })
 

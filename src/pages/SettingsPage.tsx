@@ -1,11 +1,12 @@
 import { ExploreModuleSettings } from '../components/Settings/ExploreModuleSettings'
+import { GradientText } from '../components/ui/GradientText'
 import { TopMenuSettings } from '../components/Settings/TopMenuSettings'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMotion } from '../hooks/useMotion'
 import { api } from '../lib/api'
 import { logoutMusicProvider } from '../lib/provider-logout'
-import { CONTENT_GUTTER_DEFAULT, CONTENT_GUTTER_MIN, CONTENT_GUTTER_MAX, CONTROL_MOTION_KEYS, PERFORMANCE_PRESETS, controlMotionFlags, useSettingsStore, type PerformancePreset } from '../stores/settings'
+import { CONTENT_GUTTER_DEFAULT, CONTENT_GUTTER_MIN, CONTENT_GUTTER_MAX, CONTROL_MOTION_KEYS, CROSSFADE_DEFAULT, CROSSFADE_MAX, CROSSFADE_MIN, PERFORMANCE_PRESETS, controlMotionFlags, useSettingsStore, type PerformancePreset } from '../stores/settings'
 import { DEFAULT_MINI_PLAYER_APPEARANCE, MINI_PLAYER_LYRICS_WIDTH } from '../lib/mini-player-config'
 import { useToastStore } from '../stores/toast'
 import { supportsInAppUpdate, useUpdateStore } from '../stores/update'
@@ -660,6 +661,8 @@ function AccentPicker() {
   const mode = useSettingsStore((s) => s.accentMode)
   const custom = useSettingsStore((s) => s.accentCustom)
   const setAccent = useSettingsStore((s) => s.setAccent)
+  const textTint = useSettingsStore((s) => s.textTint)
+  const setTextTint = useSettingsStore((s) => s.setTextTint)
   const coverColor = useAmbientStore((s) => s.palette[0])
   const light = useLightTheme()
   const idPrefix = useId()
@@ -668,7 +671,7 @@ function AccentPicker() {
     <div data-setting-row className={styles.row}>
       <span className={styles.rowLabel}>
         主题色
-        <InfoButton label="主题色" text={`作用于按钮、开关、选中状态，并给面板与弹窗染上一层淡色。${mode === 'cover' ? '随当前歌曲封面变化。' : ''}`} />
+        <InfoButton label="主题色" text={`作用于按钮、开关、选中状态与文字，并给面板与弹窗染上一层淡色。${mode === 'cover' ? '随当前歌曲封面变化。' : ''}`} />
       </span>
       <div className={styles.backgroundColors} role="group" aria-label="主题色">
         <button type="button" className={`${styles.backgroundSwatch} ${styles.accentMono} no-drag`} aria-pressed={mode === 'mono'} aria-label="单色" title="单色" onClick={() => setAccent('mono')} />
@@ -688,6 +691,14 @@ function AccentPicker() {
           <input id={`${idPrefix}-accent`} type="color" value={custom} aria-label="自定义主题色" onChange={(event) => setAccent('custom', event.target.value)} />
         </label>
       </div>
+    </div>
+    <div data-setting-row className={styles.row}>
+      <span className={styles.rowLabel}>
+        文字染色
+        <InfoButton label="文字染色" text={mode === 'mono' ? '选择主题色后可用。' : '让文字带上主题色：正文只染一点，次要文字多一些；正在播放的歌名和选中项直接用主题色。'} />
+      </span>
+      <SettingsSegmented label="文字染色" value={textTint} onChange={setTextTint} disabled={mode === 'mono'}
+        options={[{ value: 'off', label: '不染' }, { value: 'soft', label: '轻染' }, { value: 'strong', label: '明显' }] as const} />
     </div>
   </>
 }
@@ -1015,6 +1026,10 @@ export function SettingsPage() {
   const audioQuality = useSettingsStore((s) => s.audioQuality)
   const setAudioQuality = useSettingsStore((s) => s.setAudioQuality)
   const unlikeConfirmation = useSettingsStore((s) => s.unlikeConfirmation)
+  const trackTransition = useSettingsStore((s) => s.trackTransition)
+  const setTrackTransition = useSettingsStore((s) => s.setTrackTransition)
+  const crossfadeSeconds = useSettingsStore((s) => s.crossfadeSeconds)
+  const setCrossfadeSeconds = useSettingsStore((s) => s.setCrossfadeSeconds)
   const setUnlikeConfirmation = useSettingsStore((s) => s.setUnlikeConfirmation)
   const bilibiliAlbumCover = useSettingsStore((s) => s.bilibiliAlbumCover)
   const setBilibiliAlbumCover = useSettingsStore((s) => s.setBilibiliAlbumCover)
@@ -1146,7 +1161,7 @@ export function SettingsPage() {
     <div className={`${styles.page} ${pageScroll.viewport}`} ref={pageRef} data-astryx-theme="neutral">
       <div className={styles.shell}>
         <header className={styles.hero}>
-          <h1 className={styles.title}>设置</h1>
+          <h1 className={styles.title}><GradientText>设置</GradientText></h1>
         </header>
         <div className={styles.settingsLayout} data-reduced-motion={!indicatorMotion}>
           <aside className={styles.drawer}>
@@ -1207,12 +1222,14 @@ export function SettingsPage() {
                     <InfoButton label="音源与账户" text="登录并启用后，平台才会参与浏览和联网播放。停用或退出登录后不再向它获取歌曲，但已有本地缓存仍可播放。来源标识只控制角标显示，不改变播放平台。" />
                   </h3>
                   <div data-setting-row className={styles.row}>
-                    <span className={styles.rowLabel}>来源标识</span>
+                    <span className={styles.rowLabel}>
+                      来源标识
+                      <span className={styles.rowHint}>
+                        {sourceBadgeMode === 'dynamic' ? '悬停或聚焦时显示' : sourceBadgeMode === 'hidden' ? '隐藏内容中的来源角标' : '始终显示'}
+                      </span>
+                    </span>
                     <SettingsSegmented label="来源标识" value={sourceBadgeMode} onChange={setSourceBadgeMode}
                       options={[{ value: 'always', label: '常显' }, { value: 'dynamic', label: '动态' }, { value: 'hidden', label: '隐藏' }] as const} />
-                    <span className={styles.rowValue}>
-                      {sourceBadgeMode === 'dynamic' ? '悬停或聚焦时显示' : sourceBadgeMode === 'hidden' ? '隐藏内容中的来源角标' : '始终显示'}
-                    </span>
                   </div>
                   {listProviders().map((provider) => {
                     const source = provider.descriptor.id
@@ -1404,6 +1421,21 @@ export function SettingsPage() {
                       { value: 'max', label: '最高', title: '按每首歌实际可得的最高音质播放(母带/Hi-Res/无损…逐级回退)' },
                     ]} />
                   </div>
+                  <div data-setting-row className={styles.row}>
+                    <span className={styles.rowLabel}>
+                      歌曲衔接
+                      <InfoButton label="歌曲衔接" text="自然播完时提前缓冲下一首。无缝：上一首结束立即接上，没有空档；交叉淡化：结尾与下一首开头重叠渐变，同一张专辑的相邻曲只无缝接上。手动切歌、单曲循环和刷歌不受影响。" />
+                    </span>
+                    <SettingsSegmented label="歌曲衔接" value={trackTransition} onChange={setTrackTransition}
+                      options={[{ value: 'off', label: '关闭' }, { value: 'gapless', label: '无缝' }, { value: 'crossfade', label: '交叉淡化' }] as const} />
+                  </div>
+                  <SliderRow
+                    label="淡化时长"
+                    min={CROSSFADE_MIN} max={CROSSFADE_MAX} step={1}
+                    value={crossfadeSeconds} defaultValue={CROSSFADE_DEFAULT} format={(v) => `${v} 秒`} unit="秒"
+                    disabled={trackTransition !== 'crossfade'}
+                    onChange={setCrossfadeSeconds}
+                  />
                   <div data-setting-row className={styles.row}>
                     <span className={styles.rowLabel}>取消红心前确认</span>
                     <Switch checked={unlikeConfirmation} onChange={setUnlikeConfirmation} aria-label="取消红心前确认" />
@@ -1736,7 +1768,7 @@ export function SettingsPage() {
                         <Button label="前往下载" variant="primary" size="sm" className="no-drag" href={updateInfo.release.htmlUrl} target="_blank" rel="noopener noreferrer" />
                       )
                     ) : (
-                      <Button label="检查更新" variant="secondary" size="sm" className="no-drag" isLoading={checking} isDisabled={checking} onClick={() => void checkForUpdate()} />
+                      <Button label="检查更新" variant="primary" size="sm" className="no-drag" isLoading={checking} isDisabled={checking} onClick={() => void checkForUpdate()} />
                     )}
                     </span>
                   </div>

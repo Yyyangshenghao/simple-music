@@ -6,6 +6,7 @@ import { PauseIcon, PlayIcon, PlayStar, replayPlayStar, replaySkip, SkipIcon } f
 import { iconSwap, liquidLiftSpring, springSnappy, tapScale } from '../../src/lib/motion-presets'
 import { formatDuration } from '../../src/lib/format-duration'
 import type { TrayPlaybackState } from '../../src/types/ipc'
+import { applyAccentTheme } from '../../src/lib/accent-theme'
 import styles from './tray-player.module.css'
 
 type Placement = 'below' | 'above'
@@ -99,6 +100,11 @@ export function TrayPlayer() {
     document.documentElement.dataset.surfaceStyle = state.surfaceStyle ?? 'frosted'
   }, [state.surfaceStyle])
 
+  // 与主窗口同一套主题色：播放键、按钮与文字随设置里的主题色与「文字染色」变化（托盘播放器固定深色）。
+  useEffect(() => {
+    applyAccentTheme(document.documentElement, { source: state.inkTint || null, k: state.inkTintK ?? 0, light: false })
+  }, [state.inkTint, state.inkTintK])
+
   useEffect(() => {
     document.documentElement.dataset.theme = 'dark'
     if (!overlay) return
@@ -160,7 +166,8 @@ export function TrayPlayer() {
   const cover = state.hasTrack ? state.coverUrl ?? '' : ''
   const title = state.hasTrack ? state.title || '未知歌曲' : '未在播放'
   const artist = state.hasTrack ? state.artist || '未知歌手' : '在主窗口挑一首歌开始'
-  const accent = state.accent || '#6b6bd6'
+  // 选了主题色时点缀跟主题色，单色时跟封面主色
+  const accent = state.inkTint || state.accent || '#6b6bd6'
   // 播放键流光取封面氛围色，与播放栏一致。
   const style = { '--tp-accent': accent, '--ambient-1': accent } as CSSProperties
 

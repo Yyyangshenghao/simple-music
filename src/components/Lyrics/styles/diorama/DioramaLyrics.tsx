@@ -149,7 +149,8 @@ function rasterLine(text: string, family: string, weight: number, accent: Rgb): 
     return canvas
   }
   const dim = make(ctx => {
-    ctx.fillStyle = 'rgba(236, 232, 248, 0.34)'
+    // 未唱到的字：要能提前读出整句，又要和已唱的暖色亮字分得开
+    ctx.fillStyle = 'rgba(236, 232, 248, 0.48)'
     ctx.fillText(text, pad, height / 2)
   })
   // 亮字两层光：一层宽而淡的氛围光、一层贴字的轮廓光，再压一层实字，比单层大光晕干净。

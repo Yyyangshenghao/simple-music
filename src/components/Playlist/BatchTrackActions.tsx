@@ -182,7 +182,7 @@ export function BatchTrackActions({ tracks, collections = [], label, compact = f
         }}>
         {busy ? <span className={styles.spinner} aria-hidden="true" /> : <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>}
       </button>
-      {open && <div className={styles.menu} ref={panelRef} id={menuId} role="menu" aria-label={menuLabel} data-glide-list onKeyDown={onMenuKeyDown}>
+      {open && <div data-lg="" className={styles.menu} ref={panelRef} id={menuId} role="menu" aria-label={menuLabel} data-glide-list onKeyDown={onMenuKeyDown}>
         {label && <span className={styles.menuHeading}>{label}</span>}
         {commands}
         {onSelect && <button type="button" role="menuitem" disabled={busy || !count} className={styles.selectItem} onClick={() => { closeMenu(); onSelect() }}>

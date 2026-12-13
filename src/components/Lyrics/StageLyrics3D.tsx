@@ -343,7 +343,9 @@ function buildLyricMesh(
     depthWrite: false,
     depthTest: false,
     side: THREE.DoubleSide,
-    color: 0xffffff
+    // 纹理是白色字形影：深色舞台乘黑成暗影，浅色舞台由 applyPaletteToMesh 换成白色柔光
+    color: 0x000000,
+    toneMapped: false
   })
   disposables.push(readabilityMat)
   const planeGeo = new THREE.PlaneGeometry(WORLD_W, WORLD_H, 1, 1)
@@ -647,10 +649,15 @@ function displayOffsets(mode: Lyrics3dDisplayMode): number[] {
   return [-2, -1, 0, 1, 2]
 }
 
-function contextLineOpacity(opacity: number, edgeFade: number, distance: number, maxDistance: number, upcoming: boolean): number {
+/** 浅色舞台的白色字形柔光强度（相对深色暗影）；只在深色粒子/封面上显出来，浅底上几乎不可见。 */
+const LIGHT_READABILITY = 0.85
+
+function contextLineOpacity(opacity: number, edgeFade: number, distance: number, maxDistance: number, upcoming: boolean, lightBackground = false): number {
   const edgeOpacity = 1 - (distance / maxDistance) * edgeFade
   const distanceOpacity = distance <= 1 ? 1 : 0.64
-  return THREE.MathUtils.clamp(opacity * (upcoming ? 1.55 : 0.75) * distanceOpacity * edgeOpacity, 0.04, 0.92)
+  // 浅色舞台的上下句是深色细字压在粒子/封面上，同样透明度下比深色舞台难读，整体提一档
+  const themeBoost = lightBackground ? 1.35 : 1
+  return THREE.MathUtils.clamp(opacity * (upcoming ? 1.55 : 0.75) * distanceOpacity * edgeOpacity * themeBoost, 0.04, 0.92)
 }
 
 function lyricLineStep(spread: number, rowCount = 1, hasTranslation = false): number {
@@ -677,6 +684,7 @@ function applyPaletteToMesh(mesh: ActiveLyricMesh | null, pal: LyricPalette, lig
   const hi = lyricColor(textPalette.highlight || textPalette.primary, '#fff0b8', lightBackground ? 0 : 0.48)
   const u = mesh.data.textMat.uniforms
   u.uLightTheme.value = lightBackground ? 1 : 0
+  mesh.data.readabilityMat.color.set(lightBackground ? 0xffffff : 0x000000)
   mesh.data.accentMat.uniforms.uColor.value.copy(lightBackground ? base.clone().convertLinearToSRGB() : base)
   u.uBaseColor.value.copy(base)
   u.uHiColor.value.copy(hi)
@@ -878,7 +886,7 @@ export function StageLyrics3D({ lightBackground = false, style: shownStyle }: { 
         mesh.entryOpacity = start.opacity
         mesh.entryScale = start.scale
         mesh.data.textMat.uniforms.uOpacity.value = start.opacity
-        mesh.data.readabilityMat.opacity = start.opacity * 0.72 * (lightBackgroundRef.current ? 0.12 : 1)
+        mesh.data.readabilityMat.opacity = start.opacity * 0.72 * (lightBackgroundRef.current ? LIGHT_READABILITY : 1)
         if (mesh.data.transMat) mesh.data.transMat.opacity = start.opacity * 0.62
       }
       if (replacementState) mesh.age = motionProfile(styleRef.current, useSettingsStore.getState().lyrics3d.motionSoftness, dwellSec).enter
@@ -1127,7 +1135,7 @@ export function StageLyrics3D({ lightBackground = false, style: shownStyle }: { 
       )
       d.textMat.uniforms.uOpacity.value = opacity
       d.accentMat.uniforms.uOpacity.value = opacity
-      d.readabilityMat.opacity += (opacity * (style === 'glass' ? 0.42 : 0.9) * (lightBackground ? 0.12 : 1) - d.readabilityMat.opacity) * frameBlend(0.16, dt)
+      d.readabilityMat.opacity += (opacity * (style === 'glass' ? 0.42 : 0.9) * (lightBackground ? LIGHT_READABILITY : 1) - d.readabilityMat.opacity) * frameBlend(0.16, dt)
       const styledSolar = solar * look.glow
       d.textMat.uniforms.uSolar.value += (styledSolar - d.textMat.uniforms.uSolar.value) * frameBlend(0.12, dt)
       if (d.transMat) d.transMat.opacity += (opacity * (lightBackground ? 0.9 : 0.72) - d.transMat.opacity) * frameBlend(0.16, dt)
@@ -1208,7 +1216,7 @@ export function StageLyrics3D({ lightBackground = false, style: shownStyle }: { 
       const deltaIndex = mesh.lineIndex - currentIndex
       const upcoming = deltaIndex > 0
       const outgoing = outgoingRef.current.find((line) => line.lineIndex === mesh.lineIndex)
-      const targetOpacity = outgoing ? 0 : contextLineOpacity(params.contextOpacity, params.edgeFade, distance, maxDistance, upcoming) * look.context
+      const targetOpacity = outgoing ? 0 : contextLineOpacity(params.contextOpacity, params.edgeFade, distance, maxDistance, upcoming, lightBackgroundRef.current) * look.context
       const drift = style === 'float' ? Math.sin(t * 0.65 + mesh.seed) * 0.04 * motion : 0
       const glitch = style === 'glitch' ? Math.sin(t * 38 + mesh.seed) * 0.015 : 0
       const targetY = 0.18 + (trackIndex - mesh.lineIndex) * lineStep + drift
@@ -1241,13 +1249,13 @@ export function StageLyrics3D({ lightBackground = false, style: shownStyle }: { 
       const context = contextRef.current.get(m.lineIndex)
       const distance = Math.abs(m.lineIndex - currentIndex)
       const targetOpacity = context
-        ? contextLineOpacity(params.contextOpacity, params.edgeFade, distance, maxDistance, m.lineIndex > currentIndex) * look.context
+        ? contextLineOpacity(params.contextOpacity, params.edgeFade, distance, maxDistance, m.lineIndex > currentIndex, lightBackgroundRef.current) * look.context
         : 0
       const opacity = THREE.MathUtils.lerp(m.exitStartOpacity, targetOpacity, a)
       const d = m.data
       d.textMat.uniforms.uOpacity.value = opacity
       d.accentMat.uniforms.uOpacity.value = opacity * (1 - a)
-      d.readabilityMat.opacity = opacity * (1 - a) * (d.textMat.uniforms.uGlass.value > 0.5 ? 0.42 : 0.9) * (lightBackground ? 0.12 : 1)
+      d.readabilityMat.opacity = opacity * (1 - a) * (d.textMat.uniforms.uGlass.value > 0.5 ? 0.42 : 0.9) * (lightBackground ? LIGHT_READABILITY : 1)
       d.textMat.uniforms.uSolar.value *= 1 - frameBlend(0.14, dt)
       d.glowMat.opacity = lyricGlowStrength > 0 ? opacity * (1 - a) * 0.08 * lyricGlowStrength * look.glow : 0
       d.sparkMat.uniforms.uOpacity.value = sparksOn ? opacity * (1 - a) * 0.24 * lyricGlowStrength * look.particles : 0

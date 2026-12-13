@@ -29,6 +29,12 @@
 
 :global([data-app-root]:has([data-artist-toolbar-pinned='true'])) .bar::before { opacity: 0; }
 
+/* 流体玻璃：不铺整条模糊带，导航胶囊直接浮在内容上，靠自身折射与分层。 */
+:global([data-surface-style='liquid']) .bar::before {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* 大视口下用自身渐变隔开导航和滚动内容，避免整条顶栏随滚动反复取样。 */
 :global(:where([data-large-render-viewport])) .bar::before {
   background: linear-gradient(to bottom, color-mix(in srgb, var(--sm-bg-base) 88%, transparent) 55%, transparent);
@@ -95,7 +101,7 @@
 }
 
 .navBtn:hover:not(:disabled) {
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .navBtn[data-dir='back']:hover:not(:disabled) svg { transform: translateX(-1.5px); }
@@ -128,7 +134,7 @@
 .navBtn:focus-visible {
   outline: none;
   box-shadow: var(--glow-ring);
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .navBtn:disabled {
@@ -157,6 +163,8 @@
   background: var(--ctl-surface);
   box-shadow: var(--ctl-ring);
   border-radius: var(--sm-radius-pill);
+  /* 流体玻璃：只有折射（--lg-refract 由 lib/liquid-glass 按 data-lg 写入），其余风格下为空即不取背景。 */
+  backdrop-filter: var(--lg-refract,) var(--mat-refract-tone,);
 }
 
 .segItem {
@@ -194,7 +202,7 @@
 }
 
 .segItem:not(.segActive):hover .segLabel {
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 .segActive .segLabel {
@@ -256,7 +264,7 @@
 .clusterLogo:first-child { margin-left: 0; }
 
 .avatarBtn:hover .avatarInner {
-  color: var(--sm-text-primary);
+  color: var(--sm-text-hover);
 }
 
 @media (max-width: 1100px) {

@@ -69,13 +69,15 @@
   margin: 0;
   padding: 4px;
   overflow: hidden;
-  border: 1px solid var(--sm-border);
+  border: 0;
   border-radius: 12px;
-  background: var(--sm-bg-base);
+  background: var(--mat-float-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
   color: var(--sm-text-primary);
   font: inherit;
   font-size: 12px;
-  box-shadow: var(--sm-shadow);
+  box-shadow: var(--mat-float-ring);
   opacity: 0;
   transform: scale(.95);
   pointer-events: none;

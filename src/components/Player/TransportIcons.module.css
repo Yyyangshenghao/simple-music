@@ -35,8 +35,8 @@
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  /* 光点取封面氛围色提亮：深色底上像白光带色，浅色底上也看得见 */
-  --play-star-color: color-mix(in srgb, var(--ambient-1) 35%, white);
+  /* 光点取标记色（封面氛围色/主题色）提亮：深色底上像白光带色，浅色底上也看得见 */
+  --play-star-color: color-mix(in srgb, var(--sm-mark, var(--ambient-1)) 35%, white);
   padding: 2px;
   pointer-events: none;
   background: conic-gradient(
@@ -49,7 +49,7 @@
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  filter: drop-shadow(0 0 3px var(--ambient-1)) drop-shadow(0 0 1px var(--play-star-color));
+  filter: drop-shadow(0 0 3px var(--sm-mark, var(--ambient-1))) drop-shadow(0 0 1px var(--play-star-color));
   opacity: 0;
 }
 

@@ -142,6 +142,8 @@ export function updateTrayPlayback(value: TrayPlaybackState): OkResult {
     notchSpectrum: value?.notchSpectrum !== false,
     coverUrl: typeof value?.coverUrl === 'string' && /^(https?:|data:image\/)/.test(value.coverUrl) ? value.coverUrl.slice(0, 4096) : '',
     accent: typeof value?.accent === 'string' && /^#[0-9a-f]{3,8}$/i.test(value.accent) ? value.accent : '',
+    inkTint: typeof value?.inkTint === 'string' && /^#[0-9a-f]{6}$/i.test(value.inkTint) ? value.inkTint : '',
+    inkTintK: Number.isFinite(value?.inkTintK) ? Math.max(0, Math.min(2, Number(value.inkTintK))) : 0,
     position: Number.isFinite(value?.position) ? Math.max(0, Number(value.position)) : 0,
     positionAt: Number.isFinite(value?.positionAt) ? Number(value.positionAt) : 0,
     duration: Number.isFinite(value?.duration) ? Math.max(0, Number(value.duration)) : 0,

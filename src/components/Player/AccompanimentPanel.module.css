@@ -15,12 +15,11 @@
 .surface {
   position: relative;
   padding-bottom: 36px;
-  background: color-mix(in srgb, var(--sm-bg-base) 52%, transparent);
-  backdrop-filter: blur(36px) saturate(160%);
-  -webkit-backdrop-filter: blur(36px) saturate(160%);
+  background: var(--mat-float-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur);
   color: var(--sm-text-primary);
 }
-:global([data-surface-style='plain']) .surface { background: var(--sm-bg-base); }
 
 /* 外形描边：与玻璃同一路径，上亮下弱的细边。 */
 .outline {
@@ -98,7 +97,7 @@
 .models { position: relative; display: flex; gap: 2px; padding: 3px; border-radius: var(--sm-radius-pill); background: var(--ctl-surface); box-shadow: var(--ctl-ring); }
 .modelPill { position: absolute; top: 3px; bottom: 3px; border-radius: var(--sm-radius-pill); background: var(--ctl-active-bg); box-shadow: var(--ctl-active-ring); pointer-events: none; }
 .model { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 1 1 0; min-width: 0; height: 30px; padding: 0 6px; border: 0; border-radius: var(--sm-radius-pill); background: none; color: var(--sm-text-secondary); font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 160ms var(--sm-ease-out), transform 120ms var(--sm-ease-out); }
-.model:hover:not([aria-disabled='true']) { color: var(--sm-text-primary); }
+.model:hover:not([aria-disabled='true']) { color: var(--sm-text-hover); }
 .model[data-shown='true'] { color: var(--ctl-active-text); }
 /* 待确认生成：指示条染上强调色，提示再按一次 */
 .modelPill { transition: background 160ms var(--sm-ease-out); }

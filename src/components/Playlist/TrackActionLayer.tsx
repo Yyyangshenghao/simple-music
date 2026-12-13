@@ -61,7 +61,7 @@ function Floating({ anchor, label, onClose, children }: { anchor: PopoverAnchor;
     items[(current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus()
   }
 
-  return <div ref={ref} data-track-action-layer className={`${styles.floating} no-drag`} role="dialog" aria-label={label} onKeyDown={onKeyDown}
+  return <div ref={ref} data-track-action-layer data-lg="" className={`${styles.floating} no-drag`} role="dialog" aria-label={label} onKeyDown={onKeyDown}
     onContextMenu={event => event.preventDefault()}
     style={position ? { left: position.left, top: position.top } : { left: anchor.x, top: anchor.y, visibility: 'hidden' }}>
     {children}

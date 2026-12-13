@@ -282,6 +282,9 @@ export interface PerformanceFlags {
 /** 界面风格：面板、菜单与弹窗的表面统一切换。plain=实底无模糊，frosted=毛玻璃，liquid=通透流体玻璃。 */
 export type SurfaceStyle = 'plain' | 'frosted' | 'liquid'
 export const SURFACE_STYLES: readonly SurfaceStyle[] = ['plain', 'frosted', 'liquid']
+/** 文字跟随主题色的程度。 */
+export type TextTint = 'off' | 'soft' | 'strong'
+export const TEXT_TINTS: readonly TextTint[] = ['off', 'soft', 'strong']
 /** 歌词面板 3D 模式下的背景场景；频谱环与音箱沙粒已移除，旧存档读取时迁回封面粒子云。 */
 export type Lyrics3dEffect = 'cover-cloud'
 /** 歌词页展示模式：纯歌词列表、3D 舞台、跃字（逐词跳出的大字单句）。 */

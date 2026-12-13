@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { LyricsPayload, WallpaperPayload, MiniPlayerPayload, HotBounds, TrayPlaybackState, NotchLayout, NotchLyricsPayload } from '../../src/types/ipc'
+import type { LyricsPayload, WallpaperPayload, MiniPlayerPayload, HotBounds, TrayPlaybackState, NotchLayout, NotchLyricsPayload, SystemFontFace } from '../../src/types/ipc'
 import type { Track } from '../../src/types/domain'
 
 // preload 早于页面脚本执行：先接住首屏快照，避免 React effect 尚未订阅时丢状态。
@@ -68,6 +68,7 @@ ipcRenderer.on('overlay:notch-spectrum', (_event, bars: number[]) => {
 
 const api = {
   platform: process.platform,
+  listFontFaces: (family: string): Promise<SystemFontFace[]> => ipcRenderer.invoke('system:font-faces', family),
   onLyricsState: (cb: (p: LyricsPayload) => void): (() => void) => {
     lyricsListeners.add(cb)
     if (Object.keys(lyricsState).length) cb(lyricsState)

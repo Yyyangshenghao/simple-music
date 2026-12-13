@@ -60,7 +60,7 @@ it('锁定时隐藏编辑控件，悬停提示到达后才启用解锁图标', (
 
 it('窗口使用西文优先、中文回退的字体组合', () => {
   const html = renderOverlay({ line: '音乐 Music', fontFamily: 'Helvetica Neue', fontFamilyCjk: 'Songti SC' })
-  expect(html).toContain('font-family:&#x27;Helvetica Neue&#x27;, &#x27;Songti SC&#x27;')
+  expect(html).toContain('font-family:&#x27;SM CJK Songti SC&#x27;, &#x27;Helvetica Neue&#x27;, &#x27;Songti SC&#x27;')
 })
 
 it('双行显示下一句，音译和翻译继续作为独立辅助行', () => {

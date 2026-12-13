@@ -178,8 +178,9 @@ export function makeReadabilityTexture(mask: LyricMask): THREE.CanvasTexture {
     strokeLines(dy)
     ctx.restore()
   }
-  pass(10, 0.24, Math.max(12, fontSize * 0.11), 'rgba(0,0,0,1)')
-  pass(3.5, 0.40, Math.max(5, fontSize * 0.045), 'rgba(0,0,0,1)')
+  // 白色字形影：材质颜色决定实际色调（深色主题乘黑成暗影，浅色主题保持白色柔光）。
+  pass(10, 0.24, Math.max(12, fontSize * 0.11), 'rgba(255,255,255,1)')
+  pass(3.5, 0.40, Math.max(5, fontSize * 0.045), 'rgba(255,255,255,1)')
 
   return makeCanvasTexture(canvas)
 }

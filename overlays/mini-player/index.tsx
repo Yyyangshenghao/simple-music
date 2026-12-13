@@ -94,6 +94,8 @@ function OverlayApp() {
         volume={payload.volume ?? 1}
         lyricLine={payload.lyricLine}
         accent={payload.accent}
+        inkTint={payload.inkTint}
+        inkTintK={payload.inkTintK}
         appearance={payload.appearance ?? DEFAULT_MINI_PLAYER_APPEARANCE}
         width={width}
         onTogglePlay={() => control('play-pause')}

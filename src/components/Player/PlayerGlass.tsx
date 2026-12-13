@@ -30,7 +30,7 @@ export function PlayerGlass({ children, hidden, lyricsOpen, handoff }: PlayerGla
 
   return (
     <div className={`${styles.dock}${lyricsOpen ? ` ${styles.lyrics}` : ''}${hidden ? ` ${styles.hidden}` : ''}${handoff ? ` ${styles.handoff}` : ''}`}>
-      <GlassPanel className={styles.panel}>
+      <GlassPanel className={styles.panel} refract>
         {glowEnabled && <div className={styles.glow} aria-hidden="true" ref={glowRef} />}
         {children}
       </GlassPanel>

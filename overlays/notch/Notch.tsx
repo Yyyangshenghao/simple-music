@@ -9,6 +9,7 @@ import { clampNotchLyricWidth, DEFAULT_NOTCH_APPEARANCE, NOTCH_PANEL, notchExpan
 import type { NotchLayout, NotchLyricsPayload, TrayPlaybackState } from '../../src/types/ipc'
 import { NotchLyricLine, type NotchClock } from './NotchLyricLine'
 import { NotchSpectrum } from './NotchSpectrum'
+import { applyAccentTheme } from '../../src/lib/accent-theme'
 import styles from './notch.module.css'
 
 type Shape = 'hidden' | 'idle' | 'compact' | 'peek' | 'expanded'
@@ -86,6 +87,11 @@ export function Notch() {
   useEffect(() => {
     document.documentElement.dataset.surfaceStyle = state.surfaceStyle ?? 'frosted'
   }, [state.surfaceStyle])
+
+  // 与主窗口同一套主题色：播放键、按钮与文字随设置里的主题色与「文字染色」变化（灵动岛固定深色）。
+  useEffect(() => {
+    applyAccentTheme(document.documentElement, { source: state.inkTint || null, k: state.inkTintK ?? 0, light: false })
+  }, [state.inkTint, state.inkTintK])
 
   // 悬停立即展开，离开稍等再收起。
   useEffect(() => {
@@ -180,7 +186,8 @@ export function Notch() {
   const cover = state.hasTrack ? state.coverUrl ?? '' : ''
   const title = state.title || '未知歌曲'
   const artist = state.artist || '未知歌手'
-  const accent = state.accent || '#8b8bf0'
+  // 选了主题色时点缀（频谱、封面辉光）跟主题色，单色时跟封面主色
+  const accent = state.inkTint || state.accent || '#8b8bf0'
   const radius = isNotch
     ? { top: 0, bottom: shape === 'expanded' ? 26 : shape === 'peek' ? 18 : 10 }
     : { top: shape === 'expanded' ? 26 : size.height / 2, bottom: shape === 'expanded' ? 26 : size.height / 2 }

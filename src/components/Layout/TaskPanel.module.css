@@ -1,7 +1,7 @@
 .panel { position: relative; width: 100%; max-height: calc(100vh - 142px); display: flex; flex-direction: column; overflow: hidden; border-radius: inherit; color: var(--sm-text-primary); }
 .header { display: flex; flex-shrink: 0; align-items: center; gap: 4px; padding: 12px; }
 .tabs button, .menu button, .queueStatus button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-height: 28px; padding: 5px 8px; border: 0; border-radius: 8px; color: var(--sm-text-secondary); background: transparent; cursor: pointer; white-space: nowrap; font: inherit; font-size: 12px; transition: background .12s, color .12s; }
-.tabs button:hover:not(:disabled), .menu button:hover:not(:disabled), .queueStatus button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-primary); }
+.tabs button:hover:not(:disabled), .menu button:hover:not(:disabled), .queueStatus button:hover:not(:disabled) { background: var(--sm-fill-hover); color: var(--sm-text-hover); }
 .menu button:disabled { opacity: .4; cursor: default; }
 .tabs { display: flex; position: relative; gap: 3px; margin-right: auto; }
 .tabs button { position: relative; height: 32px; padding: 0 12px; }
@@ -13,7 +13,7 @@
 .tabDot[data-failed='true'] { background: var(--sm-color-danger); }
 .indicator { position: absolute; inset: 0; border-radius: 10px; background: var(--ctl-active-bg); box-shadow: var(--ctl-active-ring); }
 .moreWrap { position: relative; }
-.menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 3; display: grid; gap: 2px; padding: 5px; border: 1px solid var(--glass-border-card); border-radius: 11px; background: var(--sm-bg-base); box-shadow: var(--sm-shadow); }
+.menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 3; display: grid; gap: 2px; padding: 5px; border-radius: 12px; background: var(--mat-float-bg); backdrop-filter: var(--lg-refract,) var(--mat-float-blur); -webkit-backdrop-filter: var(--lg-refract,) var(--mat-float-blur); box-shadow: var(--mat-float-ring); }
 .menu button { justify-content: flex-start; min-height: 32px; }
 .queueStatus { gap: 12px; display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; min-height: 30px; padding: 0 16px 6px; border-bottom: 1px solid var(--sm-border); color: var(--sm-text-secondary); font-size: 11px; }
 .queueStatus > [role='status'] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

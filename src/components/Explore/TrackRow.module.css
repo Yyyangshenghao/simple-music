@@ -201,7 +201,7 @@
 }
 .row:hover .addBtn,
 .row:focus-within .addBtn { opacity: 0.85; }
-.addBtn:hover { opacity: 1; color: var(--sm-text-primary); background: var(--sm-fill-hover); }
+.addBtn:hover { opacity: 1; color: var(--sm-text-hover); background: var(--sm-fill-hover); }
 
 .actionSlot { width: 26px; height: 26px; flex-shrink: 0; }
 
@@ -222,7 +222,7 @@
   bottom: 20%;
   width: 2px;
   border-radius: 1px;
-  background: var(--ambient-1);
+  background: var(--sm-mark, var(--ambient-1));
   opacity: 0;
   transition: opacity 160ms var(--sm-ease-out);
 }
@@ -232,7 +232,7 @@
 
 /* 当前播放行保留氛围标记，曲名使用主题文字保证浅色主题也清晰。 */
 .rowActive { background: var(--sm-fill-subtle); }
-.rowActive .name { font-weight: 600; }
+.rowActive .name { font-weight: 600; color: var(--sm-text-emphasis); }
 
 /* 多选由外层选区提供反馈，保留当前播放标记。 */
 :global([data-selecting='true']) .row { background: none; }

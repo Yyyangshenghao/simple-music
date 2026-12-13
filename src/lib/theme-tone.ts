@@ -75,6 +75,53 @@ export function mediaTone(stats: LumaStats, light: boolean, extra: number): Medi
   return { scrim: scrimOpacity(lifted, true, extra, LIGHT_MEDIA_TARGET), gamma, saturate: 1 + (1 - gamma) * 0.6 }
 }
 
+/**
+ * 次要文字（--sm-text-secondary/muted/faint）的自适应加强量 0-1：背景实际亮度越靠近文字色，文字越实。
+ * 深色主题文字为白：背景亮度 0.10 以下不加强，0.42 起加满；浅色主题文字为黑：0.86 以上不加强，0.50 起加满。
+ */
+const INK_RANGE = { dark: [0.1, 0.42], light: [0.86, 0.5] } as const
+
+export function inkBoostForLuma(luma: number, light: boolean): number {
+  const [calm, worst] = light ? INK_RANGE.light : INK_RANGE.dark
+  const t = (luma - calm) / (worst - calm)
+  return Math.round(Math.min(1, Math.max(0, t)) * 100) / 100
+}
+
+/** 尚未测出亮度（图片未加载、网页壁纸无法取样）时的折中加强量。 */
+export const UNKNOWN_INK_BOOST = 0.45
+
+function toneLuma(stats: LumaStats, light: boolean): number {
+  return light ? stats.mean * 0.75 + stats.low * 0.25 : stats.mean * 0.75 + stats.high * 0.25
+}
+
+/** 图片/视频/壁纸在 mediaTone 处理（提亮 + 遮罩）之后的观感亮度。 */
+export function mediaEffectiveLuma(stats: LumaStats, light: boolean, extra: number): number {
+  const { scrim, gamma } = mediaTone(stats, light, extra)
+  const lift = (v: number) => (v > 0 ? v ** gamma : 0)
+  const lifted = { mean: lift(stats.mean), high: lift(stats.high), low: lift(stats.low) }
+  const base = light ? BASE_LUMA.light : BASE_LUMA.dark
+  return toneLuma(lifted, light) * (1 - scrim) + base * scrim
+}
+
+/** 纯色背景叠完自适应遮罩后的亮度。 */
+export function solidEffectiveLuma(luma: number, light: boolean): number {
+  const scrim = scrimOpacity({ mean: luma, high: luma, low: luma }, light, 0)
+  const base = light ? BASE_LUMA.light : BASE_LUMA.dark
+  return luma * (1 - scrim) + base * scrim
+}
+
+/** 流体背景：主题底色上叠稀疏的配色丝带，按约 20% 覆盖估算文字背后最不利的亮度（深色看最亮的配色，浅色看最暗的）。 */
+const FLUID_COVERAGE = 0.2
+
+export function fluidEffectiveLuma(colors: readonly string[], light: boolean): number {
+  const base = light ? BASE_LUMA.light : BASE_LUMA.dark
+  const lumas = colors.map(parseColor).filter((rgb): rgb is [number, number, number] => !!rgb)
+    .map(([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255)
+  if (lumas.length === 0) return base
+  const extreme = light ? Math.min(...lumas) : Math.max(...lumas)
+  return base * (1 - FLUID_COVERAGE) + extreme * FLUID_COVERAGE
+}
+
 const HEX = /^#[0-9a-f]{6}$/i
 
 export function isHexColor(value: unknown): value is string {

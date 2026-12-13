@@ -104,7 +104,7 @@
   border: none;
   padding: 0;
   font-size: 12px;
-  color: var(--sm-accent-warm);
+  color: var(--sm-control-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

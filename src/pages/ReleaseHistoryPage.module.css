@@ -11,8 +11,7 @@
 }
 
 .header { padding: 24px 0 20px; }
-.eyebrow { display: block; color: var(--sm-text-secondary); font-size: 10px; font-weight: 650; letter-spacing: 0.12em; line-height: 1.5; }
-.header h1 { margin: 8px 0 0; color: var(--sm-text-primary); font-size: clamp(28px, 3vw, 36px); font-weight: 750; letter-spacing: -0.04em; line-height: 1.2; outline: none; }
+.header h1 { margin: 0; color: var(--sm-text-primary); font-size: var(--sm-page-title-size); font-weight: 700; line-height: 1.25; outline: none; }
 
 @media (max-width: 640px) {
   .content { width: calc(100% - 28px); padding-top: 18px; }

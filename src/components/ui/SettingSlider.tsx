@@ -21,7 +21,7 @@ interface SettingSliderProps {
 }
 
 /**
- * 设置页滑条：沿用播放栏的胶囊滑条，右侧数值可点开直接输入（回车确认、Esc 取消），双击滑条恢复默认。
+ * 设置页滑条：细轨 + 常显圆钮（参照 iOS 设置），右侧数值可点开直接输入（回车确认、Esc 取消），双击滑条恢复默认。
  */
 export function SettingSlider({ value, min, max, step, defaultValue, onChange, format, scale = 1, unit = '', ariaLabel, disabled }: SettingSliderProps) {
   const [draft, setDraft] = useState<string | null>(null)
@@ -51,7 +51,7 @@ export function SettingSlider({ value, min, max, step, defaultValue, onChange, f
         onDoubleClick={() => { if (!disabled && value !== defaultValue) onChange(defaultValue) }}
       >
         <ScrubSlider
-          variant="capsule"
+          variant="knob"
           ariaLabel={ariaLabel}
           ariaValueText={format}
           value={value}

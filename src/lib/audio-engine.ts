@@ -47,6 +47,10 @@ export interface AudioEngineCallbacks {
   onError?: (reason: string | undefined, loadId: number) => void
   /** 系统音频设备列表变化；上层可重建当前播放会话以恢复默认输出。 */
   onOutputDeviceChange?: (wasPlaying: boolean) => void
+  /** 预备曲到了衔接时刻，返回 false 则放弃衔接、等当前曲自然结束。 */
+  shouldAdvance?: () => boolean
+  /** 预备曲已接替当前曲出声；旧曲由引擎自行收尾，不再触发 onEnded。 */
+  onAdvance?: (loadId: number) => void
 }
 
 /**
@@ -63,6 +67,17 @@ interface AlternateAudio {
   audio: HTMLAudioElement
   source: MediaElementAudioSourceNode
   gain: GainNode
+}
+
+/** 无缝衔接时提前起播的秒数，抵消 play() 的启动延迟；旧曲照常播完尾巴。 */
+const GAPLESS_LEAD_SEC = 0.05
+/** 距衔接点不足这么多秒时改用精确定时器，timeupdate 约 250ms 一次不够准。 */
+const ADVANCE_SCHEDULE_SEC = 2
+/** 无缝接缝处的最长交接时长：两轨在启动延迟里同时满音量会叠出重音甚至削波。 */
+const SEAM_SEC = 0.04
+
+interface UpcomingAudio extends AlternateAudio {
+  overlap: number
 }
 
 export class AudioEngine {
@@ -98,6 +113,12 @@ export class AudioEngine {
   private acceptingEvents = true
   private retained = false
   private startAt = 0
+  /** 下一首的暂停媒体，已接入音频图且增益为 0，到衔接点直接起播。 */
+  private upcoming: UpcomingAudio | null = null
+  /** 衔接后仍在播放尾音或淡出的上一首。 */
+  private tail: AlternateAudio | null = null
+  private tailTimer: ReturnType<typeof setTimeout> | null = null
+  private advanceTimer: ReturnType<typeof setTimeout> | null = null
   private readonly handleDeviceChange = (): void => {
     this.cbs.onOutputDeviceChange?.(!this.audio.paused)
   }
@@ -120,7 +141,12 @@ export class AudioEngine {
     const listen = (name: string, callback: () => void) => a.addEventListener(name, () => {
       if (this.acceptingEvents && this.audio === a) callback()
     })
-    listen('timeupdate', () => this.cbs.onPosition?.(a.currentTime))
+    listen('timeupdate', () => {
+      this.cbs.onPosition?.(a.currentTime)
+      this.scheduleAdvance()
+    })
+    listen('ratechange', () => this.scheduleAdvance())
+    listen('seeked', () => this.scheduleAdvance())
     listen('durationchange', () => {
       if (Number.isFinite(a.duration)) this.cbs.onDuration?.(a.duration)
     })
@@ -136,6 +162,7 @@ export class AudioEngine {
       this.cbs.onStatus?.('playing')
     })
     listen('pause', () => {
+      this.clearAdvanceTimer()
       if (!a.ended) this.cbs.onStatus?.('paused')
     })
     listen('waiting', () => this.cbs.onStatus?.('loading'))
@@ -218,8 +245,10 @@ export class AudioEngine {
     filter.output.connect(this.analyser!)
     this.trackGain?.disconnect()
     this.trackGain?.connect(filter.input)
-    this.alternate?.gain.disconnect()
-    this.alternate?.gain.connect(filter.input)
+    for (const extra of [this.alternate, this.upcoming, this.tail]) {
+      extra?.gain.disconnect()
+      extra?.gain.connect(filter.input)
+    }
     this.karaoke = filter
     return filter
   }
@@ -246,6 +275,8 @@ export class AudioEngine {
   load(upstreamUrl: string, startAt?: number, cacheKey?: string, cacheContext?: AudioCacheRequestContext, usePreloaded = false, seamless = false): number {
     const src = mediaUrl({ url: upstreamUrl, startAt: startAt ?? 0, cacheKey, cacheContext })
     if (seamless && this.hasSource && this.ctx && this.trackGain) return this.switchSource(src)
+    this.disarmNext()
+    this.releaseTail()
     this.clearAlternates()
     ++this.playRevision
     this.clearPauseTimer()
@@ -285,6 +316,8 @@ export class AudioEngine {
   }
 
   clearSource(retainForPreload = false): void {
+    this.disarmNext()
+    this.releaseTail()
     this.clearAlternates()
     this.wantsPlaying = false
     ++this.playRevision
@@ -499,6 +532,181 @@ export class AudioEngine {
     return id
   }
 
+  /**
+   * 预备自然播完后的下一首：静音缓冲在音频图里，到当前曲结尾前起播接替。
+   * 同一地址重复调用只更新重叠时长；音频图未建立（尚未播放过）时不预备。
+   *
+   * @param request 下一首的地址及缓存参数
+   * @param overlap 交叉淡化秒数，0 为无缝衔接
+   */
+  armNext(request: AudioPreloadRequest, overlap: number): void {
+    if (!this.ctx || !this.analyser || this.retained) return
+    const src = mediaUrl(request)
+    const fade = Number.isFinite(overlap) ? Math.max(0, overlap) : 0
+    if (this.upcoming?.audio.src === src) {
+      this.upcoming.overlap = fade
+      this.scheduleAdvance()
+      return
+    }
+    this.disarmNext()
+    const audio = new Audio()
+    audio.crossOrigin = 'anonymous'
+    audio.preload = 'auto'
+    audio.volume = this.audio.volume
+    audio.defaultPlaybackRate = this.audio.playbackRate
+    audio.playbackRate = this.audio.playbackRate
+    const source = this.ctx.createMediaElementSource(audio)
+    this.sources.set(audio, source)
+    const gain = this.ctx.createGain()
+    gain.gain.setValueAtTime(0, this.ctx.currentTime)
+    source.connect(gain)
+    gain.connect(this.karaoke?.input ?? this.analyser)
+    this.upcoming = { audio, source, gain, overlap: fade }
+    audio.src = src
+    audio.load()
+  }
+
+  /** 撤下预备曲；换歌、关闭衔接或队列变化时调用。 */
+  disarmNext(): void {
+    this.clearAdvanceTimer()
+    const upcoming = this.upcoming
+    this.upcoming = null
+    if (upcoming) this.releaseMedia(upcoming)
+  }
+
+  /** 预备曲的完整媒体地址，供上层核对是否仍是同一首。 */
+  get armedSrc(): string | null {
+    return this.upcoming?.audio.src ?? null
+  }
+
+  private releaseMedia(media: AlternateAudio): void {
+    media.audio.pause()
+    media.audio.removeAttribute('src')
+    media.audio.load()
+    media.source.disconnect()
+    media.gain.disconnect()
+  }
+
+  private releaseTail(): void {
+    if (this.tailTimer) clearTimeout(this.tailTimer)
+    this.tailTimer = null
+    const tail = this.tail
+    this.tail = null
+    if (tail) this.releaseMedia(tail)
+  }
+
+  private clearAdvanceTimer(): void {
+    if (this.advanceTimer) clearTimeout(this.advanceTimer)
+    this.advanceTimer = null
+  }
+
+  /** 临近衔接点时按当前倍速换算出精确的起播时刻。 */
+  private scheduleAdvance(): void {
+    this.clearAdvanceTimer()
+    const upcoming = this.upcoming
+    const a = this.audio
+    if (!upcoming || !this.wantsPlaying || a.paused || a.seeking || this.switching || this.switchTimer) return
+    if (!Number.isFinite(a.duration) || a.duration <= 0) return
+    const rate = a.playbackRate || 1
+    const overlap = Math.min(upcoming.overlap, a.duration / 3)
+    const wait = (a.duration - a.currentTime) / rate - Math.max(overlap, GAPLESS_LEAD_SEC)
+    if (wait > ADVANCE_SCHEDULE_SEC) return
+    this.advanceTimer = setTimeout(() => {
+      this.advanceTimer = null
+      this.advance(overlap / rate)
+    }, Math.max(0, wait * 1000))
+  }
+
+  /**
+   * 预备曲接替当前曲：新曲静音起播，真正出声后交接；无缝只在接缝处做几十毫秒的等增益交接，交叉淡化用升余弦曲线。
+   * 预备曲尚未缓冲好或上层否决时不做任何事，当前曲照常结束走普通切歌。
+   *
+   * @param overlap 实际淡化秒数（已按倍速换算）
+   */
+  private advance(overlap: number): void {
+    const next = this.upcoming
+    const ctx = this.ctx
+    if (!next || !ctx || !this.source || !this.trackGain || !this.wantsPlaying || this.audio.paused) return
+    if (next.audio.readyState < 3 || next.audio.error) return
+    if (this.cbs.shouldAdvance?.() !== true) {
+      this.disarmNext()
+      return
+    }
+    this.upcoming = null
+    this.releaseTail()
+    this.clearAlternates()
+    const old: AlternateAudio = { audio: this.audio, source: this.source, gain: this.trackGain }
+    this.audio = next.audio
+    this.source = next.source
+    this.trackGain = next.gain
+    this.startAt = 0
+    this.pendingSeek = null
+    this.acceptingEvents = true
+    this.bindEvents()
+    const loadId = ++this.loadId
+    const t = ctx.currentTime
+    // 新曲先静音起播，真正出声后再按淡化或接缝交接，避免两轨在启动延迟里全音量叠加
+    for (const node of [old.gain, next.gain]) {
+      node.gain.cancelScheduledValues(t)
+      node.gain.setValueAtTime(node === old.gain ? 1 : 0, t)
+    }
+    this.tail = old
+    const remaining = Number.isFinite(old.audio.duration) ? (old.audio.duration - old.audio.currentTime) / (old.audio.playbackRate || 1) : 0
+    this.tailTimer = setTimeout(() => {
+      this.tailTimer = null
+      if (this.tail === old) this.releaseTail()
+    }, (Math.max(overlap, remaining) + 0.5) * 1000)
+    old.audio.addEventListener('ended', () => {
+      if (this.tail === old) this.releaseTail()
+    }, { once: true })
+    void next.audio.play().then(() => {
+      // 淡化从新曲真正出声时起算，play() 的启动延迟不吃掉淡入开头
+      if (this.audio !== next.audio) return
+      if (this.tail === old) {
+        // 无缝：旧曲剩下的几十毫秒与新曲开头做一次极短的等增益交接，不叠加也不留缝
+        const rest = (old.audio.duration - old.audio.currentTime) / (old.audio.playbackRate || 1)
+        const seam = Number.isFinite(rest) ? Math.min(SEAM_SEC, Math.max(0.005, rest)) : 0.005
+        this.crossfade(old.gain, next.gain, overlap > 0.05 ? overlap : seam)
+      } else {
+        // 淡化开始前旧曲已被暂停或跳转撤下：新曲不能停在 0 增益
+        const t0 = ctx.currentTime
+        next.gain.gain.cancelScheduledValues(t0)
+        next.gain.gain.setValueAtTime(next.gain.gain.value, t0)
+        next.gain.gain.linearRampToValueAtTime(1, t0 + (overlap > 0.05 ? FADE_SEC : 0.01))
+      }
+    }, () => {
+      if (this.loadId === loadId && this.audio === next.audio) {
+        const code = next.audio.error?.code
+        this.cbs.onError?.(code ? `MEDIA_ERR_${code}` : 'MEDIA_LOAD_ERROR', loadId)
+      }
+    })
+    this.cbs.onAdvance?.(loadId)
+    this.cbs.onDuration?.(this.duration)
+    this.cbs.onPosition?.(this.audio.currentTime)
+  }
+
+  /**
+   * 升余弦（Hann）交叉淡化：两轨增益之和恒为 1，响满的母带叠加也不会削波；
+   * 两端斜率为零，新曲不会猛地冒出来，旧曲也不会在末尾被突然掐断。
+   * 等功率 sin/cos 在中段两轨各 -3dB，两首响满的歌叠加实测会削波。
+   */
+  private crossfade(outgoing: GainNode, incoming: GainNode, seconds: number): void {
+    const ctx = this.ctx
+    if (!ctx) return
+    const steps = 128
+    const fadeIn = new Float32Array(steps)
+    const fadeOut = new Float32Array(steps)
+    for (let i = 0; i < steps; i++) {
+      const v = Math.sin((i / (steps - 1)) * Math.PI / 2) ** 2
+      fadeIn[i] = v
+      fadeOut[i] = 1 - v
+    }
+    const t = ctx.currentTime
+    for (const node of [outgoing, incoming]) node.gain.cancelScheduledValues(t)
+    incoming.gain.setValueCurveAtTime(fadeIn, t, seconds)
+    outgoing.gain.setValueCurveAtTime(fadeOut, t, seconds)
+  }
+
   async play(): Promise<void> {
     if (this.retained) return
     this.wantsPlaying = true
@@ -519,8 +727,10 @@ export class AudioEngine {
     this.wantsPlaying = false
     this.alternate?.audio.pause()
     ++this.playRevision
+    this.clearAdvanceTimer()
     // 无 Web Audio 或本就暂停:直接暂停,不做包络
     if (!this.ctx || !this.gain || this.audio.paused) {
+      this.releaseTail()
       this.audio.pause()
       return
     }
@@ -530,6 +740,8 @@ export class AudioEngine {
     this.clearPauseTimer()
     this.pauseTimer = setTimeout(() => {
       this.pauseTimer = null
+      // 暂停时收掉上一首的尾音，恢复播放只续当前曲。
+      this.releaseTail()
       this.audio.pause()
     }, FADE_SEC * 1000)
   }
@@ -538,9 +750,10 @@ export class AudioEngine {
   setPlaybackRate(rate: number): void {
     this.audio.defaultPlaybackRate = rate
     this.audio.playbackRate = rate
-    if (this.alternate) {
-      this.alternate.audio.defaultPlaybackRate = rate
-      this.alternate.audio.playbackRate = rate
+    for (const extra of [this.alternate, this.upcoming, this.tail]) {
+      if (!extra) continue
+      extra.audio.defaultPlaybackRate = rate
+      extra.audio.playbackRate = rate
     }
   }
 
@@ -557,13 +770,16 @@ export class AudioEngine {
       this.pendingSeek = target
       return
     }
+    this.releaseTail()
     this.audio.currentTime = target
     if (this.switchTimer && this.alternate) this.alternate.audio.currentTime = target
   }
 
   setVolume(v: number): void {
     this.audio.volume = Math.max(0, Math.min(1, v))
-    if (this.alternate) this.alternate.audio.volume = this.audio.volume
+    for (const extra of [this.alternate, this.upcoming, this.tail]) {
+      if (extra) extra.audio.volume = this.audio.volume
+    }
   }
 
   /** 返回当前频谱（0-255）。供可视化层每帧读取。 */
@@ -581,6 +797,8 @@ export class AudioEngine {
   }
 
   destroy(): void {
+    this.disarmNext()
+    this.releaseTail()
     this.clearAlternates()
     ++this.playRevision
     this.acceptingEvents = false

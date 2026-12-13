@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACCENT_PRESETS, accentTokensFor, lumaStatsFromPixels, mediaTone, scrimOpacity } from './theme-tone'
+import { ACCENT_PRESETS, accentTokensFor, fluidEffectiveLuma, inkBoostForLuma, lumaStatsFromPixels, mediaEffectiveLuma, mediaTone, scrimOpacity, solidEffectiveLuma } from './theme-tone'
 
 const flat = (luma: number) => ({ mean: luma, high: luma, low: luma })
 
@@ -91,5 +91,32 @@ describe('主题色按主题适配', () => {
   it('封面取色的 rgb() 也能解析，非法值返回 null', () => {
     expect(accentTokensFor('rgb(14, 165, 233)', false)).not.toBeNull()
     expect(accentTokensFor('red', false)).toBeNull()
+  })
+})
+
+describe('ink boost', () => {
+  it('背景贴近主题底色时不加强，越靠近文字色越接近 1', () => {
+    expect(inkBoostForLuma(0.05, false)).toBe(0)
+    expect(inkBoostForLuma(0.6, false)).toBe(1)
+    expect(inkBoostForLuma(0.95, true)).toBe(0)
+    expect(inkBoostForLuma(0.3, true)).toBe(1)
+    expect(inkBoostForLuma(0.26, false)).toBeCloseTo(0.5, 1)
+  })
+
+  it('深色主题配浅色自定义纯色：遮罩压暗后仍需明显加强', () => {
+    const boost = inkBoostForLuma(solidEffectiveLuma(0.88, false), false)
+    expect(boost).toBeGreaterThan(0.3)
+    expect(boost).toBeLessThan(0.8)
+  })
+
+  it('主题色调一致的背景不加强', () => {
+    expect(inkBoostForLuma(solidEffectiveLuma(0.08, false), false)).toBe(0)
+    expect(inkBoostForLuma(mediaEffectiveLuma(flat(0.92), true, 0), true)).toBe(0)
+  })
+
+  it('流体：深色主题看最亮的配色，浅色主题看最暗的配色', () => {
+    expect(fluidEffectiveLuma(['#ffffff', '#000000'], false)).toBeGreaterThan(fluidEffectiveLuma(['#333333'], false))
+    expect(fluidEffectiveLuma(['#ffffff', '#000000'], true)).toBeLessThan(fluidEffectiveLuma(['#cccccc'], true))
+    expect(fluidEffectiveLuma([], true)).toBeCloseTo(240 / 255)
   })
 })

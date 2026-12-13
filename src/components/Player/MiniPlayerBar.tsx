@@ -8,6 +8,8 @@ import {
 } from '../../lib/mini-player-resize'
 import type { MiniPlayerAppearance } from '../../types/ipc'
 import { ScrubSlider } from '../ui/ScrubSlider'
+import { accentTokensFor } from '../../lib/theme-tone'
+import { PauseIcon, PlayIcon, replaySkip, SkipIcon } from './TransportIcons'
 import styles from './MiniPlayerBar.module.css'
 
 interface MiniPlayerBarProps {
@@ -20,6 +22,9 @@ interface MiniPlayerBarProps {
   volume?: number
   lyricLine?: string
   accent?: string
+  /** 设置里的主题色原始取色，空串为单色；inkTintK 为文字染色系数。 */
+  inkTint?: string
+  inkTintK?: number
   appearance: MiniPlayerAppearance
   /** 当前窗口宽度,决定紧凑/展开形态。 */
   width: number
@@ -35,38 +40,6 @@ interface MiniPlayerBarProps {
   onResizeBy?: (dx: number) => void
   /** 音量弹层开合:窗口需要随之增高/收回。 */
   onPopoverChange?: (open: boolean) => void
-}
-
-function PrevIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-      <path d="M7 6h2v12H7zM20 6v12l-9-6z" />
-    </svg>
-  )
-}
-
-function NextIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-      <path d="M15 6h2v12h-2zM4 6l9 6-9 6z" />
-    </svg>
-  )
-}
-
-function PlayIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
-      <path d="M8 5v14l11-7z" />
-    </svg>
-  )
-}
-
-function PauseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
-      <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
-    </svg>
-  )
 }
 
 function VolumeIcon({ muted }: { muted: boolean }) {
@@ -129,6 +102,8 @@ export function MiniPlayerBar({
   volume = 1,
   lyricLine,
   accent,
+  inkTint,
+  inkTintK = 0,
   appearance,
   width,
   onTogglePlay,
@@ -153,7 +128,10 @@ export function MiniPlayerBar({
   const showLyrics = expanded && appearance.showLyrics
 
   const base = appearance.tint === 'light' ? '246, 246, 248' : appearance.tint === 'cover' ? coverBase(accent) : '18, 18, 20'
+  // 主题色按条体明暗调到可读（浅色底调深、深色/封面底调亮），按钮用它，文字按染色系数混入。
+  const tint = inkTint ? accentTokensFor(inkTint, appearance.tint === 'light')?.accent : undefined
   const rootStyle = {
+    ...(tint ? { '--mp-tint': tint, '--mp-tint-k': String(inkTintK) } : {}),
     '--mp-base': base,
     '--mp-opacity': String(appearance.opacity),
     '--mp-blur': `${appearance.blur}px`
@@ -221,7 +199,7 @@ export function MiniPlayerBar({
   const stop = (e: ReactPointerEvent) => e.stopPropagation()
 
   return (
-    <div className={styles.root} style={rootStyle} data-tint={appearance.tint}>
+    <div className={styles.root} style={rootStyle} data-tint={appearance.tint} data-accent={tint ? '' : undefined}>
       {volumeOpen && (
         <div className={styles.popover} onPointerDown={stop}>
           <VolumeIcon muted={volume <= 0} />
@@ -268,8 +246,8 @@ export function MiniPlayerBar({
           <button type="button" className={styles.ctl} disabled={!hasTrack || !onAddToPlaylist} onPointerDown={stop} onClick={onAddToPlaylist} title="加入歌单" aria-label="加入歌单">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           </button>
-          <button type="button" className={styles.ctl} disabled={!hasTrack} onPointerDown={stop} onClick={onPrev} title="上一首" aria-label="上一首">
-            <PrevIcon />
+          <button type="button" className={`${styles.ctl} ${styles.ctlSkip}`} disabled={!hasTrack} onPointerDown={stop} onClick={(e) => { replaySkip(e.currentTarget); onPrev?.() }} title="上一首" aria-label="上一首">
+            <SkipIcon dir="prev" />
           </button>
           <button
             type="button"
@@ -282,8 +260,8 @@ export function MiniPlayerBar({
           >
             {playing ? <PauseIcon /> : <PlayIcon />}
           </button>
-          <button type="button" className={styles.ctl} disabled={!hasTrack} onPointerDown={stop} onClick={onNext} title="下一首" aria-label="下一首">
-            <NextIcon />
+          <button type="button" className={`${styles.ctl} ${styles.ctlSkip}`} disabled={!hasTrack} onPointerDown={stop} onClick={(e) => { replaySkip(e.currentTarget); onNext?.() }} title="下一首" aria-label="下一首">
+            <SkipIcon dir="next" />
           </button>
           <button
             type="button"

@@ -9,7 +9,7 @@
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: var(--sm-accent-warm);
+  color: var(--sm-control-ink);
   cursor: pointer;
   transition: color 180ms var(--sm-ease-out);
 }
@@ -21,7 +21,7 @@
 
 .control:hover:not(:disabled),
 .control:focus-visible {
-  color: var(--player-control-hover-color, var(--sm-text-primary));
+  color: var(--player-control-hover-color, var(--sm-text-hover));
 }
 
 .control:hover:not(:disabled) svg {

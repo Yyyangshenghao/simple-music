@@ -118,8 +118,8 @@ describe('聚合搜索页面', () => {
       apple: { enabled: true, auth: 'anonymous' }, qishui: { enabled: false, auth: 'anonymous' }, kugou: { enabled: false, auth: 'authenticated' }, bilibili: { enabled: false, auth: 'anonymous' },
     } })
     const html = renderToStaticMarkup(<SearchPage keyword="晴天" />)
-    expect(html).toContain('请在设置中启用音源，部分平台需要先登录')
-    expect(html).toContain('前往设置')
+    expect(html).toContain('启用音源后即可搜索，部分平台需要先登录')
+    expect(html).toContain('打开音源设置')
     expect(html).not.toContain('搜索中')
   })
 

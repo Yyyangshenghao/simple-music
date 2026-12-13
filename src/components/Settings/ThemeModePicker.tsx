@@ -74,7 +74,7 @@ function MoonIcon({ active, motionOff }: { active: boolean; motionOff: boolean }
           mask={`url(#${maskId})`}
           fill="currentColor"
           initial={false}
-          animate={{ fillOpacity: active ? 1 : 0.32 }}
+          animate={{ fillOpacity: active ? 1 : 0.7 }}
           transition={motionOff ? INSTANT : springSnappy}
         />
       </motion.g>

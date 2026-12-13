@@ -113,14 +113,14 @@ afterEach(() => {
 })
 
 describe('3D 歌词帧率', () => {
-  it('默认 120 FPS，旧存档的 60 FPS 保留为省电选择', () => {
-    expect(DEFAULT_LYRICS_3D.fpsCap).toBe(120)
+  it('默认 60 FPS，旧存档里选过的 120 FPS 保留', () => {
+    expect(DEFAULT_LYRICS_3D.fpsCap).toBe(60)
     vi.stubGlobal('localStorage', {
-      getItem: vi.fn((key: string) => key === SETTINGS_STORAGE_KEY ? JSON.stringify({ lyrics3d: { fpsCap: 60 } }) : null),
+      getItem: vi.fn((key: string) => key === SETTINGS_STORAGE_KEY ? JSON.stringify({ lyrics3d: { fpsCap: 120 } }) : null),
       setItem: vi.fn()
     })
     useSettingsStore.getState().loadFromLocal()
-    expect(useSettingsStore.getState().lyrics3d.fpsCap).toBe(60)
+    expect(useSettingsStore.getState().lyrics3d.fpsCap).toBe(120)
   })
 
   it('有限帧率至少 30 FPS，支持省电档并仍允许不限帧', () => {
@@ -165,6 +165,26 @@ describe('界面动效预设', () => {
     useSettingsStore.getState().loadFromLocal()
     expect(useSettingsStore.getState().surfaceStyle).toBe(expected)
     expect(useSettingsStore.getState().performance).not.toHaveProperty('reduceTransparency')
+  })
+
+  it.each([
+    [{}, 'soft'],
+    [{ textTint: 'strong' }, 'strong'],
+    [{ textTint: 'off' }, 'off'],
+    [{ textTint: 'bogus' }, 'soft'],
+  ] as const)('文字染色读档 %j → %s', (stored, expected) => {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(stored), setItem: vi.fn() })
+    useSettingsStore.getState().loadFromLocal()
+    expect(useSettingsStore.getState().textTint).toBe(expected)
+  })
+
+  it('文字染色只接受三档并持久化', () => {
+    let saved = '{}'
+    vi.stubGlobal('localStorage', { getItem: () => saved, setItem: (_key: string, value: string) => { saved = value } })
+    useSettingsStore.getState().setTextTint('strong')
+    expect(JSON.parse(saved).textTint).toBe('strong')
+    useSettingsStore.getState().setTextTint('nope' as never)
+    expect(useSettingsStore.getState().textTint).toBe('strong')
   })
 
 
