@@ -163,7 +163,6 @@
   --lyrics-pop-opacity: 0.96;
   --lyrics-menu-rgb: 248, 250, 253;
   --lyric-plain-active-color: #141c28;
-  --lyric-plain-active-glow: none;
   --lyric-inactive-color: rgba(20, 28, 40, 0.58);
   --lyric-inactive-opacity: 1;
   --lyric-fill-hi: #141c28;
@@ -190,7 +189,6 @@
     --lyrics-pop-opacity: 0.96;
     --lyrics-menu-rgb: 248, 250, 253;
     --lyric-plain-active-color: #141c28;
-    --lyric-plain-active-glow: none;
     --lyric-inactive-color: rgba(20, 28, 40, 0.58);
     --lyric-inactive-opacity: 1;
     --lyric-fill-hi: #141c28;
@@ -731,6 +729,13 @@
   transform: scale(4.4);
   transform-origin: 0 0;
   pointer-events: none;
+}
+
+/* 当前句光晕：由设置「当前句光晕」控制，深浅主题一致；关闭时普通歌词与居中/叠加行都不发光。 */
+.panel[data-active-glow='off'] {
+  --lyric-plain-active-glow: none;
+  --lyric-active-glow: none;
+  --lyric-active-drop: none;
 }
 
 /* 氛围霞光舞台（lyrics 模式）：跟随 --ambient-* 切歌变色。

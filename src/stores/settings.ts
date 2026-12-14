@@ -178,6 +178,8 @@ interface PersistedSettings {
   lyricsShowRoma: boolean
   /** 纯音乐（各来源都没有歌词且原平台声明纯音乐）时是否在歌词页显示「纯音乐，请欣赏」。 */
   lyricsInstrumentalHint: boolean
+  /** 普通歌词当前句的外发光；深浅主题一致。 */
+  lyricsActiveGlow: boolean
   /** 平台没有逐字时序时，按歌曲 ID 去 AMLL TTML DB（社区逐字歌词库）补全；会向 GitHub 或社区镜像发送歌曲 ID。 */
   lyricsAmllFallback: boolean
   /** 以上来源都没有逐字时序时，按歌名、歌手与时长去酷狗歌词库补全；会向酷狗发送这三项。 */
@@ -283,6 +285,7 @@ interface SettingsStore extends PersistedSettings {
   setLyricsShowTranslation(v: boolean): void
   setLyricsShowRoma(v: boolean): void
   setLyricsInstrumentalHint(v: boolean): void
+  setLyricsActiveGlow(v: boolean): void
   setLyricsAmllFallback(v: boolean): void
   setLyricsKugouFallback(v: boolean): void
   setLyricsGuestSource(source: keyof LyricsGuestSources, enabled: boolean): void
@@ -352,6 +355,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   lyricsShowTranslation: true,
   lyricsShowRoma: true,
   lyricsInstrumentalHint: true,
+  lyricsActiveGlow: false,
   lyricsAmllFallback: true,
   lyricsKugouFallback: true,
   lyricsGuestSources: { netease: true, qq: true },
@@ -534,6 +538,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     set({ lyricsInstrumentalHint: v })
     get().saveToLocal()
   },
+  setLyricsActiveGlow(v) {
+    set({ lyricsActiveGlow: v })
+    get().saveToLocal()
+  },
   setLyricsPlayerStyle(v) {
     set({ lyricsPlayerStyle: v })
     get().saveToLocal()
@@ -670,8 +678,8 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   saveToLocal() {
     if (typeof localStorage === 'undefined') return
-    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, textTint, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, trackTransition, crossfadeSeconds, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance } = get()
-    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, textTint, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, trackTransition, crossfadeSeconds, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance }
+    const { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsActiveGlow, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, textTint, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, trackTransition, crossfadeSeconds, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance } = get()
+    const data: PersistedSettings = { hotkeys, localHotkeys, globalHotkeysEnabled, mediaKeysEnabled, shelfShowPodcasts, shelfMergeCollections, unlikeConfirmation, bilibiliAlbumCover, exploreLayouts, qishuiPinnedModes, liveBackgroundKeep, lyricsPanelMode, lyrics3dEffect, lyrics3dStyle, lyricsOverlayBlur, lyricsStage3d, lyrics3d, lyricsFontScale, lyricsLayout, lyricsShowTranslation, lyricsShowRoma, lyricsInstrumentalHint, lyricsActiveGlow, lyricsAmllFallback, lyricsKugouFallback, lyricsGuestSources, lyricsPlatformSources, lyricsPlayerStyle, themeMode, accentMode, accentCustom, textTint, contentLayout, surfaceStyle, topMenu, contentGutter, audioQuality, karaokeModel, karaokeLead, karaokeBacking, playMode, trackTransition, crossfadeSeconds, fontFamily, fontFamilyCjk, lyricsFontFamily, lyricsFontFamilyCjk, lyrics3dFontFamily, lyrics3dFontFamilyCjk, performance, miniPlayerEnabled, miniPlayerWidth, miniPlayerAppearance, trayPlayerEnabled, notchEnabled, notchAppearance }
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data))
   },
 
@@ -737,6 +745,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         lyricsShowTranslation: data.lyricsShowTranslation ?? true,
         lyricsShowRoma: data.lyricsShowRoma ?? true,
         lyricsInstrumentalHint: data.lyricsInstrumentalHint ?? true,
+        lyricsActiveGlow: data.lyricsActiveGlow ?? false,
         lyricsAmllFallback: data.lyricsAmllFallback ?? true,
         lyricsKugouFallback: data.lyricsKugouFallback ?? true,
         lyricsGuestSources: {

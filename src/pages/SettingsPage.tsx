@@ -991,6 +991,8 @@ export function SettingsPage() {
   const setLyricsFontFamily = useSettingsStore((s) => s.setLyricsFontFamily)
   const lyricsInstrumentalHint = useSettingsStore((s) => s.lyricsInstrumentalHint)
   const setLyricsInstrumentalHint = useSettingsStore((s) => s.setLyricsInstrumentalHint)
+  const lyricsActiveGlow = useSettingsStore((s) => s.lyricsActiveGlow)
+  const setLyricsActiveGlow = useSettingsStore((s) => s.setLyricsActiveGlow)
   const lyricsFontFamilyCjk = useSettingsStore((s) => s.lyricsFontFamilyCjk)
   const setLyricsFontFamilyCjk = useSettingsStore((s) => s.setLyricsFontFamilyCjk)
   const fx = useVisualStore((s) => s.fx)
@@ -1647,6 +1649,12 @@ export function SettingsPage() {
                     hint="没有歌词的纯音乐在歌词页显示「纯音乐，请欣赏」；关闭后歌词区留空，仍可从播放栏「更多」里选择歌词。"
                     checked={lyricsInstrumentalHint}
                     onChange={setLyricsInstrumentalHint}
+                  />
+                  <BackgroundSwitchRow
+                    label="当前句光晕"
+                    hint="普通歌词正在唱的一句带一圈柔和外发光；关闭后只保留纯色字面。"
+                    checked={lyricsActiveGlow}
+                    onChange={setLyricsActiveGlow}
                   />
                   <div className={styles.fontGuide} hidden={!fontsLoading && !fontsError}>
                     <span role="status" aria-live="polite">

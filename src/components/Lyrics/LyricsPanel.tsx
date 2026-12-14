@@ -355,6 +355,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
   const storedMode = useSettingsStore((s) => s.lyricsPanelMode)  // added by Agent A
   const setMode = useSettingsStore((s) => s.setLyricsPanelMode)  // added by Agent A
   const lyricsFontScale = useSettingsStore((s) => s.lyricsFontScale)
+  const activeGlow = useSettingsStore((s) => s.lyricsActiveGlow)
   const setLyricsFontScale = useSettingsStore((s) => s.setLyricsFontScale)
   const lyricsLayout = useSettingsStore((s) => s.lyricsLayout)
   const setLyricsLayout = useSettingsStore((s) => s.setLyricsLayout)
@@ -677,7 +678,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
   const immersive = controlsHidden && !stylePickerOpen && !settingsPopOpen && !sourceDialogOpen
 
   return (
-    <div style={{ '--lyrics-panel-fade': `${LYRICS_PANEL_FADE_MS}ms` } as React.CSSProperties} className={`${styles.panel}${lowPower ? ` ${styles.lowPower}` : ''}${mode === 'lyrics' ? ` ${styles.listeningRoom}` : ''}${mode === 'lyrics' && playerStyle === 'dock' ? ` ${styles.dockPlayer}` : ''}${mode === '3d' && lightTheme ? ` ${styles.lightScene}` : ''}${view !== 'lyrics' && lyricStyleInfo(view).darkStage ? ` ${styles.darkStage}` : ''}${open ? ` ${styles.open}` : ''}${immersive ? ` ${styles.immersive}` : ''}${backdropOccluded ? ` ${styles.noBackdrop}` : ''}`} data-playing={mode === 'lyrics' ? playing : undefined} aria-hidden={!open}>
+    <div style={{ '--lyrics-panel-fade': `${LYRICS_PANEL_FADE_MS}ms` } as React.CSSProperties} className={`${styles.panel}${lowPower ? ` ${styles.lowPower}` : ''}${mode === 'lyrics' ? ` ${styles.listeningRoom}` : ''}${mode === 'lyrics' && playerStyle === 'dock' ? ` ${styles.dockPlayer}` : ''}${mode === '3d' && lightTheme ? ` ${styles.lightScene}` : ''}${view !== 'lyrics' && lyricStyleInfo(view).darkStage ? ` ${styles.darkStage}` : ''}${open ? ` ${styles.open}` : ''}${immersive ? ` ${styles.immersive}` : ''}${backdropOccluded ? ` ${styles.noBackdrop}` : ''}`} data-playing={mode === 'lyrics' ? playing : undefined} data-active-glow={activeGlow ? undefined : 'off'} aria-hidden={!open}>
       {/* 关页后随正文卸载页头，停止隐藏的透镜贴图更新。 */}
       {contentMounted && <div className={styles.header}>
         <HeaderDock side="left" open={open} pinned={false}>
