@@ -514,11 +514,18 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
     // 以实际滚动量为准：到达首尾时浏览器会钳住 scrollTop。
     const delta = container.scrollTop - from
     if (!delta) return
-    // 只处理当前行附近的若干行，避免逐行读取布局。
-    const rows: HTMLElement[] = []
-    for (let line = index - 5; line <= index + 10; line++) {
-      const row = container.querySelector<HTMLElement>(`[data-line='${line}']`)
-      if (row) rows.push(row)
+    // 只处理切行前后落在视口内的行：从当前行向两侧找到出视口为止。
+    // 固定行数在窗口高、字号小时盖不住最上方的行，没有补间的行会直接跳到新位置。
+    const visibleTop = Math.min(from, container.scrollTop)
+    const visibleBottom = Math.max(from, container.scrollTop) + view
+    const rows: HTMLElement[] = [el]
+    for (let row = el.previousElementSibling; row instanceof HTMLElement && row.dataset.line !== undefined; row = row.previousElementSibling) {
+      if (row.offsetTop + row.offsetHeight < visibleTop) break
+      rows.push(row)
+    }
+    for (let row = el.nextElementSibling; row instanceof HTMLElement && row.dataset.line !== undefined; row = row.nextElementSibling) {
+      if (row.offsetTop > visibleBottom) break
+      rows.push(row)
     }
     // 短句停留不够一整段弹簧，按停留时长等比压缩时长和错峰。
     const scale = lyricSwitchScale(useLyricsStore.getState().lines, index)
