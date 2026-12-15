@@ -1,7 +1,7 @@
 import { ExploreModuleSettings } from '../components/Settings/ExploreModuleSettings'
 import { GradientText } from '../components/ui/GradientText'
 import { TopMenuSettings } from '../components/Settings/TopMenuSettings'
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMotion } from '../hooks/useMotion'
 import { api } from '../lib/api'
@@ -714,6 +714,8 @@ function matchPerformancePreset(flags: PerformanceFlags): PerformancePreset | nu
 
 /** 本次运行内记住设置页滚动位置，切到别的页面再回来时回到原处。 */
 let savedSettingsScrollTop = 0
+/** 分批挂载的最后一批：其后整页齐全。 */
+const SETTINGS_FULL_STAGE = 6
 
 /** 子菜单跳转落定后给目标卡片挂一次描边提示；连续点击时重启动画。 */
 function markLanded(page: HTMLElement, node: HTMLElement, waitForScroll: boolean): void {
@@ -761,20 +763,37 @@ export function SettingsPage() {
   const settingsCacheRequest = useNavigationStore((s) => s.settingsCacheRequest)
   const settingsKaraokeRequest = useNavigationStore((s) => s.settingsKaraokeRequest)
   const settingsLyricsRequest = useNavigationStore((s) => s.settingsLyricsRequest)
-  // 从顶部进入时首帧只挂首屏的「音乐」分区，其余下一帧再挂，切到设置不在一帧里排版整页；
-  // 要恢复滚动位置或带跳转请求进入时整页一起挂，免得落点跳动。
-  const [restMounted, setRestMounted] = useState(() => {
+  // 设置页很长，一次挂完整页会在一帧里渲染两千多个节点（还有分段控件、玻璃贴图的初始化），进场必然掉帧。
+  // 从顶部进入时首帧只挂首屏，其余按从上到下的顺序分批，每批等上一批绘制完再以过渡优先级挂上，
+  // 内容只在视口下方增长，不会顶动已显示的部分。要恢复滚动位置或带跳转请求进入时整页一起挂，免得落点跳动。
+  const [mountStage, setMountStage] = useState(() => {
     // 没有帧循环（服务端渲染）时无从补挂，整页直出。
-    if (typeof requestAnimationFrame === 'undefined') return true
+    if (typeof requestAnimationFrame === 'undefined') return SETTINGS_FULL_STAGE
     const nav = useNavigationStore.getState()
-    return savedSettingsScrollTop > 0 || !!(nav.settingsLyricsRequest || nav.settingsCacheRequest)
+    const full = savedSettingsScrollTop > 0
+      || !!(nav.settingsMusicRequest || nav.settingsLyricsRequest || nav.settingsCacheRequest || nav.settingsKaraokeRequest)
       || (nav.lastAction === 'pop' && nav.future[0] === 'release-history')
+    return full ? SETTINGS_FULL_STAGE : 0
   })
+  const mountStageRef = useRef(mountStage)
+  mountStageRef.current = mountStage
   useEffect(() => {
-    if (restMounted) return
-    const frame = requestAnimationFrame(() => setRestMounted(true))
-    return () => cancelAnimationFrame(frame)
-  }, [restMounted])
+    if (mountStage >= SETTINGS_FULL_STAGE) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // rAF 后再排一个宏任务：等这一帧真正画出去，下一批不和它挤在同一帧。
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => startTransition(() => setMountStage(stage => Math.max(stage, mountStage + 1))), 0)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+    }
+  }, [mountStage])
+  const mountAll = useCallback(() => {
+    if (mountStageRef.current < SETTINGS_FULL_STAGE) setMountStage(SETTINGS_FULL_STAGE)
+  }, [])
+  /** 目标还没挂上时先整页补挂，挂好后再跳。 */
+  const pendingScrollRef = useRef<{ section: SettingsTab, detail?: string } | null>(null)
   /** 刚挂载的这一轮为 true：带着跳转请求进入时直接落位，不从顶部或旧位置滚过去。 */
   const enteringRef = useRef(true)
   const stopFollowRef = useRef<(() => void) | null>(null)
@@ -819,7 +838,8 @@ export function SettingsPage() {
         const offset = parseFloat(getComputedStyle(node).scrollMarginTop) || 0
         if (node.getBoundingClientRect().top <= pageTop + offset + 28) current = section
       }
-      if (page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current = settingsTabs[settingsTabs.length - 1]
+      // 分批挂载中页面还没长全，滚到「底部」不代表到了最后一个分区。
+      if (mountStageRef.current >= SETTINGS_FULL_STAGE && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current = settingsTabs[settingsTabs.length - 1]
       if (activeSectionRef.current !== current.id) {
         activeSectionRef.current = current.id
         setActiveSection(current.id)
@@ -900,6 +920,11 @@ export function SettingsPage() {
   const scrollToSection = useCallback((section: SettingsTab, detail?: string): void => {
     const page = pageRef.current
     const node = document.getElementById(detail ? `settings-detail-${detail}` : `settings-section-${section}`)
+    if (page && !node && mountStageRef.current < SETTINGS_FULL_STAGE) {
+      pendingScrollRef.current = { section, detail }
+      setMountStage(SETTINGS_FULL_STAGE)
+      return
+    }
     if (!page || !node) return
     selectedDetailRef.current = detail ?? section
     activeSectionRef.current = section
@@ -949,6 +974,12 @@ export function SettingsPage() {
     stopFollowRef.current = stop
   }, [smoothScroll, settingsTabs])
   useEffect(() => () => stopFollowRef.current?.(), [])
+  useLayoutEffect(() => {
+    const pending = pendingScrollRef.current
+    if (!pending || mountStage < SETTINGS_FULL_STAGE) return
+    pendingScrollRef.current = null
+    scrollToSection(pending.section, pending.detail)
+  }, [mountStage, scrollToSection])
   useEffect(() => {
     const navigation = useNavigationStore.getState()
     if (navigation.lastAction === 'pop' && navigation.future[0] === 'release-history') scrollToSection('about')
@@ -1166,7 +1197,8 @@ export function SettingsPage() {
           <h1 className={styles.title}><GradientText>设置</GradientText></h1>
         </header>
         <div className={styles.settingsLayout} data-reduced-motion={!indicatorMotion}>
-          <aside className={styles.drawer}>
+          {/* 搜索按页面 DOM 收集条目：一聚焦就把剩余分区挂齐。 */}
+          <aside className={styles.drawer} onFocusCapture={mountAll}>
           <SettingsSearch pageRef={pageRef} onNavigate={(section, detail) => scrollToSection(section as SettingsTab, detail)} />
           <nav id="settings-navigation" className={styles.navigation} aria-label="设置导航">
             <div className={styles.tabBar} ref={tabBarRef}>
@@ -1298,7 +1330,7 @@ export function SettingsPage() {
                     )
                   })}
                 </section>
-                <section id="settings-detail-playback" className={styles.group}>
+                {mountStage >= 1 && <section id="settings-detail-playback" className={styles.group}>
                   <div className={`${styles.groupTitle} ${styles.playbackCardHeader}`}>
                     <h3>播放偏好</h3>
                     <div className={styles.playbackHeadingActions}>
@@ -1442,12 +1474,11 @@ export function SettingsPage() {
                     <span className={styles.rowLabel}>取消红心前确认</span>
                     <Switch checked={unlikeConfirmation} onChange={setUnlikeConfirmation} aria-label="取消红心前确认" />
                   </div>
-                </section>
-                <KaraokeModelSettings />
+                </section>}
+                {mountStage >= 2 && <KaraokeModelSettings />}
               </div>
             </section>
-            {restMounted && <>
-            <section id="settings-section-visual" className={styles.settingsSection} aria-labelledby="settings-heading-visual">
+            {mountStage >= 3 && <section id="settings-section-visual" className={styles.settingsSection} aria-labelledby="settings-heading-visual">
               <SectionHeading section={SETTINGS_TABS[1]} />
               <div className={`${styles.settingsGrid} ${styles.visualGrid}`}>
                 <div className={styles.visualColumn}>
@@ -1633,8 +1664,8 @@ export function SettingsPage() {
                   </section>
                 </div>
               </div>
-            </section>
-            <section id="settings-section-lyrics" className={styles.settingsSection} aria-labelledby="settings-heading-lyrics">
+            </section>}
+            {mountStage >= 4 && <section id="settings-section-lyrics" className={styles.settingsSection} aria-labelledby="settings-heading-lyrics">
               <SectionHeading section={SETTINGS_TABS[2]} />
               <div className={styles.lyricsPage}>
                 <div id="settings-detail-desktop-lyrics" className={styles.detailSection}><DesktopLyricsSettings /></div>
@@ -1693,8 +1724,8 @@ export function SettingsPage() {
                 <div id="settings-detail-lyrics-source" className={styles.detailSection}><AmllLyricsSettings /></div>
 
               </div>
-            </section>
-            <section id="settings-section-cache" className={styles.settingsSection} aria-labelledby="settings-heading-cache">
+            </section>}
+            {mountStage >= 5 && <section id="settings-section-cache" className={styles.settingsSection} aria-labelledby="settings-heading-cache">
               <SectionHeading section={SETTINGS_TABS[3]} />
               <div className={`${styles.settingsGrid} ${styles.storageGrid}`}>
                 <section id="settings-detail-downloads" className={`${styles.group} ${styles.storageShared}`}>
@@ -1739,7 +1770,8 @@ export function SettingsPage() {
                   </div>
                 </section>
               </div>
-            </section>
+            </section>}
+            {mountStage >= SETTINGS_FULL_STAGE && <>
             <section id="settings-section-network" className={styles.settingsSection} aria-labelledby="settings-heading-network">
               <SectionHeading section={SETTINGS_TABS[4]} />
               <div className={`${styles.settingsGrid} ${styles.storageGrid}`}>
