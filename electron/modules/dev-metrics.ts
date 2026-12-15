@@ -32,7 +32,7 @@ const TYPE_LABELS: Record<string, string> = {
   'Pepper Plugin': '插件'
 }
 
-const SAMPLER_COMMANDS = new Set(['ps', 'ioreg', '(ps)', '(ioreg)'])
+const SAMPLER_COMMANDS = new Set(['ps', 'ioreg', 'footprint', '(ps)', '(ioreg)', '(footprint)'])
 
 export interface PsRow { pid: number; ppid: number; cpu: number; rssKb: number; command: string }
 
@@ -69,6 +69,27 @@ export function parseIoregGpu(stdout: string): { utilization: number | null; inU
   const util = /"Device Utilization %"\s*=\s*(\d+)/.exec(stdout)
   const mem = /"In use system memory"\s*=\s*(\d+)/.exec(stdout)
   return { utilization: util ? Number(util[1]) : null, inUseMemory: mem ? Number(mem[1]) : null }
+}
+
+/** 解析 `footprint --noCategories -f bytes <pid…>`，得到 pid → footprint（KB）。 */
+export function parseFootprint(stdout: string): Map<number, number> {
+  const result = new Map<number, number>()
+  for (const match of stdout.matchAll(/\[(\d+)\]:.*?Footprint:\s*(\d+)\s*B/g)) {
+    result.set(Number(match[1]), Math.round(Number(match[2]) / 1024))
+  }
+  return result
+}
+
+// footprint 每次约耗 0.5 核·秒，内存读数不必逐秒刷新，缓存几秒复用。
+const FOOTPRINT_TTL = 3000
+let footprintCache: { at: number; values: Map<number, number> } | null = null
+
+async function readFootprints(pids: number[]): Promise<Map<number, number>> {
+  const cached = footprintCache
+  if (cached && Date.now() - cached.at < FOOTPRINT_TTL && pids.every((pid) => cached.values.has(pid))) return cached.values
+  const values = parseFootprint(await run('footprint', ['--noCategories', '-f', 'bytes', ...pids.map(String)]))
+  footprintCache = { at: Date.now(), values }
+  return values
 }
 
 function run(file: string, args: string[]): Promise<string> {
@@ -123,6 +144,12 @@ export async function sampleDevMetrics(): Promise<DevMetricsSnapshot> {
     // 跳过采样自己拉起的 ps/ioreg
     if (known.has(row.pid) || (row.ppid === process.pid && SAMPLER_COMMANDS.has(row.command))) continue
     processes.push({ pid: row.pid, type: 'Child', label: row.command, cpu: row.cpu, memoryKb: row.rssKb })
+  }
+  // macOS 上 workingSetSize 即 RSS，共享的框架页会在每个进程里重复计入，合计虚高；
+  // 改用 footprint（与活动监视器「内存」列同口径），取不到时保留原值。
+  if (process.platform === 'darwin' && processes.length) {
+    const footprints = await readFootprints(processes.map((item) => item.pid))
+    for (const item of processes) item.memoryKb = footprints.get(item.pid) ?? item.memoryKb
   }
   const memory = process.memoryUsage()
   return {

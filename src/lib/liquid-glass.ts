@@ -92,8 +92,19 @@ function svgHost() {
   return host
 }
 
+// 贴图按尺寸缓存：滤镜在没人引用时会被移除，切回页面（如设置页的几十个提示气泡）不必重新逐像素生成和编码 PNG。
+const MAP_CACHE_LIMIT = 32
+const mapCache = new Map<string, string>()
+
 function mapUrl(shape: GlassShape) {
   const density = Math.min(2, window.devicePixelRatio || 1)
+  const key = `${shapeKey(shape, 0)}d${density}`
+  const cached = mapCache.get(key)
+  if (cached) {
+    mapCache.delete(key)
+    mapCache.set(key, cached)
+    return cached
+  }
   const { width, height, data } = displacementPixels(shape, density)
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -101,7 +112,10 @@ function mapUrl(shape: GlassShape) {
   const context = canvas.getContext('2d')
   if (!context) return ''
   context.putImageData(new ImageData(data, width, height), 0, 0)
-  return canvas.toDataURL('image/png')
+  const href = canvas.toDataURL('image/png')
+  mapCache.set(key, href)
+  if (mapCache.size > MAP_CACHE_LIMIT) mapCache.delete(mapCache.keys().next().value!)
+  return href
 }
 
 function shapeKey(shape: GlassShape, scale: number) {

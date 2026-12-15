@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMotion, usePageTransition } from '../../hooks/useMotion'
 import { tooltipPop } from '../../lib/motion-presets'
@@ -18,6 +19,9 @@ export function SettingsSearch({ pageRef, onNavigate }: {
   const [results, setResults] = useState<SettingSearchEntry[]>([])
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
+  // 结果浮层挂到应用根节点：页面滚动容器带渐隐 mask，留在里面会让浮层的背景模糊失效，底下文字直接透出来。
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  const [anchor, setAnchor] = useState({ top: 0, left: 0 })
   const wrapper = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -76,9 +80,34 @@ export function SettingsSearch({ pageRef, onNavigate }: {
     setActive(index => (index + step + ordered.length) % ordered.length)
   }
 
+  useLayoutEffect(() => {
+    setHost(wrapper.current?.closest<HTMLElement>('[data-app-root]') ?? document.body)
+  }, [])
+
+  // 浮层固定定位，跟随搜索框（页面滚动、窗口缩放时重新对位）。
+  useLayoutEffect(() => {
+    if (!open) return
+    const page = pageRef.current
+    let frame = 0
+    const sync = () => {
+      frame = 0
+      const rect = wrapper.current?.firstElementChild?.getBoundingClientRect()
+      if (rect) setAnchor(value => value.top === rect.bottom + 8 && value.left === rect.left ? value : { top: rect.bottom + 8, left: rect.left })
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(sync) }
+    sync()
+    page?.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      cancelAnimationFrame(frame)
+      page?.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [open, pageRef])
+
   useEffect(() => {
     const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Node && !wrapper.current?.contains(event.target)) setOpen(false)
+      if (event.target instanceof Node && !wrapper.current?.contains(event.target) && !list.current?.contains(event.target)) setOpen(false)
     }
     document.addEventListener('pointerdown', dismiss)
     return () => {
@@ -95,7 +124,7 @@ export function SettingsSearch({ pageRef, onNavigate }: {
   const visited = query.trim() === visits.current.query ? visits.current.keys : []
   const optionId = (index: number) => `${resultId}-option-${index}`
   return <div className={styles.search} ref={wrapper}
-    onBlur={event => { if (!wrapper.current?.contains(event.relatedTarget)) setOpen(false) }}>
+    onBlur={event => { if (!wrapper.current?.contains(event.relatedTarget) && !list.current?.contains(event.relatedTarget)) setOpen(false) }}>
     <div className={styles.field}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
       <input ref={input} type="search" role="combobox" aria-label="搜索设置" placeholder="搜索设置" value={query}
@@ -125,8 +154,9 @@ export function SettingsSearch({ pageRef, onNavigate }: {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>}
     </div>
-    <AnimatePresence>
+    {host && createPortal(<AnimatePresence>
       {open && <motion.div key="results" ref={list} id={resultId} role="listbox" aria-label="设置搜索结果" data-lg="" className={styles.results}
+        style={{ top: anchor.top, left: anchor.left, '--results-top': `${anchor.top}px` } as CSSProperties}
         initial={{ opacity: 0, y: -tooltipPop.rise, scale: tooltipPop.scale }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -tooltipPop.rise, scale: tooltipPop.scale }}
@@ -153,6 +183,6 @@ export function SettingsSearch({ pageRef, onNavigate }: {
           })}
         </div>)}
       </motion.div>}
-    </AnimatePresence>
+    </AnimatePresence>, host)}
   </div>
 }

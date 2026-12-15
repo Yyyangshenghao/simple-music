@@ -7,6 +7,7 @@ export interface DevProcessSample {
   label: string
   /** 距上次采样的 CPU 占用，单核 100% */
   cpu: number
+  /** macOS 为 footprint（同活动监视器「内存」列），其他平台为工作集 */
   memoryKb: number
 }
 

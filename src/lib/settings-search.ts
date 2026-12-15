@@ -52,11 +52,11 @@ export function groupSettingsResults<T extends SearchableSetting>(results: T[]):
   return [...groups.values()]
 }
 
-/** 说明节点常驻于 InfoButton 内，但不计入设置名称。 */
+/** 说明节点常驻于 InfoButton 内，标题里挂的弹窗（如代理软件规则）也在 DOM 里，都不计入设置名称。 */
 function labelText(node: Element | null): string {
   if (!node) return ''
   const copy = node.cloneNode(true) as Element
-  copy.querySelectorAll('[data-settings-info], button, input, select, svg, [aria-hidden="true"]').forEach(child => child.remove())
+  copy.querySelectorAll('[data-settings-info], dialog, button, input, select, svg, [aria-hidden="true"]').forEach(child => child.remove())
   return copy.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 }
 
@@ -66,13 +66,13 @@ export function collectSettingsEntries(root: HTMLElement): SettingSearchEntry[] 
   for (const section of root.querySelectorAll<HTMLElement>('[id^="settings-section-"]')) {
     const sectionLabel = labelText(section.querySelector('h2'))
     for (const target of section.querySelectorAll<HTMLElement>('[data-setting-row], h3, th[scope="row"]')) {
-      if (target.closest('[hidden], [inert], [aria-hidden="true"]') || !target.getClientRects().length) continue
+      if (target.closest('[hidden], [inert], [aria-hidden="true"], dialog') || !target.getClientRects().length) continue
       const detail = target.closest<HTMLElement>('[id^="settings-detail-"]')
       const label = target.dataset.settingLabel || labelText(target.querySelector('[data-setting-label]') ?? (target.matches('h3, th') ? target : target.firstElementChild))
       if (!label) continue
       const row = target.matches('th') ? target.parentElement! : target
       const copy = row.cloneNode(true) as HTMLElement
-      copy.querySelectorAll('[data-settings-info], svg, [aria-hidden="true"]').forEach(child => child.remove())
+      copy.querySelectorAll('[data-settings-info], dialog, svg, [aria-hidden="true"]').forEach(child => child.remove())
       const tips = [...row.querySelectorAll('[role="tooltip"]')].map(node => node.textContent).join(' ')
       entries.push({
         label,
