@@ -75,23 +75,6 @@
   box-shadow: var(--mat-chrome-ring);
 }
 
-/* 弧面边缘：上沿接光、下沿收暗，配合 data-lg 的内容折射显出玻璃厚度。 */
-:global([data-surface-style='liquid']) .dock .panel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(165deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.06) 16%,
-    transparent 38%,
-    color-mix(in srgb, var(--sm-text-primary) 7%, transparent) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.48),
-    inset 0 -1px 0 color-mix(in srgb, var(--sm-text-primary) 16%, transparent);
-}
-
 /* 挂载时从下方浮起；从歌词页收起回来时与飞回的封面衔接。 */
 .dock {
   animation: dockEnter 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) backwards;
