@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { descendantsOf, labelForUrl, parseIoregGpu, parsePs } from './dev-metrics'
+import { descendantsOf, labelForUrl, parseFootprint, parseIoregGpu, parsePs } from './dev-metrics'
 
 describe('labelForUrl', () => {
   it('按入口页面识别窗口', () => {
@@ -41,5 +41,19 @@ describe('parseIoregGpu', () => {
     const out = '"PerformanceStatistics" = {"Renderer Utilization %"=40,"Device Utilization %"=42,"In use system memory"=3501359104}'
     expect(parseIoregGpu(out)).toEqual({ utilization: 42, inUseMemory: 3501359104 })
     expect(parseIoregGpu('')).toEqual({ utilization: null, inUseMemory: null })
+  })
+})
+
+describe('parseFootprint', () => {
+  it('按 pid 取各进程 footprint（KB），忽略共享区块行', () => {
+    const out = [
+      '======================================================================',
+      'Electron Helper [52141]: 64-bit    Footprint: 402867880 B (16384 bytes per page)',
+      'Shared with Electron Helper (Renderer) [52167], Electron [52140]:',
+      'Electron Helper (Renderer) [52167]: 64-bit    Footprint: 361039888 B (16384 bytes per page)',
+      '    phys_footprint: 361039888 B'
+    ].join('\n')
+    expect([...parseFootprint(out)]).toEqual([[52141, 393426], [52167, 352578]])
+    expect(parseFootprint('').size).toBe(0)
   })
 })
