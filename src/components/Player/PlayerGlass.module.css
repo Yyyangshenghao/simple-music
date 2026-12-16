@@ -69,7 +69,7 @@
 
 /* 流体玻璃：材质由全局 token 和 data-lg 折射提供，避免自定义渐变遮住透镜效果。 */
 :global([data-surface-style='liquid']) .dock .panel {
-  overflow: hidden;
+  /* 不要裁切：播放队列、更多菜单等弹层挂在面板内并向上溢出。 */
   background: var(--glass-bg-card);
   border-color: var(--mat-chrome-border);
   box-shadow: var(--mat-chrome-ring);
