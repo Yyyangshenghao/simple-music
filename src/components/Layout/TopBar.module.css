@@ -35,9 +35,8 @@
   -webkit-backdrop-filter: none;
 }
 
-/* 大视口下用自身渐变隔开导航和滚动内容，避免整条顶栏随滚动反复取样。 */
+/* 大视口下不铺模糊带，避免整条顶栏随滚动反复取样；也不铺底色渐变，否则顶部像一条黑边。 */
 :global(:where([data-large-render-viewport])) .bar::before {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--sm-bg-base) 88%, transparent) 55%, transparent);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   mask-image: none;
