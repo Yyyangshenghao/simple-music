@@ -148,7 +148,7 @@ export function getWindowState(win: BrowserWindow | null): WindowState {
     isWindowFullScreen: windowFullscreenActive,
     isFullScreen: win.isFullScreen() || htmlFullscreenActive || windowFullscreenActive,
     isMinimized: win.isMinimized(),
-    isVisible: win.isVisible(),
+    isVisible: win.isVisible() && hiding?.win !== win,
     isFocused: win.isFocused(),
     ...getDisplayState(win)
   }
@@ -240,9 +240,48 @@ export function toggleFullscreen(win: BrowserWindow | null): void {
   sendWindowState(win)
 }
 
+/** 留给渲染层卸载界面并提交一个空帧的时间；超时未完成也照常隐藏。 */
+const RELEASE_FRAME_MS = 200
+let hiding: { win: BrowserWindow; timer: NodeJS.Timeout } | null = null
+
+/**
+ * 隐藏窗口，并让它不再占用画面显存。窗口一旦隐藏就不再出新帧，合成器会一直留着最后一帧的全部图块
+ * （2256×1269@2x 窗口实测约 160MB）。macOS 上先设为全透明，等界面卸载、画出空帧后再真正隐藏。
+ * Windows 的 setOpacity 会给窗口留下分层样式，因此其他平台直接隐藏。
+ */
+export function hideWindow(win: BrowserWindow): void {
+  if (win.isDestroyed() || hiding?.win === win) return
+  if (process.platform !== 'darwin' || !win.isVisible() || win.isMinimized() || win.isFullScreen()) {
+    win.hide()
+    sendWindowState(win)
+    return
+  }
+  win.setOpacity(0)
+  hiding = {
+    win,
+    timer: setTimeout(() => {
+      hiding = null
+      if (win.isDestroyed()) return
+      win.hide()
+      win.setOpacity(1)
+      sendWindowState(win)
+    }, RELEASE_FRAME_MS)
+  }
+  sendWindowState(win)
+}
+
+/** 隐藏途中又要显示时撤销，避免稍后把刚唤回的窗口藏掉。 */
+function cancelHide(win: BrowserWindow): void {
+  if (hiding?.win !== win) return
+  clearTimeout(hiding.timer)
+  hiding = null
+  win.setOpacity(1)
+}
+
 export function focusMainWindow(): boolean {
   if (!mainWindow || mainWindow.isDestroyed()) restoreMainWindow?.()
   if (!mainWindow || mainWindow.isDestroyed()) return false
+  cancelHide(mainWindow)
   if (mainWindow.isMinimized()) mainWindow.restore()
   if (!mainWindow.isVisible()) mainWindow.show()
   mainWindow.focus()
@@ -254,8 +293,7 @@ export function focusMainWindow(): boolean {
 export function hideMainWindow(): boolean {
   if (!mainWindow || mainWindow.isDestroyed()) return false
   if (!mainWindow.isVisible()) return true
-  mainWindow.hide()
-  sendWindowState(mainWindow)
+  hideWindow(mainWindow)
   return true
 }
 

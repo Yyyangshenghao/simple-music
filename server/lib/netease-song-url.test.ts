@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ levels: {} as Record<string, string | null>, calls: [] as string[], protocols: [] as Array<string | undefined>, failures: {} as Record<string, number>, code: 500, resolvedCode: 0, clientLimited: false, trial: false, legacy: vi.fn() }))
-vi.mock('NeteaseCloudMusicApi', () => ({
-  default: {
+vi.mock('./ncm-modules', () => ({
+  ncmFunction: (name: string) => ({
     song_url: h.legacy,
     song_url_v1: async ({ level, crypto }: { level: string; crypto?: string }) => {
       h.calls.push(level)
@@ -16,7 +16,7 @@ vi.mock('NeteaseCloudMusicApi', () => ({
       const actual = h.levels[level]
       return { body: { data: [actual ? { url: `https://m.music/${actual}`, level: actual, br: 1, freeTrialInfo: h.trial ? { start: 0, end: 30_000 } : null } : { url: null }] } }
     },
-  },
+  } as Record<string, unknown>)[name] ?? null,
 }))
 import { handleSongQualities, handleSongUrl } from './netease-client'
 

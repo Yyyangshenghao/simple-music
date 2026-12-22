@@ -1,6 +1,6 @@
 import { app, screen, session } from 'electron'
 import { bootServer, getAppleMusicCaptureFrame, shutdownServer, stopAppleMusicPlayback } from './server-host'
-import { createMainWindow, scheduleWindowStateSend, getMainWindow, getServerPort, getServerToken, setMainWindowRestorer, isReleasedMainWindow } from './modules/window-manager'
+import { createMainWindow, hideWindow, scheduleWindowStateSend, getMainWindow, getServerPort, getServerToken, setMainWindowRestorer, isReleasedMainWindow } from './modules/window-manager'
 import {
   positionDesktopLyricsWindow,
   positionWallpaperWindow,
@@ -37,7 +37,7 @@ function createPlayerWindow(port: number, token: string): void {
     win.on('close', (event) => {
       if (isQuitting) return
       event.preventDefault()
-      win.hide()
+      hideWindow(win)
     })
   } else {
     // Windows 与 Linux 都是无边框自绘窗口 + 托盘，共用"缩回托盘 / 退出应用"的关闭方式。

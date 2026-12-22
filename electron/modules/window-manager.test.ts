@@ -21,10 +21,13 @@ vi.mock('electron', () => ({
     once = this.on
     destroy = () => { this.destroyed = true; this.events.get('closed')?.() }
     getNormalBounds = () => ({ x: 50, y: 50, width: 1000, height: 600 })
-    show = vi.fn()
+    visible = true
+    show = vi.fn(() => { this.visible = true })
+    hide = vi.fn(() => { this.visible = false })
+    setOpacity = vi.fn()
     focus = vi.fn()
     isMinimized = () => false
-    isVisible = () => true
+    isVisible = () => this.visible
     isFocused = () => false
     isMaximized = () => false
     getBounds = this.getNormalBounds
@@ -73,6 +76,40 @@ describe('主窗口生命周期与键盘隔离', () => {
     expect(manager.getMainWindow()).toBe(second)
     expect(first.show).not.toHaveBeenCalled()
     expect((second as any).show).not.toHaveBeenCalled()
+  })
+
+  it('macOS 先通知界面卸载、画出空帧再隐藏；途中唤回则撤销', async () => {
+    vi.stubGlobal('process', { ...process, platform: 'darwin' })
+    h.fullscreen = false
+    const manager = await import('./window-manager')
+    const win = h.windows[0]
+    manager.hideMainWindow()
+    expect(win.setOpacity).toHaveBeenLastCalledWith(0)
+    expect(win.webContents.send).toHaveBeenLastCalledWith('window:state-changed', expect.objectContaining({ isVisible: false }))
+    expect(win.hide).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(250)
+    expect(win.hide).toHaveBeenCalledOnce()
+    expect(win.setOpacity).toHaveBeenLastCalledWith(1)
+
+    win.visible = true
+    manager.hideMainWindow()
+    manager.focusMainWindow()
+    vi.advanceTimersByTime(1000)
+    expect(win.hide).toHaveBeenCalledOnce()
+    expect(win.setOpacity).toHaveBeenLastCalledWith(1)
+    expect(manager.getWindowState(win).isVisible).toBe(true)
+  })
+
+  it('其他平台与 macOS 全屏直接隐藏，不改透明度', async () => {
+    const manager = await import('./window-manager')
+    const win = h.windows[0]
+    manager.hideMainWindow()
+    expect(win.hide).toHaveBeenCalledOnce()
+    win.visible = true
+    vi.stubGlobal('process', { ...process, platform: 'darwin' })
+    manager.hideMainWindow()
+    expect(win.hide).toHaveBeenCalledTimes(2)
+    expect(win.setOpacity).not.toHaveBeenCalled()
   })
 
   it.each(['win32', 'darwin', 'linux'])('%s 全屏时 Esc 交给已配置快捷键，不在主进程强制退出全屏', (platform) => {

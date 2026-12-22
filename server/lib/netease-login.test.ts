@@ -5,7 +5,7 @@ import type { ServerResponse } from 'node:http'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ status: vi.fn(), account: vi.fn() }))
-vi.mock('NeteaseCloudMusicApi', () => ({ default: { login_status: h.status, user_account: h.account } }))
+vi.mock('./ncm-modules', () => ({ ncmFunction: (name: string) => ({ login_status: h.status, user_account: h.account } as Record<string, unknown>)[name] ?? null }))
 import { getCookie, setCookie } from './cookie'
 import { getLoginInfo, requireLogin } from './netease-client'
 import { startServer } from '../index'

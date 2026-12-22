@@ -5,19 +5,13 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  /* background-position 会让 background-clip:text 每帧重新栅格化；
-     opacity 改为低频离散更新，保留呼吸感且不按显示刷新率持续合成。 */
-  animation: gradientBreathe 8s steps(8, end) infinite alternate;
+  /* 呼吸由 GradientText 每秒写一次 opacity（见 lib/step-ticker）；
+     CSS 动画即使用 steps() 也会让合成器按屏幕刷新率空转。 */
+  opacity: 0.78;
   will-change: opacity;
 }
 
-@keyframes gradientBreathe {
-  from { opacity: 0.78; }
-  to   { opacity: 1; }
-}
-
 .gradient.static {
-  animation: none;
   background-position: 0% 50%;
   opacity: 1;
   will-change: auto;
