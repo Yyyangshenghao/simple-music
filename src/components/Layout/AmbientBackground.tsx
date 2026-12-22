@@ -19,8 +19,6 @@ import {
   wallpaperEngineWebUrl
 } from '../../lib/wallpaper-engine'
 import { fluidEffectiveLuma, inkBoostForLuma, lumaStatsFromPixels, mediaEffectiveLuma, mediaTone, parseColor, scrimOpacity, solidEffectiveLuma, UNKNOWN_INK_BOOST, type LumaStats } from '../../lib/theme-tone'
-import { bakedBlurScale } from '../../lib/baked-blur'
-import { BakedBlurImage } from './BakedBlurImage'
 import { SceneWallpaper } from './SceneWallpaper'
 import styles from './AmbientBackground.module.css'
 
@@ -54,12 +52,6 @@ function mediaStyle(blur: number, tone: string): CSSProperties | undefined {
 /** 尚未测得亮度时按中等亮度处理：亮图不会先闪一下刺眼的原图，暗图也只多压一点。 */
 const UNKNOWN_LUMA: LumaStats = { mean: 0.5, high: 0.6, low: 0.4 }
 const VIDEO_SAMPLE_MS = 3000
-
-/** 只取外扩后的位置尺寸，模糊与明暗已经画进画布。 */
-function bakedMediaStyle(blur: number): CSSProperties {
-  const { filter: _baked, ...box } = mediaStyle(blur, '') ?? {}
-  return box
-}
 
 /** gamma 提亮只能用 SVG 滤镜表达；sRGB 插值与 CSS 遮罩的混合空间一致。 */
 function LiftFilter({ id, gamma }: { id: string; gamma: number }) {
@@ -202,11 +194,7 @@ export function AmbientBackground({ hidden, covered = false, paused = false, ord
     return (
       <div className={styles.background} data-background={media.kind} data-covered={covered || undefined}>
         <LiftFilter id={liftFilterId} gamma={gamma} />
-        {media.kind === 'image' && bakedBlurScale(background.mediaBlur, typeof window === 'undefined' ? 1 : window.devicePixelRatio) !== null
-          ? <BakedBlurImage className={styles.media} style={bakedMediaStyle(background.mediaBlur)} src={backgroundFileUrl(media.id)} crossOrigin="anonymous"
-            filter={`blur(${background.mediaBlur}px) ${tone.filter}`.trim()}
-            onLoad={(image) => { const next = sampleLuma(image); if (next) reportLuma(next) }} />
-          : media.kind === 'image'
+        {media.kind === 'image'
           ? <img className={styles.media} style={mediaStyle(background.mediaBlur, tone.filter)} src={backgroundFileUrl(media.id)} crossOrigin="anonymous" alt="" aria-hidden="true" draggable={false}
             onLoad={(event) => { const next = sampleLuma(event.currentTarget); if (next) reportLuma(next) }} />
           : <VideoBackground src={backgroundFileUrl(media.id)} blur={background.mediaBlur} tone={tone.filter} paused={performanceMode === 'eco' || backgroundPaused} pauseOnBlur={background.pauseOnBlur} onLuma={reportLuma} />}

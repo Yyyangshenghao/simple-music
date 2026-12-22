@@ -120,16 +120,10 @@ describe('自定义应用背景', () => {
     const image = { id: `${'a'.repeat(32)}.png`, kind: 'image' as const, name: 'a.png' }
     const video = { id: `${'b'.repeat(32)}.mp4`, kind: 'video' as const, name: 'b.mp4' }
     flags.bgFluidMotion = true
-    // 重度模糊预先画进小画布；轻微模糊缩小没有收益，仍用原图加 CSS 滤镜。
     useBackgroundStore.setState({ kind: 'image', image, mediaBlur: 10 })
     let html = renderToStaticMarkup(<AmbientBackground />)
-    expect(html).toContain('<canvas')
-    expect(html).not.toContain('blur(10px)')
-    expect(html).not.toContain('liquid-ether')
-    useBackgroundStore.setState({ mediaBlur: 2 })
-    html = renderToStaticMarkup(<AmbientBackground />)
     expect(html).toContain('/api/background/file?id=' + image.id)
-    expect(html).toContain('blur(2px)')
+    expect(html).toContain('blur(10px)')
     expect(html).not.toContain('liquid-ether')
     useBackgroundStore.setState({ kind: 'video', video })
     html = renderToStaticMarkup(<AmbientBackground />)

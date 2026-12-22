@@ -12,17 +12,17 @@
   inset: 0;
 }
 
-/* 模糊由 BakedBlurImage 预先画进小画布，不在这里挂 filter：满屏实时滤镜会常驻数百 MB 显存。 */
 .layer {
   position: absolute;
-  top: -4%;
-  left: -4%;
-  width: 108%;
-  height: 108%;
+  inset: -4%;
+  background-size: cover;
+  background-position: center;
+  filter: var(--detail-cover-filter);
   transform: scale(1.06);
 }
 
 .artist .layer {
+  filter: var(--detail-cover-filter) blur(16px) saturate(0.8);
   opacity: 0.55;
 }
 
