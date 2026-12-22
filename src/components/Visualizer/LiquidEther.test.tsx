@@ -85,6 +85,8 @@ function render(pointerInteraction?: boolean, autoDemo = true, pauseOnBlur?: boo
 }
 
 function frame(time: number) {
+  // 限帧时循环靠定时器睡到临近下一帧，先让它醒来排上显示帧。
+  if (!frames.size) vi.runOnlyPendingTimers()
   now = time
   const [id, callback] = frames.entries().next().value as [number, FrameRequestCallback]
   frames.delete(id)

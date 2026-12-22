@@ -410,8 +410,8 @@
 .rowHint { display: block; margin-top: 3px; color: var(--sm-text-secondary); font-size: 11.5px; font-weight: 400; }
 .rowLabel [data-settings-info],
 .playbackFieldLabel [data-settings-info] { margin-left: 8px; }
-.rowLabel [data-info-tooltip],
-.playbackFieldLabel [data-info-tooltip] { right: auto; left: 0; }
+.rowLabel,
+.playbackFieldLabel { --info-align: left; }
 
 .rowValue { color: var(--sm-text-secondary); font-size: 12px; }
 

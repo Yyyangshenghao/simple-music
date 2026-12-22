@@ -23,6 +23,7 @@ import { LYRIC_STYLE_VIEWS } from './styles/registry'
 import { DEFAULT_LYRIC_STYLE, isLyricStyleId, lyricStyleInfo, resolveLyricsView } from '../../lib/lyric-style-catalog'
 import { useLyricStylesStore } from '../../stores/lyric-styles'
 import { LibraryTabs } from '../../pages/LibraryTabs'
+import { ScrubSlider } from '../ui/ScrubSlider'
 import styles from './LyricsPanel.module.css'
 import { LYRICS_COVER_PX, sizedImage } from '../../lib/image-size'
 import { gearPopoverTwist, LYRICS_PANEL_FADE_MS } from '../../lib/motion-presets'
@@ -307,24 +308,15 @@ interface LayoutSliderProps {
 }
 
 function LayoutSlider({ label, value, min, max, step, format, onChange }: LayoutSliderProps) {
-  const progress = ((value - min) / (max - min)) * 100
   return (
-    <label className={styles.layoutSliderRow} title={label}>
+    <div className={styles.layoutSliderRow} title={label}>
       <span className={styles.fontGlyph} data-size="s" aria-hidden="true">A</span>
-      <input
-        className={styles.layoutSlider}
-        type="range"
-        aria-label={label}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        style={{ '--range-progress': `${progress}%` } as React.CSSProperties}
-        onChange={(event) => onChange(Number(event.currentTarget.value))}
-      />
+      <div className={styles.layoutSlider}>
+        <ScrubSlider variant="knob" ariaLabel={label} ariaValueText={format} min={min} max={max} step={step} value={value} onChange={onChange} />
+      </div>
       <span className={styles.fontGlyph} data-size="l" aria-hidden="true">A</span>
       <span className={styles.layoutValue}>{format(value)}</span>
-    </label>
+    </div>
   )
 }
 

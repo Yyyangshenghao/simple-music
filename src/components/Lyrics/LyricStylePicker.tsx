@@ -9,6 +9,7 @@ import { ScrollThumb } from '../ui/ScrollThumb'
 import { LyricOptionGroup } from './LyricOptionGroup'
 import { LYRIC_STYLE_VIEWS } from './styles/registry'
 import styles from './LyricStylePicker.module.css'
+import { ScrubSlider } from '../ui/ScrubSlider'
 import { useMotion, usePageTransition } from '../../hooks/useMotion'
 
 function formatValue(field: Extract<TuningField, { type: 'number' }>, value: number): string {
@@ -20,13 +21,13 @@ function Slider({ id, label, min, max, step, value, text, onChange }: {
   id: string; label: string; min: number; max: number; step: number; value: number; text: string; onChange(value: number): void
 }) {
   return (
-    <label className={styles.row} htmlFor={id}>
+    <div className={styles.row}>
       <span>{label}</span>
-      <input id={id} className={styles.slider} type="range" min={min} max={max} step={step} value={value}
-        style={{ '--range-progress': `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties}
-        aria-valuetext={text} onChange={event => onChange(Number(event.currentTarget.value))} />
+      <div id={id} className={styles.slider}>
+        <ScrubSlider variant="knob" ariaLabel={label} ariaValueText={() => text} min={min} max={max} step={step} value={value} onChange={onChange} />
+      </div>
       <output htmlFor={id}>{text}</output>
-    </label>
+    </div>
   )
 }
 

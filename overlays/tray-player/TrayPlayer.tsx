@@ -97,8 +97,10 @@ export function TrayPlayer() {
   const lastLiked = useRef<{ key: string; liked: boolean }>({ key: '', liked: false })
 
   useEffect(() => {
-    document.documentElement.dataset.surfaceStyle = state.surfaceStyle ?? 'frosted'
-  }, [state.surfaceStyle])
+    const root = document.documentElement
+    root.dataset.surfaceStyle = state.surfaceStyle ?? 'frosted'
+    root.toggleAttribute('data-slider-motion-off', state.sliderMotion === false)
+  }, [state.surfaceStyle, state.sliderMotion])
 
   // 与主窗口同一套主题色：播放键、按钮与文字随设置里的主题色与「文字染色」变化（托盘播放器固定深色）。
   useEffect(() => {

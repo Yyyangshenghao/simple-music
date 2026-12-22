@@ -203,16 +203,10 @@ export function MiniPlayerBar({
       {volumeOpen && (
         <div className={styles.popover} onPointerDown={stop}>
           <VolumeIcon muted={volume <= 0} />
-          <input
-            className={styles.volumeSlider}
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={Math.round(volume * 100)}
-            onChange={(e) => onVolume?.(Number(e.target.value) / 100)}
-            aria-label="音量"
-          />
+          <div className={styles.volumeSlider}>
+            <ScrubSlider variant="knob" ariaLabel="音量" ariaValueText={(v) => `${Math.round(v * 100)}%`}
+              min={0} max={1} step={0.01} value={volume} onChange={(v) => onVolume?.(v)} />
+          </div>
           <span className={styles.volumeValue}>{Math.round(volume * 100)}</span>
         </div>
       )}

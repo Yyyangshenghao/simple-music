@@ -14,7 +14,7 @@ vi.mock('react', async importOriginal => ({
     return [h.slots[index], (value: unknown) => { h.slots[index] = value }]
   },
   useRef: (initial: unknown) => h.slots[h.cursor++] ??= { current: initial },
-  useEffect: (effect: () => void | (() => void), deps: unknown[]) => {
+  useLayoutEffect: () => {}, useEffect: (effect: () => void | (() => void), deps: unknown[]) => {
     const index = h.cursor++
     const previous = h.slots[index] as { deps: unknown[]; cleanup?: () => void } | undefined
     if (!previous || deps.some((value, i) => !Object.is(value, previous.deps[i]))) h.effects.push(() => {

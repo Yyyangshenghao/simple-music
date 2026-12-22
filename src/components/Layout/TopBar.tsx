@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useNavigationStore, type AppView } from '../../stores/navigation'
 import { AvatarMenu } from './AvatarMenu'
 import { SourceAvatar } from '../ui/SourceAvatar'
@@ -11,6 +11,7 @@ import { TOP_MENU_ITEMS, type TopMenuId } from '../../lib/top-menu'
 import { useContentProvider } from '../../hooks/useContentProvider'
 import { springSnappy, tapScale } from '../../lib/motion-presets'
 import { drawsCaptionButtons } from './caption-buttons'
+import { SegPill } from './SegPill'
 import styles from './TopBar.module.css'
 import { useFeedback, useMotion } from '../../hooks/useMotion'
 
@@ -116,9 +117,11 @@ export function TopBar({ hidden = false }: TopBarProps) {
                 {active && (
                   <motion.span
                     layoutId="topbar-seg-pill"
-                    className={styles.segPill}
+                    className={styles.segPillTrack}
                     transition={controlMotion ? springSnappy : { duration: 0 }}
-                  />
+                  >
+                    <SegPill className={styles.segPill} />
+                  </motion.span>
                 )}
                 <span className={styles.segLabel}>{TOP_MENU_ITEMS[id]}</span>
               </button>
@@ -131,6 +134,7 @@ export function TopBar({ hidden = false }: TopBarProps) {
         <TaskBubble>
         <div className={styles.avatarWrap}>
           <motion.button
+            data-avatar-trigger=""
             className={styles.avatarBtn}
             onClick={() => setAvatarMenuOpen((v) => !v)}
             aria-label={`音源与账号，已启用 ${enabledCount} 个平台`}
@@ -144,9 +148,9 @@ export function TopBar({ hidden = false }: TopBarProps) {
               </svg>}
             </span>
           </motion.button>
-          {avatarMenuOpen && (
-            <AvatarMenu onClose={() => setAvatarMenuOpen(false)} />
-          )}
+          <AnimatePresence>
+            {avatarMenuOpen && <AvatarMenu key="avatar-menu" onClose={() => setAvatarMenuOpen(false)} />}
+          </AnimatePresence>
         </div>
         </TaskBubble>
       </div>

@@ -102,6 +102,38 @@
   .menu:popover-open { opacity: 0; transform: scale(.95); }
 }
 
+/* 流体玻璃：浮层从触发器的外框弹性长成面板，内容稍后浮现；收起时原路缩回触发器。
+   --select-from-* 由 Select.tsx 定位时写入；只动 transform 与透明度，不逐帧重绘。 */
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-surface-style='liquid']:not([data-popover-sprout-motion-off])) .menu {
+    --select-close: var(--select-grow-close);
+    transform: translateY(var(--select-from-shift, 0)) scale(var(--select-from-x, 1), var(--select-from-y, 1));
+    transition:
+      opacity 90ms ease 110ms,
+      transform var(--select-close) cubic-bezier(0.4, 0, 0.2, 1),
+      display var(--select-close) allow-discrete,
+      overlay var(--select-close) allow-discrete;
+  }
+  :global([data-surface-style='liquid']:not([data-popover-sprout-motion-off])) .menu:popover-open:not([data-positioned]) {
+    opacity: 0;
+    transition: none;
+  }
+  :global([data-surface-style='liquid']:not([data-popover-sprout-motion-off])) .menu:popover-open[data-positioned] {
+    transform: none;
+    transition:
+      opacity 80ms ease,
+      transform var(--select-grow-open) var(--select-grow);
+  }
+  :global([data-surface-style='liquid']:not([data-popover-sprout-motion-off])) .menu > * {
+    opacity: 0;
+    transition: opacity 80ms ease;
+  }
+  :global([data-surface-style='liquid']:not([data-popover-sprout-motion-off])) .menu:popover-open[data-positioned] > * {
+    opacity: 1;
+    transition: opacity 160ms ease 100ms;
+  }
+}
+
 .searchBar { display: flex; align-items: center; position: relative; margin: 3px; }
 
 .search {
@@ -160,6 +192,8 @@
   align-items: center;
   gap: 7px;
   height: var(--select-row);
+  /* 字体列表有数百行：看不见的行不参与样式与排版，否则每次开合都要整单重算。行高固定，不影响滚动位置。 */
+  content-visibility: auto;
   padding: 0 7px 0 9px;
   border-radius: 7px;
   user-select: none;

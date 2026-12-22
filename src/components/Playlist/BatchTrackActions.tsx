@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { PROVIDER_IDS } from '../../providers/types'
 import { useProviderStore } from '../../stores/providers'
 import { providerAccountSession } from '../../lib/provider-account-session'
@@ -9,6 +9,9 @@ import { useOfflineCacheStore } from '../../stores/offline-cache'
 import { useToastStore } from '../../stores/toast'
 import type { Playlist, Track } from '../../types/domain'
 import { isCatalogUnavailable } from '../../lib/track-availability'
+import { AnimatePresence } from 'motion/react'
+import { anchorOf, placePopover } from '../../stores/track-actions'
+import { SproutPanel } from '../ui/SproutPanel'
 import styles from './BatchTrackActions.module.css'
 
 /** 紧凑菜单末尾追加的集合级操作（刷新、改名等），不依赖歌曲是否已加载。 */
@@ -103,6 +106,30 @@ export function BatchTrackActions({ tracks, collections = [], label, compact = f
     triggerRef.current?.focus()
   }
 
+  // 菜单进顶层显示：页面边缘的渐隐遮罩会让页内玻璃模糊失效。位置跟随按钮，按钮滚出可视区就收起。
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    if (!open || !panel) return
+    if (!panel.matches(':popover-open')) panel.showPopover()
+    const place = () => {
+      if (!triggerRef.current) return
+      const anchor = anchorOf(triggerRef.current)
+      if (anchor.y + anchor.height < 0 || anchor.y > window.innerHeight) { setOpen(false); return }
+      const { left, top } = placePopover({ ...anchor, x: anchor.x + anchor.width - panel.offsetWidth },
+        { width: panel.offsetWidth, height: panel.offsetHeight }, { width: window.innerWidth, height: window.innerHeight })
+      panel.style.left = `${left}px`
+      panel.style.top = `${top}px`
+    }
+    place()
+    const onScroll = (event: Event) => { if (!panel.contains(event.target as Node)) place() }
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     panelRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
@@ -182,7 +209,7 @@ export function BatchTrackActions({ tracks, collections = [], label, compact = f
         }}>
         {busy ? <span className={styles.spinner} aria-hidden="true" /> : <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>}
       </button>
-      {open && <div data-lg="" className={styles.menu} ref={panelRef} id={menuId} role="menu" aria-label={menuLabel} data-glide-list onKeyDown={onMenuKeyDown}>
+      <AnimatePresence>{open && <SproutPanel key="menu" popover="manual" anchor={() => triggerRef.current && anchorOf(triggerRef.current)} className={styles.menu} ref={panelRef} id={menuId} role="menu" aria-label={menuLabel} data-glide-list onKeyDown={onMenuKeyDown}>
         {label && <span className={styles.menuHeading}>{label}</span>}
         {commands}
         {onSelect && <button type="button" role="menuitem" disabled={busy || !count} className={styles.selectItem} onClick={() => { closeMenu(); onSelect() }}>
@@ -191,14 +218,14 @@ export function BatchTrackActions({ tracks, collections = [], label, compact = f
         {extraItems.map((item, index) => <button key={item.key} type="button" role="menuitem" disabled={item.disabled} className={[index === 0 && !onSelect ? styles.selectItem : '', item.danger ? styles.danger : ''].filter(Boolean).join(' ') || undefined} onClick={() => { closeMenu(); item.onSelect() }}>
           {item.icon}{item.label}
         </button>)}
-      </div>}
+      </SproutPanel>}</AnimatePresence>
       {picker}
     </div>
   )
 
   return (
     <div className={styles.actions} data-selecting={!!selection} role="region" aria-label={selection ? '多选操作' : '集合操作'}>
-      <div className={styles.bar}>
+      <div data-lg="" className={styles.bar}>
         <div className={styles.identity}>
           {selection ? <><strong className={styles.count}>{count}</strong><div><span className={styles.label}>已选项目</span><span className={styles.hint} title="⌘/Ctrl+A 全选 · Esc 退出 · ⌘/Ctrl 框选反选">共 {selection.total} 项 · 拖动框选 / Shift 连选</span></div></> : <span className={styles.label}>{label ?? `${count} 项已选`}</span>}
         </div>

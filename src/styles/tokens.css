@@ -419,6 +419,8 @@
   syntax: '*';
   inherits: false;
 }
+/* 浮层伸缩途中停用折射，见 src/lib/background-hold.ts。 */
+[data-lg-moving] { --lg-refract: initial !important; }
 
 /* ── 材质（--mat-*）：全应用玻璃表面只分五级，组件只引用材质，不再各写模糊/底色/细边/投影 ──
    float  浮层：菜单、弹出面板、下拉、提示、Toast、队列

@@ -420,45 +420,12 @@
 
 /* 细轨滑块：悬停时轨道加粗、拇指放大，拖动时再大一圈。 */
 .slider {
-  width: 100%;
-  height: 18px;
-  margin: 0;
-  background: transparent;
-  appearance: none;
-  cursor: pointer;
-  --track: 3px;
-  --thumb: 12px;
+  min-width: 0;
+  --scrub-knob: 14px;
+  --scrub-fill: color-mix(in srgb, var(--emphasis-ink) 80%, transparent);
+  --scrub-track: rgba(var(--ink), 0.14);
+  --scrub-thumb: var(--emphasis-ink);
 }
-
-.slider::-webkit-slider-runnable-track {
-  height: var(--track);
-  border-radius: 999px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--emphasis-ink) 80%, transparent) var(--range-progress), rgba(var(--ink), 0.14) var(--range-progress));
-  transition: height 0.18s var(--ease);
-}
-
-.slider::-webkit-slider-thumb {
-  width: var(--thumb);
-  height: var(--thumb);
-  margin-top: calc((var(--track) - var(--thumb)) / 2);
-  border: 0;
-  border-radius: 50%;
-  appearance: none;
-  background: var(--emphasis-ink);
-  box-shadow: 0 1px 6px rgba(0, 0, 0, calc(0.35 * var(--lyrics-shadow-strength, 1)));
-  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
-}
-
-.row:hover .slider,
-.slider:focus-visible { --track: 4px; }
-.row:hover .slider::-webkit-slider-thumb { transform: scale(1.15); }
-.slider:active::-webkit-slider-thumb { transform: scale(1.35); box-shadow: 0 0 0 5px rgba(var(--ink), 0.12), 0 1px 6px rgba(0, 0, 0, 0.3); }
-.slider:focus-visible { outline: none; }
-.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(var(--ink), 0.3); }
-
-:global([data-slider-motion-off]) .slider,
-:global([data-slider-motion-off]) .slider::-webkit-slider-runnable-track,
-:global([data-slider-motion-off]) .slider::-webkit-slider-thumb { transition: none; }
 
 .disclosure {
   display: flex;

@@ -181,6 +181,11 @@
   outline-offset: 1px;
 }
 
+.segPillTrack {
+  position: absolute;
+  inset: 0;
+}
+
 .segPill {
   position: absolute;
   inset: 0;

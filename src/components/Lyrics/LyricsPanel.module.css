@@ -1026,8 +1026,7 @@
 :global([data-icon-motion-off]) .railBtn svg { transition: none; transform: none !important; }
 
 .railBtn:focus-visible,
-.lyricsSettingsPop button:focus-visible,
-.layoutSlider:focus-visible {
+.lyricsSettingsPop button:focus-visible {
   outline: 2px solid rgba(var(--lyrics-ink-rgb), 0.7);
   outline-offset: 2px;
 }
@@ -1176,24 +1175,11 @@
 .fontGlyph[data-size='l'] { font-size: 16px; }
 
 .layoutSlider {
-  width: 100%;
-  height: 3px;
-  margin: 0;
-  border-radius: 999px;
-  outline: none;
-  appearance: none;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--lyrics-emphasis) 78%, transparent) var(--range-progress), rgba(var(--lyrics-ink-rgb), 0.12) var(--range-progress));
-  cursor: pointer;
-}
-
-.layoutSlider::-webkit-slider-thumb {
-  width: 13px;
-  height: 13px;
-  border: 2px solid rgba(var(--lyrics-surface-rgb), 0.8);
-  border-radius: 50%;
-  appearance: none;
-  background: var(--lyrics-emphasis);
-  box-shadow: 0 2px 9px rgba(0, 0, 0, calc(0.4 * var(--lyrics-shadow-strength)));
+  min-width: 0;
+  --scrub-knob: 14px;
+  --scrub-fill: color-mix(in srgb, var(--lyrics-emphasis) 78%, transparent);
+  --scrub-track: rgba(var(--lyrics-ink-rgb), 0.12);
+  --scrub-thumb: var(--lyrics-emphasis);
 }
 
 .layoutValue {

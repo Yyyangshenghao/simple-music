@@ -38,7 +38,7 @@ export function initTraySync(): () => void {
       canSkip: usePlaylistStore.getState().queue.length > 0,
       volume: player.volume, desktopLyrics: useVisualStore.getState().fx.desktopLyrics,
       trayPlayer: settings.trayPlayerEnabled, notch: settings.notchEnabled, miniPlayer: settings.miniPlayerEnabled,
-      notchLyrics: settings.notchAppearance.lyrics, notchLyricWidth: settings.notchAppearance.lyricWidth, notchSpectrum: settings.notchAppearance.spectrum, surfaceStyle: settings.surfaceStyle,
+      notchLyrics: settings.notchAppearance.lyrics, notchLyricWidth: settings.notchAppearance.lyricWidth, notchSpectrum: settings.notchAppearance.spectrum, surfaceStyle: settings.surfaceStyle, sliderMotion: settings.performance.sliderMotion,
       likeable, liked: !!track && !!likes.likedByKey[likeKeyOf(track)],
       coverUrl: cover ? sizedImage(cover, 240) : '',
       accent: useAmbientStore.getState().palette[0] ?? '',
@@ -67,7 +67,7 @@ export function initTraySync(): () => void {
   })
   const stopSettings = useSettingsStore.subscribe((state, previous) => {
     if (state.trayPlayerEnabled !== previous.trayPlayerEnabled || state.notchEnabled !== previous.notchEnabled || state.notchAppearance !== previous.notchAppearance || state.miniPlayerEnabled !== previous.miniPlayerEnabled || state.neteaseLoggedIn !== previous.neteaseLoggedIn
-      || state.surfaceStyle !== previous.surfaceStyle || state.accentMode !== previous.accentMode || state.accentCustom !== previous.accentCustom
+      || state.surfaceStyle !== previous.surfaceStyle || state.performance.sliderMotion !== previous.performance.sliderMotion || state.accentMode !== previous.accentMode || state.accentCustom !== previous.accentCustom
       || state.textTint !== previous.textTint) push()
   })
   const stopLikes = useLikesStore.subscribe((state, previous) => {

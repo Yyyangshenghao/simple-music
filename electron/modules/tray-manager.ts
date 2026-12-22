@@ -149,6 +149,7 @@ export function updateTrayPlayback(value: TrayPlaybackState): OkResult {
     duration: Number.isFinite(value?.duration) ? Math.max(0, Number(value.duration)) : 0,
     likeable: !!value?.likeable,
     surfaceStyle: value?.surfaceStyle === 'plain' || value?.surfaceStyle === 'liquid' ? value.surfaceStyle : 'frosted',
+    sliderMotion: value?.sliderMotion !== false,
     liked: !!value?.liked
   }
   const keys = Object.keys(next) as (keyof TrayPlaybackState)[]

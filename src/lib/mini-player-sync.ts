@@ -69,6 +69,8 @@ export function initMiniPlayerSync(): () => void {
       accent: useAmbientStore.getState().palette[0],
       ...overlayInkTint(settings, useAmbientStore.getState().palette[0]),
       appearance: settings.miniPlayerAppearance,
+      surfaceStyle: settings.surfaceStyle,
+      sliderMotion: settings.performance.sliderMotion,
       returnShortcut,
       lyricLine: showLyrics && !!trackKey && lyrics.trackKey === trackKey && lyrics.currentIndex >= 0 ? lyrics.lines[lyrics.currentIndex]?.text ?? '' : ''
     }
@@ -97,7 +99,7 @@ export function initMiniPlayerSync(): () => void {
     if (state.miniPlayerEnabled !== previous.miniPlayerEnabled || state.miniPlayerWidth !== previous.miniPlayerWidth
       || state.miniPlayerAppearance !== previous.miniPlayerAppearance || state.localHotkeys !== previous.localHotkeys
       || state.hotkeys !== previous.hotkeys || state.globalHotkeysEnabled !== previous.globalHotkeysEnabled
-      || state.accentMode !== previous.accentMode || state.accentCustom !== previous.accentCustom || state.textTint !== previous.textTint) sync()
+      || state.surfaceStyle !== previous.surfaceStyle || state.performance.sliderMotion !== previous.performance.sliderMotion || state.accentMode !== previous.accentMode || state.accentCustom !== previous.accentCustom || state.textTint !== previous.textTint) sync()
   })
   const stopCover = subscribeCurrentTrackCover(sync)
   const stopIdentity = useBilibiliCoverStore.subscribe((state, previous) => {

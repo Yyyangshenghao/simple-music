@@ -32,7 +32,9 @@ describe('单曲加入歌单', () => {
     const song = { ...track, source, provider: source }
     useTrackActionsStore.getState().openMenu(song, anchor)
     const layer = TrackActionLayer() as ReactElement<{ children: ReactNode }>
-    const context = Children.toArray(layer.props.children).find(child => isValidElement(child)) as ReactElement<Record<string, unknown>>
+    // 菜单包在收回动画容器里，先取容器再取菜单。
+    const presence = Children.toArray(layer.props.children).find(child => isValidElement(child)) as ReactElement<{ children: ReactNode }>
+    const context = Children.toArray(presence.props.children).find(child => isValidElement(child)) as ReactElement<Record<string, unknown>>
     const floating = (context.type as (props: Record<string, unknown>) => ReactElement<{ children: ReactNode }>)(context.props)
     const menu = Children.toArray(floating.props.children)[0] as ReactElement<{ children: ReactNode }>
     const comment = Children.toArray(menu.props.children).find(child => isValidElement<{ children: ReactNode }>(child) && Children.toArray(child.props.children).includes('查看评论')) as ReactElement<{ onClick(): void }>

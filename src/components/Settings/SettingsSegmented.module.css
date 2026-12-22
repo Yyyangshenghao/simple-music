@@ -22,3 +22,8 @@
   font-weight: 600;
   box-shadow: var(--ctl-active-ring);
 }
+/* 流体玻璃：Astryx 按选项自身的 transition 计时滑动选中块，换成弹簧即带轻微过冲。 */
+:global([data-surface-style='liquid']) .springy [role='radio'] {
+  transition-duration: var(--segment-duration);
+  transition-timing-function: var(--segment-slide);
+}
