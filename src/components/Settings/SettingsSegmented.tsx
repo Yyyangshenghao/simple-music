@@ -34,9 +34,9 @@ export function SettingsSegmented<T extends string | number>({ label, value, opt
     if (shown.current === value) return
     shown.current = value
     if (!motionOn || document.documentElement.dataset.surfaceStyle !== 'liquid') return
-    const { duration, scaleX, scaleY, times } = glassSegmentMotion
+    const { duration, frames } = glassSegmentMotion
     holdBackground(duration)
-    const animation = root.current?.animate(scaleX.map((x, i) => ({ scale: `${x} ${scaleY[i]}`, offset: times[i], easing: 'ease-in-out' })), { duration, pseudoElement: '::before' })
+    const animation = root.current?.animate(frames.map(({ x, y }) => ({ scale: `${x} ${y}` })), { duration, pseudoElement: '::before' })
     return () => animation?.cancel()
   }, [value, motionOn])
 

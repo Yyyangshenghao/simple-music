@@ -109,7 +109,7 @@
     --select-close: var(--select-grow-close);
     transform: translateY(var(--select-from-shift, 0)) scale(var(--select-from-x, 1), var(--select-from-y, 1));
     transition:
-      opacity 90ms ease 110ms,
+      opacity 90ms ease calc(var(--select-close) - 90ms),
       transform var(--select-close) cubic-bezier(0.4, 0, 0.2, 1),
       display var(--select-close) allow-discrete,
       overlay var(--select-close) allow-discrete;

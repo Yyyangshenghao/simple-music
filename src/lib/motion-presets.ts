@@ -1,4 +1,5 @@
 import type { Transition, Variants } from 'motion/react'
+import { springCurve, stretchFrames } from './spring-curve'
 
 /** 快速回弹弹簧：按钮按压、小控件。 */
 export const springSnappy: Transition = { type: 'spring', stiffness: 480, damping: 30, mass: 0.7 }
@@ -131,8 +132,8 @@ export const queueRowFlashTiming: KeyframeAnimationOptions = { duration: 900, ea
 
 /** 流体玻璃滑条：按住时圆钮鼓成宽透镜的弹簧（参照 bilalgursen/liquid-glass 的 press：ω=16、ζ=0.6）。 */
 export const sliderLensSpring = { stiffness: 256, damping: 19.2, mass: 1 }
-/** 透镜横移拉伸：达到 speed（px/s）时拉到最长，纵向同步压扁。 */
-export const sliderLensStretch = { max: 0.22, speed: 900 }
+/** 透镜横移拉伸：达到 speed（px/s）时拉到最长，纵向同步压扁；spring 让拉长与回形连续起落。 */
+export const sliderLensStretch = { max: 0.22, speed: 900, spring: { stiffness: 324, damping: 22, mass: 1 } }
 
 /** 挤压开关（参考 React Bits SquishSwitch）：滑块切换的弹簧，略带过冲。 */
 export const switchSlideSpring = { stiffness: 170, damping: 21.5, mass: 0.9, restDelta: 0.001, restSpeed: 0.01 }
@@ -163,31 +164,30 @@ export const glideSelectMotion = {
   ease: 'cubic-bezier(0.23, 1, 0.32, 1)'
 } as const
 
-/** 流体玻璃下拉：浮层从触发器的外框长成面板、收回时缩进触发器；grow 为略带过冲的弹簧采样。 */
-export const glassSelectMotion = {
-  open: 240,
-  close: 140,
-  grow: 'linear(0, 0.048, 0.159, 0.3, 0.446, 0.582, 0.7, 0.797, 0.873, 0.93, 0.97, 0.997, 1.013, 1.022, 1.025, 1.025, 1.023, 1.019, 1.015, 1.012, 1)'
-} as const
+/** 流体玻璃下拉：浮层从触发器的外框长成面板、收回时缩进触发器；略带过冲。 */
+const selectGrow = springCurve({ stiffness: 784, damping: 42.6, mass: 1 })
+export const glassSelectMotion = { open: selectGrow.duration, close: 160, grow: selectGrow.ease } as const
 
 /** 流体玻璃菜单与面板：从触发按钮的外框长成面板、收回时缩回按钮；面板比下拉大，过冲收小。 */
+const panelGrow = springCurve({ stiffness: 767, damping: 45.4, mass: 1 })
 export const glassPanelMotion = {
-  open: 240,
-  close: 140,
-  grow: 'linear(0, 0.047, 0.156, 0.291, 0.43, 0.559, 0.672, 0.765, 0.838, 0.895, 0.936, 0.966, 0.986, 0.998, 1.006, 1.01, 1.011, 1.011, 1.01, 1.008, 1)',
+  open: panelGrow.duration,
+  close: 160,
+  grow: panelGrow.ease,
   shrink: 'cubic-bezier(0.4, 0, 0.2, 1)',
   /** 触发点小于此边长（如右键光标）时按此大小起步。 */
   seed: 24
 } as const
 
-/** 流体玻璃选中块：横移途中拉长压扁、落位轻微回弹；slide 供不走 Motion 的分段控件使用。 */
+/** 流体玻璃选中块：横移越快拉得越长、同步压扁；slide 供不走 Motion 的分段控件使用。 */
+const segmentSpring = { stiffness: 660, damping: 40, mass: 1 }
+const segmentSlide = springCurve(segmentSpring)
 export const glassSegmentMotion = {
-  duration: 260,
-  slide: 'linear(0, 0.048, 0.16, 0.3, 0.444, 0.578, 0.694, 0.79, 0.865, 0.921, 0.961, 0.988, 1.005, 1.015, 1.019, 1.02, 1.019, 1.016, 1.014, 1.011, 1)',
-  scaleX: [1, 1.14, 0.98, 1],
-  scaleY: [1, 0.88, 1.03, 1],
-  times: [0, 0.3, 0.7, 1]
+  duration: segmentSlide.duration,
+  slide: segmentSlide.ease,
+  frames: stretchFrames(segmentSpring, segmentSlide.duration, 0.14)
 }
 
-/** 滑条透镜浮起与缩回的 CSS 曲线（与 sliderLensSpring 同参数采样），交给合成器播放。 */
-export const sliderLensRise = { duration: 340, ease: 'linear(0, 0.033, 0.118, 0.234, 0.366, 0.501, 0.63, 0.746, 0.846, 0.927, 0.991, 1.037, 1.068, 1.086, 1.094, 1.094, 1.088, 1.078, 1.066, 1.053, 1)' } as const
+/** 滑条透镜浮起的 CSS 曲线（由 sliderLensSpring 采样），交给合成器播放；松手缩回更快且不过冲。 */
+export const sliderLensRise = springCurve(sliderLensSpring)
+export const sliderLensFall = { duration: 200, ease: 'cubic-bezier(0.22, 1, 0.36, 1)' } as const

@@ -258,6 +258,13 @@ function SliderRow({ label, min, max, step, value, defaultValue, format, scale, 
   )
 }
 
+/** 直接绑定设置 store 的滑杆行：拖动时只重绘这一行，不带动整个设置页。 */
+function StoreSliderRow({ select, ...rest }: Omit<Parameters<typeof SliderRow>[0], 'value'> & {
+  select: (state: ReturnType<typeof useSettingsStore.getState>) => number
+}) {
+  return <SliderRow {...rest} value={useSettingsStore(select)} />
+}
+
 function FontPairSetting({
   label,
   idPrefix,
@@ -1009,7 +1016,6 @@ export function SettingsPage() {
   useEffect(() => { enteringRef.current = false }, [])
   const themeMode = useSettingsStore((s) => s.themeMode)
   const setThemeMode = useSettingsStore((s) => s.setThemeMode)
-  const contentGutter = useSettingsStore((s) => s.contentGutter)
   const setContentGutter = useSettingsStore((s) => s.setContentGutter)
   const contentLayout = useSettingsStore((s) => s.contentLayout)
   const setContentLayout = useSettingsStore((s) => s.setContentLayout)
@@ -1027,7 +1033,8 @@ export function SettingsPage() {
   const setLyricsActiveGlow = useSettingsStore((s) => s.setLyricsActiveGlow)
   const lyricsFontFamilyCjk = useSettingsStore((s) => s.lyricsFontFamilyCjk)
   const setLyricsFontFamilyCjk = useSettingsStore((s) => s.setLyricsFontFamilyCjk)
-  const fx = useVisualStore((s) => s.fx)
+  const desktopLyricsFont = useVisualStore((s) => s.fx.desktopLyricsFontFamily)
+  const desktopLyricsFontCjk = useVisualStore((s) => s.fx.desktopLyricsFontFamilyCjk)
   const updateFx = useVisualStore((s) => s.updateFx)
   const [systemFonts, setSystemFonts] = useState<SystemFontFamily[]>([])
   const [fontsLoading, setFontsLoading] = useState(true)
@@ -1062,7 +1069,6 @@ export function SettingsPage() {
   const unlikeConfirmation = useSettingsStore((s) => s.unlikeConfirmation)
   const trackTransition = useSettingsStore((s) => s.trackTransition)
   const setTrackTransition = useSettingsStore((s) => s.setTrackTransition)
-  const crossfadeSeconds = useSettingsStore((s) => s.crossfadeSeconds)
   const setCrossfadeSeconds = useSettingsStore((s) => s.setCrossfadeSeconds)
   const setUnlikeConfirmation = useSettingsStore((s) => s.setUnlikeConfirmation)
   const bilibiliAlbumCover = useSettingsStore((s) => s.bilibiliAlbumCover)
@@ -1163,13 +1169,17 @@ export function SettingsPage() {
     await postCacheConfig({ dir: r.filePath })
   }
   const backgroundKind = useBackgroundStore((s) => s.kind)
-  const miniPlayerAppearance = useSettingsStore((s) => s.miniPlayerAppearance)
+  // 只取页面自己用到的字段；滑条的数值由 StoreSliderRow 订阅，否则每拖一格整页重渲染。
+  const miniPlayerTint = useSettingsStore((s) => s.miniPlayerAppearance.tint)
+  const miniPlayerProgress = useSettingsStore((s) => s.miniPlayerAppearance.showProgress)
+  const miniPlayerLyrics = useSettingsStore((s) => s.miniPlayerAppearance.showLyrics)
   const setMiniPlayerAppearance = useSettingsStore((s) => s.setMiniPlayerAppearance)
   const trayPlayerEnabled = useSettingsStore((s) => s.trayPlayerEnabled)
   const setTrayPlayerEnabled = useSettingsStore((s) => s.setTrayPlayerEnabled)
   const notchEnabled = useSettingsStore((s) => s.notchEnabled)
   const setNotchEnabled = useSettingsStore((s) => s.setNotchEnabled)
-  const notchAppearance = useSettingsStore((s) => s.notchAppearance)
+  const notchLyrics = useSettingsStore((s) => s.notchAppearance.lyrics)
+  const notchSpectrum = useSettingsStore((s) => s.notchAppearance.spectrum)
   const setNotchAppearance = useSettingsStore((s) => s.setNotchAppearance)
 
   const updateInfo = useUpdateStore((s) => s.info)
@@ -1464,10 +1474,10 @@ export function SettingsPage() {
                     <SettingsSegmented label="歌曲衔接" value={trackTransition} onChange={setTrackTransition}
                       options={[{ value: 'off', label: '关闭' }, { value: 'gapless', label: '无缝' }, { value: 'crossfade', label: '交叉淡化' }] as const} />
                   </div>
-                  <SliderRow
+                  <StoreSliderRow
                     label="淡化时长"
                     min={CROSSFADE_MIN} max={CROSSFADE_MAX} step={1}
-                    value={crossfadeSeconds} defaultValue={CROSSFADE_DEFAULT} format={(v) => `${v} 秒`} unit="秒"
+                    select={(s) => s.crossfadeSeconds} defaultValue={CROSSFADE_DEFAULT} format={(v) => `${v} 秒`} unit="秒"
                     disabled={trackTransition !== 'crossfade'}
                     onChange={setCrossfadeSeconds}
                   />
@@ -1499,10 +1509,10 @@ export function SettingsPage() {
                       <SettingsSegmented label="页面布局" value={contentLayout} onChange={setContentLayout}
                         options={[{ value: 'framed', label: '保留边框' }, { value: 'full', label: '内容延展' }] as const} />
                     </div>
-                    {contentLayout === 'full' && <SliderRow
+                    {contentLayout === 'full' && <StoreSliderRow
                       label="左右留白"
                       min={CONTENT_GUTTER_MIN} max={CONTENT_GUTTER_MAX} step={1}
-                      value={contentGutter} defaultValue={CONTENT_GUTTER_DEFAULT} format={(v) => `${v} px`} unit="px"
+                      select={(s) => s.contentGutter} defaultValue={CONTENT_GUTTER_DEFAULT} format={(v) => `${v} px`} unit="px"
                       onChange={setContentGutter}
                     />}
                     <div data-setting-row className={styles.row}>
@@ -1552,24 +1562,24 @@ export function SettingsPage() {
                       迷你播放条
                       <InfoButton label="迷你播放条" text={`开关在播放栏右侧。悬浮条可拖动、拖右边缘可调宽度；加宽到 ${MINI_PLAYER_LYRICS_WIDTH}px 以上会显示当前歌词。`} />
                     </h3>
-                    <SliderRow
+                    <StoreSliderRow
                       label="底板不透明度"
                       min={0.15}
                       max={1}
                       step={0.01}
-                      value={miniPlayerAppearance.opacity}
+                      select={(s) => s.miniPlayerAppearance.opacity}
                       defaultValue={DEFAULT_MINI_PLAYER_APPEARANCE.opacity}
                       format={(v) => `${Math.round(v * 100)}%`}
                       scale={100}
                       unit="%"
                       onChange={(v) => setMiniPlayerAppearance({ opacity: v })}
                     />
-                    <SliderRow
+                    <StoreSliderRow
                       label="背景模糊"
                       min={0}
                       max={36}
                       step={1}
-                      value={miniPlayerAppearance.blur}
+                      select={(s) => s.miniPlayerAppearance.blur}
                       defaultValue={DEFAULT_MINI_PLAYER_APPEARANCE.blur}
                       format={(v) => `${Math.round(v)}px`}
                       unit="px"
@@ -1577,13 +1587,13 @@ export function SettingsPage() {
                     />
                     <div data-setting-row className={styles.row}>
                       <span className={styles.rowLabel}>色调</span>
-                      <SettingsSegmented label="迷你播放条色调" value={miniPlayerAppearance.tint} options={MINI_PLAYER_TINTS}
+                      <SettingsSegmented label="迷你播放条色调" value={miniPlayerTint} options={MINI_PLAYER_TINTS}
                         onChange={(tint) => setMiniPlayerAppearance({ tint })} />
                     </div>
                     <div data-setting-row className={styles.row}>
                       <span className={styles.rowLabel}>显示底边进度条</span>
                       <Switch
-                        checked={miniPlayerAppearance.showProgress}
+                        checked={miniPlayerProgress}
                         onChange={(v) => setMiniPlayerAppearance({ showProgress: v })}
                         aria-label="显示底边进度条"
                       />
@@ -1591,7 +1601,7 @@ export function SettingsPage() {
                     <div data-setting-row className={styles.row}>
                       <span className={styles.rowLabel}>加宽后显示歌词</span>
                       <Switch
-                        checked={miniPlayerAppearance.showLyrics}
+                        checked={miniPlayerLyrics}
                         onChange={(v) => setMiniPlayerAppearance({ showLyrics: v })}
                         aria-label="加宽后显示歌词"
                       />
@@ -1611,24 +1621,24 @@ export function SettingsPage() {
                     {/* 灵动岛外观：开关关闭时禁用但保留位置，避免切换时布局跳动。 */}
                     <div data-setting-row className={styles.row}>
                       <span className={styles.rowLabel}>灵动岛歌词</span>
-                      <SettingsSegmented label="灵动岛歌词位置" value={notchAppearance.lyrics} options={NOTCH_LYRICS_POSITIONS}
+                      <SettingsSegmented label="灵动岛歌词位置" value={notchLyrics} options={NOTCH_LYRICS_POSITIONS}
                         disabled={!notchEnabled} onChange={(lyrics) => setNotchAppearance({ lyrics })} />
                     </div>
-                    <SliderRow
+                    <StoreSliderRow
                       label="灵动岛歌词宽度"
                       min={NOTCH_PANEL.lyricWidthMin}
                       max={NOTCH_PANEL.lyricWidthMax}
                       step={4}
-                      value={notchAppearance.lyricWidth}
+                      select={(s) => s.notchAppearance.lyricWidth}
                       defaultValue={DEFAULT_NOTCH_APPEARANCE.lyricWidth}
                       format={(v) => `${Math.round(v)}px`}
                       unit="px"
-                      disabled={!notchEnabled || notchAppearance.lyrics === 'off'}
+                      disabled={!notchEnabled || notchLyrics === 'off'}
                       onChange={(v) => setNotchAppearance({ lyricWidth: v })}
                     />
                     <div data-setting-row className={styles.row}>
                       <span className={styles.rowLabel}>灵动岛频谱</span>
-                      <Switch checked={notchAppearance.spectrum} disabled={!notchEnabled}
+                      <Switch checked={notchSpectrum} disabled={!notchEnabled}
                         onChange={(spectrum) => setNotchAppearance({ spectrum })} aria-label="灵动岛频谱" />
                     </div>
                   </section>
@@ -1699,8 +1709,8 @@ export function SettingsPage() {
                   <FontPairSetting
                     label="桌面歌词"
                     idPrefix="settings-desktop-lyrics-font"
-                    westernValue={fx.desktopLyricsFontFamily}
-                    cjkValue={fx.desktopLyricsFontFamilyCjk}
+                    westernValue={desktopLyricsFont}
+                    cjkValue={desktopLyricsFontCjk}
                     fonts={systemFonts}
                     loading={fontsLoading}
                     westernDefaultLabel={`跟随界面：${inheritedWesternFont}`}

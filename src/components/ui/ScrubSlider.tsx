@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { sliderLensRise, sliderLensStretch } from '../../lib/motion-presets'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react'
+import { sliderLensFall, sliderLensRise, sliderLensStretch } from '../../lib/motion-presets'
 import { acquireGlassFilter } from '../../lib/liquid-glass'
+import { glideSettled, retarget, stepGlide, type GlideState } from '../../lib/slider-glide'
 import styles from './ScrubSlider.module.css'
 
 /** 拖出两端时轨道最多拉伸的像素，越拉越费劲（sigmoid 衰减）。 */
@@ -48,14 +49,63 @@ function lensAllowed(): boolean {
 }
 
 /**
- * 流体玻璃风格下按住圆钮时浮起的宽透镜，只在按下到缩回期间挂载，平时不占合成层。
- * 浮起、缩回与拉伸都是 CSS 过渡，由指针移动触发、合成器播放，不逐帧占用主线程。
+ * 圆钮、填充与透镜的画面位置：按住期间逐帧直接写样式，连续跟随指针，不受 step 取整和 React 渲染节奏影响；
+ * 松手后滑到最终值再交还给 React 写入的 --scrub-ratio。
  */
-function KnobLens({ knob, offset, dragging, onGone }: { knob: number; offset: number; dragging: boolean; onGone(): void }) {
+function useGlide(root: RefObject<HTMLDivElement | null>, lens: RefObject<HTMLDivElement | null>, ratio: number) {
+  const latest = useRef(ratio)
+  latest.current = ratio
+  const run = useRef<{ state: GlideState; shown: number; at: number; width: number; held: boolean; frame: number } | null>(null)
+  useEffect(() => () => { if (run.current) cancelAnimationFrame(run.current.frame) }, [])
+
+  function tick(now: number): void {
+    const current = run.current
+    const element = root.current
+    if (!current || !element) return
+    const { state } = current
+    if (!current.held) retarget(state, latest.current)
+    if (document.documentElement.hasAttribute('data-slider-motion-off')) state.gap = 0
+    const shown = stepGlide(state, current.shown, (now - current.at) / 1000, current.width, sliderLensStretch)
+    current.at = now
+    // 按住不动时不重复写样式。
+    if (current.held && shown === current.shown && glideSettled(state)) {
+      current.frame = requestAnimationFrame(tick)
+      return
+    }
+    current.shown = shown
+    // React 若在两帧之间写入取整后的比例，这里会在绘制前覆盖。
+    element.style.setProperty('--scrub-ratio', String(shown))
+    if (current.held) element.style.setProperty('--scrub-bubble', String(shown))
+    if (lens.current) lens.current.style.scale = `${1 + state.stretch} ${1 / (1 + state.stretch)}`
+    if (!current.held && glideSettled(state)) {
+      delete element.dataset.gliding
+      run.current = null
+      return
+    }
+    current.frame = requestAnimationFrame(tick)
+  }
+
+  return {
+    press(target: number, width: number): void {
+      if (run.current) cancelAnimationFrame(run.current.frame)
+      const shown = run.current?.shown ?? latest.current
+      const state = run.current?.state ?? { target: shown, gap: 0, stretch: 0, stretchSpeed: 0 }
+      retarget(state, target)
+      run.current = { state, shown, at: performance.now(), width, held: true, frame: requestAnimationFrame(tick) }
+      if (root.current) root.current.dataset.gliding = ''
+    },
+    drag(target: number): void { if (run.current) run.current.state.target = target },
+    release(): void { if (run.current) run.current.held = false },
+  }
+}
+
+/**
+ * 流体玻璃风格下按住圆钮时浮起的宽透镜，只在按下到缩回期间挂载，平时不占合成层。
+ * 浮起与缩回是 CSS 过渡；位置与拉伸由 useGlide 逐帧写入。
+ */
+function KnobLens({ ref, knob, dragging, onGone }: { ref: RefObject<HTMLDivElement | null>; knob: number; dragging: boolean; onGone(): void }) {
   const width = Math.round(knob * 1.6 + 9)
   const height = knob + 6
-  const ref = useRef<HTMLDivElement>(null)
-  const last = useRef({ x: offset, at: 0 })
 
   useLayoutEffect(() => {
     if (window.matchMedia('(prefers-reduced-transparency: reduce)').matches) return
@@ -64,23 +114,9 @@ function KnobLens({ knob, offset, dragging, onGone }: { knob: number; offset: nu
     ref.current?.style.setProperty('--lg-refract', filter.url)
     return filter.release
   }, [width, height])
-  // 拖得越快越扁长，停下后回到原形。
-  useEffect(() => {
-    const now = performance.now()
-    const { x, at } = last.current
-    last.current = { x: offset, at: now }
-    const lens = ref.current
-    if (!lens || !at || x === offset) return
-    const speed = Math.abs(offset - x) / Math.max(8, now - at) * 1000
-    // 按 0.04 取整，细小的速度起伏不重启过渡。
-    const stretch = 1 + Math.round(Math.min(1, speed / sliderLensStretch.speed) * sliderLensStretch.max * 25) / 25
-    lens.style.scale = `${stretch} ${1 / stretch}`
-    const timer = setTimeout(() => { lens.style.scale = '1' }, 70)
-    return () => clearTimeout(timer)
-  }, [offset])
   useEffect(() => {
     if (dragging) return
-    const timer = setTimeout(onGone, sliderLensRise.duration)
+    const timer = setTimeout(onGone, sliderLensFall.duration)
     return () => clearTimeout(timer)
   }, [dragging])
 
@@ -89,6 +125,7 @@ function KnobLens({ knob, offset, dragging, onGone }: { knob: number; offset: nu
       width, height, left: -width / 2, top: -height / 2,
       '--lens-rest': `${knob / width}, ${knob / height}`,
       '--lens-rise': `${sliderLensRise.duration}ms ${sliderLensRise.ease}`,
+      '--lens-fall': `${sliderLensFall.duration}ms ${sliderLensFall.ease}`,
     } as CSSProperties} />
   </div>
 }
@@ -101,14 +138,15 @@ export function ScrubSlider({
   value, min = 0, max, step, mode = 'live', onChange, onPreview, format,
   ariaLabel, ariaValueText, size = 'regular', variant = 'line', disabled, className
 }: ScrubSliderProps) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const lensRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const thumbRef = useRef<HTMLDivElement>(null)
-  const dragRef = useRef<{ pointerId: number; value: number; moved: boolean } | null>(null)
+  const dragRef = useRef<{ pointerId: number; value: number } | null>(null)
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [dragValue, setDragValue] = useState<number | null>(null)
   const [settleValue, setSettleValue] = useState<number | null>(null)
   const [hoverRatio, setHoverRatio] = useState<number | null>(null)
-  const [jumping, setJumping] = useState(false)
   const [stretch, setStretch] = useState(0)
   /** 透镜存在期间为圆钮直径，缩回后置空。 */
   const [lensKnob, setLensKnob] = useState<number | null>(null)
@@ -123,6 +161,7 @@ export function ScrubSlider({
   const shown = dragValue ?? settleValue ?? value
   const ratio = range > 0 ? clamp01((shown - min) / range) : 0
   const dragging = dragValue !== null
+  const glide = useGlide(rootRef, lensRef, ratio)
 
   function quantize(next: number): number {
     const stepped = step ? min + Math.round((next - min) / step) * step : next
@@ -157,8 +196,8 @@ export function ScrubSlider({
       onChange(drag.value)
     }
     setDragValue(null)
-    setJumping(false)
     setStretch(0)
+    glide.release()
     onPreview?.(null)
   }
 
@@ -168,8 +207,8 @@ export function ScrubSlider({
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
     const hit = read(event.clientX)
-    dragRef.current = { pointerId: event.pointerId, value: hit.value, moved: false }
-    setJumping(true)
+    dragRef.current = { pointerId: event.pointerId, value: hit.value }
+    glide.press(hit.ratio, trackRef.current?.clientWidth ?? 0)
     if (variant !== 'capsule' && lensAllowed()) setLensKnob(thumbRef.current?.offsetWidth || null)
     update(hit.value)
   }
@@ -181,10 +220,7 @@ export function ScrubSlider({
       if (event.pointerType === 'mouse' && !disabled) setHoverRatio(hit.ratio)
       return
     }
-    if (!drag.moved) {
-      drag.moved = true
-      setJumping(false)
-    }
+    glide.drag(hit.ratio)
     setStretch(decay(hit.overflow))
     if (hit.value !== drag.value) update(hit.value)
   }
@@ -199,12 +235,12 @@ export function ScrubSlider({
 
   return (
     <div
+      ref={rootRef}
       className={`${styles.root} no-drag${className ? ` ${className}` : ''}`}
       style={style}
       data-size={size}
       data-variant={variant}
       data-dragging={dragging || undefined}
-      data-jumping={jumping || undefined}
       data-hover={hoverRatio !== null || undefined}
       data-stretch={stretch < 0 ? 'start' : stretch > 0 ? 'end' : undefined}
       data-disabled={disabled || undefined}
@@ -229,7 +265,7 @@ export function ScrubSlider({
           <div className={styles.fill} />
         </div>
         <div ref={thumbRef} className={styles.thumb} />
-        {lensKnob !== null && <KnobLens knob={lensKnob} offset={ratio * (trackRef.current?.clientWidth ?? 0)} dragging={dragging} onGone={() => setLensKnob(null)} />}
+        {lensKnob !== null && <KnobLens ref={lensRef} knob={lensKnob} dragging={dragging} onGone={() => setLensKnob(null)} />}
         {format && range > 0 && (
           <div className={styles.bubble} data-visible={bubbleRatio !== null || undefined} aria-hidden="true">
             {format(dragging ? shown : quantize(min + (bubbleRatio ?? ratio) * range))}

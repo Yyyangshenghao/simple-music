@@ -11,9 +11,9 @@ export function SegPill({ className }: { className: string }) {
   useLayoutEffect(() => {
     // 选中块随选中项重新挂载：刚有另一块卸载才是换项，应用启动或选中页隐藏后重现不算。
     const moved = performance.now() - settled < 100
-    const { duration, scaleX, scaleY, times } = glassSegmentMotion
+    const { duration, frames } = glassSegmentMotion
     const animation = moved && enabled && document.documentElement.dataset.surfaceStyle === 'liquid'
-      ? ref.current?.animate(scaleX.map((x, i) => ({ transform: `scale(${x}, ${scaleY[i]})`, offset: times[i], easing: 'ease-in-out' })), { duration })
+      ? ref.current?.animate(frames.map(({ x, y }) => ({ transform: `scale(${x}, ${y})` })), { duration })
       : undefined
     return () => { settled = performance.now(); animation?.cancel() }
   }, [])

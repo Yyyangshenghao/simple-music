@@ -1,5 +1,5 @@
 /* 统一拖动条。颜色可由外层覆盖:--scrub-fill / --scrub-track / --scrub-thumb / --scrub-bubble-bg / --scrub-bubble-fg。
-   所有动效只动 transform/opacity;拖动中关闭补间保证跟手,点按跳转与松手回弹才有缓动。 */
+   所有动效只动 transform/opacity;按住期间的位置由 ScrubSlider.tsx 逐帧写入 --scrub-ratio,这里不加补间。 */
 .root {
   --scrub-fill-color: var(--scrub-fill, var(--sm-accent));
   --scrub-track-color: var(--scrub-track, var(--sm-fill-active));
@@ -82,8 +82,6 @@
 
 .root[data-hover]:not([data-dragging]) .ghost { opacity: 0.22; }
 
-.root[data-jumping] .fill { transition: transform 200ms var(--sm-ease-out); }
-
 /* 滑块:默认收起,悬停浮现,拖动时放大并带一圈柔光 */
 .thumb {
   position: absolute;
@@ -111,13 +109,6 @@
 }
 
 .root[data-stretch] .thumb { transition: box-shadow 200ms var(--sm-ease-out); }
-
-.root[data-jumping] .thumb {
-  transition:
-    translate 200ms var(--sm-ease-out),
-    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 200ms var(--sm-ease-out);
-}
 
 /* 预览气泡:跟随指针/滑块,上浮淡入 */
 .bubble {
@@ -159,8 +150,8 @@
 
 .root[data-variant='capsule'][data-dragging] .rail { transform: scaleY(1.34); }
 
-/* 滚轮/轻点的跳变用短补间,拖动中保持跟手 */
-.root[data-variant='capsule']:not([data-dragging]) .fill { transition: transform 180ms var(--sm-ease-out); }
+/* 滚轮的跳变用短补间,按住与松手落位由脚本逐帧写 */
+.root[data-variant='capsule']:not([data-gliding]) .fill { transition: transform 180ms var(--sm-ease-out); }
 
 /* 圆钮变体（设置页，参照 iOS）：4px 细轨常显，白色圆钮常驻，拖动时略放大。 */
 .root[data-variant='knob'] {
@@ -194,7 +185,6 @@
   transform: translateX(var(--scrub-stretch));
   pointer-events: none;
 }
-.root[data-jumping] .lensAnchor { transition: translate 200ms var(--sm-ease-out); }
 .root[data-dragging] .lensAnchor { will-change: translate; }
 .lens {
   position: absolute;
@@ -209,12 +199,12 @@
     0 4px 12px rgba(0, 0, 0, 0.2);
   opacity: 0;
   transform: scale(var(--lens-rest));
-  transition: transform var(--lens-rise), scale 140ms ease-out, opacity 120ms ease 60ms;
+  transition: transform var(--lens-fall), opacity 120ms ease 60ms;
 }
 .root[data-dragging] .lens {
   opacity: 1;
   transform: scale(1);
-  transition: transform var(--lens-rise), scale 140ms ease-out, opacity 60ms ease;
+  transition: transform var(--lens-rise), opacity 60ms ease;
 }
 @starting-style {
   .root[data-dragging] .lens { opacity: 0; transform: scale(var(--lens-rest)); }

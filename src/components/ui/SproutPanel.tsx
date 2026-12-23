@@ -72,8 +72,9 @@ export function SproutPanel({ ref, anchor, children, ...rest }: SproutPanelProps
     settleGlass(panel, glassPanelMotion.close)
     const timing = { duration: glassPanelMotion.close, easing: glassPanelMotion.shrink, fill: 'forwards' } as const
     const shrink = panel.animate([{ transformOrigin: '0 0', transform: 'translate(0px, 0px) scale(1, 1)' }, collapsedFrame(from, box)], timing)
+    // 淡出与收缩同时结束：晚于收缩会在半透明时被整块移除。
     const fades = [
-      panel.animate([{ opacity: 0, offset: 1 }], { duration: 90, delay: 110, fill: 'forwards' }),
+      panel.animate([{ opacity: 0, offset: 1 }], { duration: 90, delay: glassPanelMotion.close - 90, fill: 'forwards' }),
       ...Array.from(panel.children, child => child.animate([{ opacity: 0, offset: 1 }], { duration: 80, fill: 'forwards' })),
     ]
     shrink.onfinish = () => remove()
