@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { descendantsOf, labelForUrl, parseFootprint, parseIoregGpu, parsePs } from './dev-metrics'
+import { descendantsOf, isTransient, labelForUrl, parseFootprint, parseIoregGpu, parsePs, parseVmStatAvailable } from './dev-metrics'
 
 describe('labelForUrl', () => {
   it('按入口页面识别窗口', () => {
@@ -33,6 +33,29 @@ describe('parsePs / descendantsOf', () => {
 
   it('只返回指定根的后代', () => {
     expect(descendantsOf(parsePs(out), 100).map((row) => row.pid)).toEqual([200, 300, 301])
+  })
+})
+
+describe('isTransient', () => {
+  it('识别启动或退出中的进程，保留正常子进程', () => {
+    const rows = parsePs('  1 9 0.0 0 (Electron)\n  2 9 0.0 512 (footprint)\n  3 9 0.0 51200 /App/Electron Helper (GPU)\n  4 9 0.0 51200 Electron')
+    expect(rows.map(isTransient)).toEqual([true, true, false, false])
+  })
+})
+
+describe('parseVmStatAvailable', () => {
+  it('总内存减去联动、压缩与 App 内存', () => {
+    const out = [
+      'Mach Virtual Memory Statistics: (page size of 16384 bytes)',
+      'Pages free:                                    10.',
+      'Pages wired down:                             100.',
+      'Pages purgeable:                               20.',
+      'Anonymous pages:                              220.',
+      'Pages stored in compressor:                   900.',
+      'Pages occupied by compressor:                 200.'
+    ].join('\n')
+    expect(parseVmStatAvailable(out, 1000 * 16384)).toBe(500 * 16384)
+    expect(parseVmStatAvailable('', 1000)).toBeNull()
   })
 })
 
