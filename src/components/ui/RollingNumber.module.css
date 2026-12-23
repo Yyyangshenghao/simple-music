@@ -1,0 +1,2 @@
+.window { position: relative; display: inline-block; height: 1.3em; overflow: hidden; line-height: 1.3; vertical-align: bottom; font-variant-numeric: tabular-nums; }
+.value { position: absolute; inset: 0; text-align: right; }

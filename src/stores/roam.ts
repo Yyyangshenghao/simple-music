@@ -3,16 +3,17 @@ import { serviceFor } from '../lib/service-registry'
 import { providerAccountSession } from '../lib/provider-account-session'
 import { appPlaylistTrackKey, useAppPlaylistsStore } from './app-playlists'
 import { isProviderParticipating } from './providers'
+import { useRecentPlaysStore } from './recent'
 import {
   buildRoamTracks,
   computeDefaultSongCount,
   pickAdditionalTracks,
   pickArtistTracks,
-  shuffle,
   type RoamMode,
 } from '../lib/roam-selection'
 import { parseRoamDescription } from '../lib/roam-description'
-import { rankArtistsByFrequency } from '../lib/artist-affinity'
+import { artistNameKey, pickOpening, rankArtistAffinity, type AffinitySeed } from '../lib/artist-affinity'
+import { popularArtists, withAvatar, withDeadline } from '../lib/artist-discovery'
 import type { MusicService } from '../lib/music-service'
 import type { ArtistInfo, Track } from '../types/domain'
 import type { ProviderId } from '../providers/types'
@@ -30,14 +31,23 @@ async function fetchLikedTracks(service: MusicService): Promise<Track[]> {
   }
 }
 
-async function fetchListeningSeeds(service: MusicService): Promise<Track[]> {
-  try {
-    if (service.getListeningRanking) return await service.getListeningRanking()
-    return (await service.getRecentTracks?.() ?? []).slice(0, 100)
-  } catch {
-    return []
-  }
+/** 近期听的比多年前收藏的更能代表现在的口味：最近播放 > 听歌排行 > 收藏。 */
+async function fetchAffinitySeeds(service: MusicService): Promise<AffinitySeed[]> {
+  const [liked, ranking, recent] = await Promise.all([
+    fetchLikedTracks(service),
+    service.getListeningRanking?.().catch(() => []) ?? [],
+    service.getRecentTracks?.().catch(() => []) ?? [],
+  ])
+  return [
+    { tracks: liked, weight: 1, ordered: true },
+    { tracks: ranking, weight: 1.4, ordered: true },
+    { tracks: recent.slice(0, 100), weight: 1.6, ordered: true },
+  ]
 }
+
+const OPENING_COUNT = 14
+/** 开场固定出现的最常听歌手数，其余名额随机。 */
+const OPENING_CORE = 8
 
 /** 猜歌手无限流的过期守卫:音源切换/clearSuggestions 时自增,异步回调落地前核对,避免旧音源结果写进新会话。 */
 let suggestionsSession = 0
@@ -185,11 +195,11 @@ interface RoamStore {
   /** 网易云专属:核实账号里是否已有可复用的「每日漫游」真实歌单,核实结果写入 playlist/neteasePlaylistId。QQ(service 未实现相关方法)直接 no-op。 */
   ensureNeteaseHydrated(service: MusicService): Promise<void>
 
-  /** 猜你喜欢的歌手(无限流建议列表)。 */
+  /** 开场歌手，按常听程度排序；没有记录时由榜单歌手补足。 */
   suggestions: ArtistInfo[]
   suggestionsLoaded: boolean
   suggestionsLoading: boolean
-  /** 首次拉取种子建议(红心+听歌排行统计出的常听歌手);已加载/加载中则 no-op。 */
+  /** 首次拉取开场歌手;已加载/加载中则 no-op。 */
   loadSuggestions(sources: ProviderId[]): Promise<void>
   /** 音源切换等场景清空建议列表,下次 loadSuggestions 会重新拉取。 */
   clearSuggestions(): void
@@ -435,8 +445,7 @@ export const useRoamStore = create<RoamStore>((set, get) => {
     if (suggestionsScope !== scope) get().clearSuggestions()
     if (get().suggestionsLoaded || get().suggestionsLoading) return
     suggestionsScope = scope
-    const services = participatingSources.map((source) => serviceFor(source))
-    if (services.every((service) => !service.getLikedPlaylist && !service.getListeningRanking && !service.getRecentTracks)) {
+    if (!participatingSources.length) {
       set({ suggestionsLoaded: true })
       return
     }
@@ -444,23 +453,32 @@ export const useRoamStore = create<RoamStore>((set, get) => {
     const session = ++suggestionsSession
     const current = () => suggestionsSession === session && participatingSources.every((source, index) => isProviderParticipating(source) && providerAccountSession(source) === accounts[index])
     try {
-      const seeds = await Promise.all(
-        services.flatMap((service) => [fetchLikedTracks(service), fetchListeningSeeds(service)])
-      )
+      const seeds = (await Promise.all(participatingSources.map((source) => fetchAffinitySeeds(serviceFor(source))))).flat()
       if (!current()) return
-      const top = rankArtistsByFrequency(seeds, 16)
-      if (top.length === 0) {
-        set({ suggestionsLoaded: true, suggestionsLoading: false })
-        return
+      // 应用内播放记录不依赖登录，游客也能得到自己的名单。
+      const plays = useRecentPlaysStore.getState().items.map(item => item.track)
+      const ranked = rankArtistAffinity([...seeds, { tracks: plays, weight: 1.8, ordered: true }], 40)
+        .filter((artist) => participatingSources.includes(artist.source))
+        .slice(0, 24)
+        .map(({ id, name, source }): ArtistInfo => ({ id, name, source, avatar: '' }))
+      const opening = pickOpening(ranked, OPENING_COUNT, OPENING_CORE)
+      if (opening.length < OPENING_COUNT) {
+        const known = new Set(opening.map(artist => artistNameKey(artist.name)))
+        const popular = await Promise.all(participatingSources.map((source) => withDeadline(popularArtists(source), 1500, [])))
+        if (!current()) return
+        // 各平台榜单轮流取，不让第一个平台占满。
+        for (let index = 0; opening.length < OPENING_COUNT && popular.some(list => index < list.length); index++) {
+          for (const list of popular) {
+            const artist = list[index]
+            if (!artist || opening.length >= OPENING_COUNT || known.has(artistNameKey(artist.name))) continue
+            known.add(artistNameKey(artist.name))
+            opening.push(artist)
+          }
+        }
       }
-      const details = await Promise.all(top.map((artist) =>
-        artist.source === 'local'
-          ? Promise.resolve(null)
-          : serviceFor(artist.source).getArtistDetail(artist.id).catch(() => null)
-      ))
+      const suggestions = await Promise.all(opening.map((artist) => withDeadline(withAvatar(artist), 1500, artist)))
       if (!current()) return
-      const hydrated = shuffle(details.filter((a): a is ArtistInfo => !!a))
-      set({ suggestions: hydrated, suggestionsLoaded: true, suggestionsLoading: false })
+      set({ suggestions, suggestionsLoaded: true, suggestionsLoading: false })
     } catch {
       if (current()) set({ suggestionsLoaded: true, suggestionsLoading: false })
     } finally {

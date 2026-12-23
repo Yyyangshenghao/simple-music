@@ -191,3 +191,13 @@ export const glassSegmentMotion = {
 /** 滑条透镜浮起的 CSS 曲线（由 sliderLensSpring 采样），交给合成器播放；松手缩回更快且不过冲。 */
 export const sliderLensRise = springCurve(sliderLensSpring)
 export const sliderLensFall = { duration: 200, ease: 'cubic-bezier(0.22, 1, 0.36, 1)' } as const
+
+/** 选歌手画布镜头：跟随用略过阻尼的弹簧，拖动松手后按 coast（秒）衰减滑行。 */
+export const pickerCamera = { spring: { stiffness: 70, damping: 17 }, coast: 0.32 } as const
+
+/** 选中的头像飞入底部已选栏：横向匀减速、纵向先慢后快，合成一条下落弧线。 */
+export const pickerFlight = {
+  duration: 520,
+  across: 'cubic-bezier(0.3, 0.1, 0.3, 1)',
+  down: 'cubic-bezier(0.5, -0.2, 0.7, 1)'
+} as const

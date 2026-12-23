@@ -1,0 +1,115 @@
+/* 位置由 ArtistField 逐帧写到 style.transform，本层不能再放 CSS 或 motion 位移；
+   独立合成层让几十个头像移动时只走合成，不重绘图片。 */
+.node { position: absolute; top: 0; left: 0; width: 0; height: 0; will-change: transform; transition: opacity 180ms var(--sm-ease-in-out); }
+.node[data-selected] { z-index: 2; }
+.node:hover { z-index: 3; }
+.birth { width: 0; height: 0; }
+
+.button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sm-text-secondary);
+  cursor: pointer;
+  translate: -50% 0;
+}
+.button:disabled { cursor: default; }
+.button:disabled .face, .button:disabled .name { opacity: 0.4; }
+
+.face {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(120% 120% at 25% 15%, color-mix(in srgb, var(--ambient-2) 38%, transparent), transparent 62%),
+    linear-gradient(150deg, color-mix(in srgb, var(--ambient-1) 34%, var(--sm-bg-elevated)), var(--sm-bg-elevated));
+  box-shadow: 0 10px 26px -12px rgba(0, 0, 0, calc(0.55 * var(--mat-shadow-k, 1)));
+  transition: scale 320ms cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 240ms var(--sm-ease-out);
+}
+.letter { color: var(--sm-text-primary); font-size: 24px; font-weight: 650; opacity: 0.8; }
+.face > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 260ms var(--sm-ease-in-out);
+}
+.face > img[data-loaded] { opacity: 1; }
+
+.button:hover:not(:disabled) .face { scale: 1.06; }
+.node[data-selected] .face {
+  scale: 1.14;
+  box-shadow: 0 0 0 3px var(--sm-bg-base), 0 0 0 5px var(--sm-accent), 0 14px 32px -10px rgba(0, 0, 0, calc(0.6 * var(--mat-shadow-k, 1)));
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 160ms var(--sm-ease-out), translate 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.button:hover:not(:disabled) .name, .node[data-selected] .name { color: var(--sm-text-emphasis); }
+.node[data-selected] .name { translate: 0 6px; }
+
+.check {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--sm-accent);
+  color: var(--sm-text-on-accent);
+  scale: 0;
+  transition: scale 280ms cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+.node[data-selected] .check { scale: 1; }
+/* 角标中心压在头像圆周上。 */
+.source { position: absolute; top: 3%; left: 3%; }
+
+/* 选中的一瞬从头像荡开一圈，与周围头像被推开同步。 */
+.ripple {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--sm-accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: ripple 720ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes ripple {
+  from { transform: scale(1); opacity: 0.55; }
+  to { transform: scale(2.1); opacity: 0; }
+}
+
+/* 正在找相近歌手：贴着头像外沿走的一小段弧。 */
+.searching {
+  position: absolute;
+  inset: -9px;
+  border: 2px solid transparent;
+  border-top-color: var(--sm-accent);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: searching 900ms linear infinite;
+}
+@keyframes searching { to { transform: rotate(360deg); } }
+
+:global([data-page-motion-off]) .ripple { animation: none; }
+:global([data-page-motion-off]) :is(.node, .face > img, .check, .name) { transition: none; }
+:global([data-hover-lift-motion-off]) .face { transition: none; }
+:global([data-hover-lift-motion-off]) .node:not([data-selected]) .button:hover:not(:disabled) .face { scale: none; }
