@@ -25,7 +25,7 @@ const SCROBBLE_MIN_SECONDS = 20
 export type PlaybackEngine = Pick<AudioEngine,
   'load' | 'play' | 'pause' | 'seek' | 'setVolume' | 'setPlaybackRate' | 'clearSource'
   | 'getFrequencyData' | 'hasSource' | 'position' | 'destroy'
-> & Partial<Pick<AudioEngine, 'preloadAudio' | 'waitForPreload' | 'releasePreloads' | 'setKaraoke' | 'prepareAlternate' | 'armNext' | 'disarmNext'>>
+> & Partial<Pick<AudioEngine, 'preloadAudio' | 'waitForPreload' | 'releasePreloads' | 'fadeTo' | 'fadeNextEntry' | 'setKaraoke' | 'prepareAlternate' | 'armNext' | 'disarmNext'>>
 type ApplePlayback = Pick<AppleMusicPlayback, 'load' | 'command' | 'stop' | 'lyricPosition'>
 type PlaybackResolverPort = Pick<PlaybackResolver,
   'sourceOrder' | 'attempts' | 'failureMessage' | 'next' | 'abort' | 'complete'

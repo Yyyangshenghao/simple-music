@@ -10,4 +10,4 @@
   background: var(--sm-bg-base);
 }
 
-.root[data-view='shuange'] { --sm-player-clearance: 0px; }
+.root[data-view='shuange'] { --sm-player-clearance: 104px; }

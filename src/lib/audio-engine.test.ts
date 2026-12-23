@@ -71,6 +71,35 @@ describe('AudioEngine media callbacks', () => {
     return resumes
   }
 
+  it('起播淡入时长只覆盖一次 渐出仅在播放中生效', async () => {
+    const ramps: number[][] = []
+    const node = () => ({ connect() {}, disconnect() {} })
+    const context = {
+      state: 'running', currentTime: 0, destination: {}, resume: async () => {}, close: async () => {},
+      createMediaElementSource: node,
+      createAnalyser: () => ({ ...node(), frequencyBinCount: 1 }),
+      createGain: () => ({ ...node(), gain: {
+        value: 1, cancelScheduledValues() {}, setValueAtTime() {},
+        linearRampToValueAtTime: (value: number, at: number) => { ramps.push([value, at]) },
+      } }),
+    }
+    vi.stubGlobal('window', { desktop: { serverPort: 35530, serverToken: 'token' }, AudioContext: vi.fn(function () { return context }) })
+    const engine = new AudioEngine({})
+    engine.load('/api/local/audio?id=a')
+    engine.fadeTo(0, 1.4)
+    expect(ramps).not.toContainEqual([0, 1.4])
+    engine.fadeNextEntry(0.7)
+    await engine.play()
+    ramps.length = 0
+    audio.dispatch('playing')
+    expect(ramps).toEqual([[1, 0.7]])
+    audio.dispatch('playing')
+    expect(ramps[1][1]).toBeLessThan(0.7)
+    engine.fadeTo(0, 1.4)
+    expect(ramps[2]).toEqual([0, 1.4])
+    engine.destroy()
+  })
+
   it.each(['pause', 'load', 'clearSource', 'destroy'] as const)('恢复音频上下文等待期间 %s 取消旧的播放意图', async (action) => {
     const resumes = suspendedContext()
     const play = vi.spyOn(audio, 'play')

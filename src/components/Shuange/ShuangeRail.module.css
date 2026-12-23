@@ -1,0 +1,35 @@
+.rail {
+  position: absolute;
+  top: calc(var(--sm-topbar-height, 0px) + (100% - var(--sm-topbar-height, 0px) - var(--shuange-dock)) / 2);
+  right: 28px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  translate: 0 -50%;
+}
+.gap { height: clamp(6px, 3cqh, 26px); }
+
+.button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mat-ctl-bg);
+  backdrop-filter: var(--lg-refract,) var(--mat-ctl-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-ctl-blur);
+  box-shadow: var(--mat-ctl-ring);
+  color: var(--sm-text-primary);
+  cursor: pointer;
+  transition: background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out), opacity 160ms var(--sm-ease-out);
+}
+.button:hover:not(:disabled) { background: var(--mat-ctl-hover-bg); color: var(--sm-text-hover); }
+.button:disabled { opacity: 0.35; cursor: default; }
+.button[data-liked] { color: var(--sm-color-like) !important; }
+@media (max-width: 1100px), (max-height: 620px) {
+  .rail { right: 20px; gap: 8px; }
+  .button { width: 40px; height: 40px; }
+}

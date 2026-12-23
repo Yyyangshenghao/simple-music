@@ -12,6 +12,12 @@ const TARGET_CENTER_RATIO = 0.58
 const REFRAIN_CENTER_RATIO = 0.68
 const PRE_ROLL_SEC = 1.5
 
+export type ClipLength = 'short' | 'standard' | 'long'
+
+export function normalizeClipLength(value: unknown): ClipLength {
+  return value === 'short' || value === 'long' ? value : 'standard'
+}
+
 interface PreparedLine extends LyricLine {
   normalized: string
 }
@@ -63,6 +69,16 @@ export function preferredHighlightDuration(lines: LyricLine[], durationMs: numbe
   const durationBased = 24 + (durationSec - 100) * 0.085
   const cadenceAdjustment = medianGap && medianGap <= 2.5 ? 2 : medianGap >= 6 ? -2 : 0
   return Math.min(durationSec, Math.max(MIN_CLIP_SEC, Math.min(MAX_CLIP_SEC, Math.round(durationBased + cadenceAdjustment))))
+}
+
+/** 按用户选择的长度缩放：短约 15 秒、标准约 30 秒、长约 60 秒，仍保留按歌曲节奏的微调。 */
+export function clipDuration(lines: LyricLine[], durationMs: number, length: ClipLength): number {
+  const preferred = preferredHighlightDuration(lines, durationMs)
+  if (length === 'standard' || preferred <= 0) return preferred
+  const seconds = length === 'short'
+    ? Math.max(12, Math.min(18, Math.round(preferred / 2)))
+    : Math.max(45, Math.min(70, Math.round(preferred * 2)))
+  return Math.min(durationMs / 1000, seconds)
 }
 
 function recurringLyrics(lines: PreparedLine[], clipSec: number): Set<string> {

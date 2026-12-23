@@ -7,6 +7,8 @@ const {
   pause,
   seek,
   setVolume,
+  play,
+  playerSetState,
   playlistSetQueue,
   playlistSetState,
   getLyrics,
@@ -27,6 +29,8 @@ const {
   pause: vi.fn(),
   seek: vi.fn(),
   setVolume: vi.fn(),
+  play: vi.fn(),
+  playerSetState: vi.fn(),
   playlistSetQueue: vi.fn(),
   playlistSetState: vi.fn(),
   getLyrics: vi.fn(),
@@ -43,6 +47,8 @@ const {
   waitForShuangeAudio: vi.fn(),
   prepareShuangeAudio: vi.fn(),
 }))
+
+const settings = vi.hoisted(() => ({ length: 'standard', listeners: new Set<() => void>() }))
 
 // 可变 player 状态:测试可改写以触发 leave 恢复分支
 let mockCurrentTrack: ReturnType<typeof mkTrack> | null = null
@@ -75,6 +81,7 @@ vi.mock('../lib/shuange-audio-preload', () => ({
 
 vi.mock('./player', () => ({
   usePlayerStore: {
+    setState: playerSetState,
     subscribe: (callback: (state: { status: string; position: number; quality: AudioQuality; currentTrack?: Track }) => void) => {
       playerSubscriptions.push(callback)
       return () => {
@@ -87,6 +94,10 @@ vi.mock('./player', () => ({
       pause,
       seek,
       setVolume,
+      play,
+      duration: 180,
+      seekRevision: 0,
+      rate: 1,
       currentTrack: mockCurrentTrack,
       position: mockPosition,
       volume: mockVolume,
@@ -106,7 +117,10 @@ vi.mock('./playlist', () => ({
 }))
 vi.mock('./settings', () => ({
   SETTINGS_STORAGE_KEY: 'simplemusic-settings-test',
-  useSettingsStore: { getState: () => ({}), subscribe: () => () => {} },
+  useSettingsStore: {
+    getState: () => ({ shuangeClipLength: settings.length }),
+    subscribe: (callback: () => void) => { settings.listeners.add(callback); return () => settings.listeners.delete(callback) },
+  },
 }))
 
 import {
@@ -149,6 +163,9 @@ describe('shuange store', () => {
     pause.mockClear()
     seek.mockClear()
     setVolume.mockClear()
+    play.mockClear()
+    playerSetState.mockClear()
+    settings.length = 'standard'
     playlistSetState.mockClear()
     getLyrics.mockReset()
     getDailySongs.mockReset()
@@ -205,8 +222,9 @@ describe('shuange store', () => {
     expect(target.standby).toEqual(second)
     expect(__getShuangeRecommendationProfile().trackScores[`netease:${String(first[0].id)}`]).toBe(-5)
     await useShuangeStore.getState().refresh()
-    expect(useShuangeStore.getState().feed).toEqual(second)
-    expect(useShuangeStore.getState().historyEnd).toBe(0)
+    // 刷过的两首留在前面，没刷到的换成备用批。
+    expect(useShuangeStore.getState().feed).toEqual([...first.slice(0, 2), ...second])
+    expect(useShuangeStore.getState()).toMatchObject({ index: 2, historyEnd: 2 })
     expect(getDailySongs).not.toHaveBeenCalled()
   })
 
@@ -305,7 +323,7 @@ describe('shuange store', () => {
     await useShuangeStore.getState().refresh()
     expect(getDailySongs).toHaveBeenCalledTimes(2)
     expect(useShuangeStore.getState().error).toBeNull()
-    expect(String(useShuangeStore.getState().feed[0].id)).toMatch(/^today-/)
+    expect(String(useShuangeStore.getState().feed[useShuangeStore.getState().index].id)).toMatch(/^today-/)
 
     await useShuangeStore.getState().refresh()
     await useShuangeStore.getState().refresh()
@@ -338,7 +356,7 @@ describe('shuange store', () => {
     expect(getDailySongs).toHaveBeenCalledOnce()
   })
 
-  it('自然跨批保留至多100首历史 回退复用顺序 手动换批重置', async () => {
+  it('自然跨批保留至多100首历史 回退复用顺序 手动换批仍可往回翻', async () => {
     stashShuangeCandidates(Array.from({ length: 180 }, (_, i) => mkTrack(`history-${i}`)))
     getLyrics.mockResolvedValue([])
     await useShuangeStore.getState().enter()
@@ -353,9 +371,11 @@ describe('shuange store', () => {
     expect(useShuangeStore.getState().feed[useShuangeStore.getState().index]).toBe(current)
     expect(getDailySongs).not.toHaveBeenCalled()
     await useShuangeStore.getState().refresh()
-    expect(useShuangeStore.getState().feed).toHaveLength(12)
-    expect(useShuangeStore.getState().index).toBe(0)
-    expect(useShuangeStore.getState().historyEnd).toBe(0)
+    const after = useShuangeStore.getState()
+    expect(after.index).toBe(99)
+    expect(after.historyEnd).toBe(99)
+    expect(after.feed).toHaveLength(111)
+    expect(after.feed[98]).toBe(current)
   })
 
   it('100ms内连续切歌只按最终位置补齐前后两首和备用首曲', async () => {
@@ -463,8 +483,10 @@ describe('shuange store', () => {
     getDailySongs.mockReturnValue(new Promise(() => {}))
 
     await useShuangeStore.getState().refresh()
-    const secondBatch = useShuangeStore.getState().feed
+    const { feed, index } = useShuangeStore.getState()
+    const secondBatch = feed.slice(index)
 
+    expect(index).toBe(1)
     expect(secondBatch).toHaveLength(12)
     expect(secondBatch.every((track) => !firstBatch.has(track.id))).toBe(true)
     expect(loadTrack).toHaveBeenCalledTimes(2)
@@ -689,8 +711,8 @@ describe('shuange store', () => {
 
     const state = useShuangeStore.getState()
     expect(state.error).toBeNull()
-    expect(state.feed).toHaveLength(12)
-    expect(String(state.feed[0].id)).toMatch(/^next-radio-/)
+    expect(state.feed.slice(state.index)).toHaveLength(12)
+    expect(String(state.feed[state.index].id)).toMatch(/^next-radio-/)
     await vi.waitFor(() => expect(getShuangeFeedContext()?.standby).toHaveLength(12))
     expect(getRadioSongs).toHaveBeenCalledTimes(2)
   })
@@ -1039,5 +1061,82 @@ describe('shuange store', () => {
     expect(getListeningRanking).toHaveBeenCalledTimes(rankings)
     expect(getLikedPlaylist).toHaveBeenCalledTimes(likes)
     expect(getRecommendPlaylists).toHaveBeenCalledTimes(refills)
+  })
+
+  async function enterAt(position: number) {
+    stashShuangeCandidates(Array.from({ length: 36 }, (_, i) => mkTrack(`full-${i}`)))
+    getLyrics.mockResolvedValue([])
+    await useShuangeStore.getState().enter()
+    mockCurrentTrack = useShuangeStore.getState().feed[0] as ReturnType<typeof mkTrack>
+    mockPosition = position
+    seek.mockClear()
+    return useShuangeStore.getState().offset!
+  }
+
+  it('听全曲不移动进度 切回片段时已在片段外才跳回开头 换歌恢复片段', async () => {
+    const range = await enterAt(0)
+    mockPosition = range.startSec + 5
+    useShuangeStore.getState().setFull(true)
+    expect(useShuangeStore.getState().full).toBe(true)
+    useShuangeStore.getState().setFull(false)
+    expect(seek).not.toHaveBeenCalled()
+
+    useShuangeStore.getState().setFull(true)
+    mockPosition = range.endSec + 20
+    useShuangeStore.getState().setFull(false)
+    expect(seek).toHaveBeenCalledWith(range.startSec)
+
+    useShuangeStore.getState().setFull(true)
+    await useShuangeStore.getState().next()
+    expect(useShuangeStore.getState()).toMatchObject({ index: 1, full: false })
+  })
+
+  it('暂停时点听全曲会开始播放 拖动进度不会', async () => {
+    await enterAt(0)
+    mockStatus = 'paused'
+    useShuangeStore.getState().seekTo(3)
+    expect(useShuangeStore.getState().full).toBe(true)
+    expect(play).not.toHaveBeenCalled()
+    useShuangeStore.getState().setFull(false)
+    useShuangeStore.getState().setFull(true)
+    expect(play).toHaveBeenCalledOnce()
+  })
+
+  it('片段内定位保持片段 片段外定位转为听全曲 且不越过歌曲结尾', async () => {
+    const range = await enterAt(0)
+    useShuangeStore.getState().seekTo(range.startSec + 4)
+    expect(seek).toHaveBeenLastCalledWith(range.startSec + 4)
+    expect(useShuangeStore.getState().full).toBe(false)
+    useShuangeStore.getState().seekTo(9999)
+    expect(seek).toHaveBeenLastCalledWith(179)
+    expect(useShuangeStore.getState().full).toBe(true)
+  })
+
+  it('听全曲时离开把剩余歌曲接成普通队列 声音不断', async () => {
+    await enterAt(100)
+    const { feed } = useShuangeStore.getState()
+    loadTrack.mockClear()
+    pause.mockClear()
+    useShuangeStore.getState().setFull(true)
+    useShuangeStore.getState().leave()
+    expect(playlistSetState).toHaveBeenCalledWith(expect.objectContaining({ queue: feed, queueIndex: 0, queueContextId: null }))
+    expect(playerSetState).toHaveBeenCalledWith({ contextId: null })
+    expect(pause).not.toHaveBeenCalled()
+    expect(loadTrack).not.toHaveBeenCalled()
+    expect(useShuangeStore.getState()).toMatchObject({ active: false, full: false })
+  })
+
+  it('改短片段只提前结束点并留出余量 下一首按新长度选段', async () => {
+    const range = await enterAt(0)
+    mockPosition = range.endSec - 6
+    settings.length = 'short'
+    settings.listeners.forEach(listener => listener())
+    const { offset } = useShuangeStore.getState()
+    expect(offset!.startSec).toBe(range.startSec)
+    expect(offset!.endSec).toBeCloseTo(range.endSec - 1)
+    expect(seek).not.toHaveBeenCalled()
+    await useShuangeStore.getState().next()
+    const next = useShuangeStore.getState().offset!
+    expect(next.endSec - next.startSec).toBeLessThanOrEqual(18)
   })
 })

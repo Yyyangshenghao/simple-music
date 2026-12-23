@@ -192,6 +192,9 @@ export const glassSegmentMotion = {
 export const sliderLensRise = springCurve(sliderLensSpring)
 export const sliderLensFall = { duration: 200, ease: 'cubic-bezier(0.22, 1, 0.36, 1)' } as const
 
+/** 刷歌上下切歌：接住松手速度，落位平稳不回弹过头。 */
+export const shuangeSpring: Transition = { type: 'spring', stiffness: 230, damping: 29, mass: 1, restDelta: 0.0005, restSpeed: 0.005 }
+
 /** 选歌手画布镜头：跟随用略过阻尼的弹簧，拖动松手后按 coast（秒）衰减滑行。 */
 export const pickerCamera = { spring: { stiffness: 70, damping: 17 }, coast: 0.32 } as const
 

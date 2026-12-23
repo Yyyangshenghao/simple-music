@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeHighlightOffset, preferredHighlightDuration } from './highlight-offset'
+import { clipDuration, computeHighlightOffset, preferredHighlightDuration } from './highlight-offset'
 import type { LyricLine } from '../types/domain'
 
 function linesAt(times: number[]): LyricLine[] {
@@ -77,5 +77,15 @@ describe('computeHighlightOffset', () => {
     const r = computeHighlightOffset(linesAt([1, 2, 3]), 0, 20)
     expect(r.startSec).toBe(0)
     expect(r.endSec).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('clipDuration', () => {
+  it('短约 15 秒、长约 60 秒，标准沿用弹性长度，都不超过歌曲本身', () => {
+    expect(clipDuration([], 240_000, 'standard')).toBe(36)
+    expect(clipDuration([], 240_000, 'short')).toBe(18)
+    expect(clipDuration([], 240_000, 'long')).toBe(70)
+    expect(clipDuration([], 40_000, 'long')).toBe(40)
+    expect(clipDuration([], 0, 'short')).toBe(0)
   })
 })

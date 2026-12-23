@@ -45,7 +45,7 @@ UI/UX 改动先读 [产品理念](../../PRODUCT.md)、[设计准则](../../DESIG
 | `window-close.ts` | Windows/Linux 关闭偏好与待确认状态，订阅主进程广播；持久化由主进程负责，应用内确认框在主可视层之外常驻 |
 | `recent.ts` / `likes.ts` | 最近播放持久化、在线平台红心状态与乐观更新 |
 | `roam-radio.ts` | 直接漫游：歌手、相近歌手开关、曲库与听过的歌。动作只在播放宿主执行，存档 `simplemusic-roam-radio` 在宿主分区；选歌规则在 `lib/roam-radio-pick.ts`，续歌与跳过统计在 `lib/roam-radio.ts`，快播完自动补歌与汽水听歌模式共用 `lib/radio-refill.ts` |
-| `roam.ts` / `shuange.ts` | 漫游开场歌手与保存歌单（画布结构在 `lib/artist-picker-graph.ts`，关系与挑选在 `lib/artist-discovery.ts`，逐帧运动在 `components/Roam/artist-field.ts`）、刷歌会话/自适应推荐状态 |
+| `roam.ts` / `shuange.ts` | 漫游开场歌手与保存歌单（画布结构在 `lib/artist-picker-graph.ts`，关系与挑选在 `lib/artist-discovery.ts`，逐帧运动在 `components/Roam/artist-field.ts`）、刷歌会话/自适应推荐状态（片段与听全曲、刷过的歌、片段长度） |
 | `sleep-timer.ts` / `update.ts` | 睡眠定时状态机、应用更新检查/下载任务 |
 | `apple-music-connection.ts` / `offline-cache.ts` | Apple Music 登录、订阅及连接状态；网易/QQ 下载队列，三首并发、目录快照、字节进度、暂停、取消和重试，保留最多 100 条终态记录 |
 
@@ -149,7 +149,7 @@ Windows/Linux 的关闭确认使用紧凑的主题 `<dialog>`：单选缩回托�
 
 主窗口滚动条由 `styles/global.css` 统一定制，尺寸与普通、悬停、拖动颜色复用 `--sm-scrollbar-*` token；页面、弹窗、队列和横向列表跟随深浅主题，歌词浮层按当前歌词模式局部覆盖颜色。外层、轨道与轨道片段均显式透明，滑块使用低透明度中性色，悬停和拖动逐级加深，避免滚动条底色与氛围背景断开。`ScrollArea` 复用同一滚动条，保留滚动引用、共享布局动画及吸顶回调；不再单独测量或绘制滑块。悬停或滚动时显示，停止滚动 800ms 且鼠标离开后收起；`useScrollbarActivity` 捕获内层滚动并按容器独立计时，卸载时清理。歌词正文和轮播等原本隐藏滚动条的区域保持隐藏。
 
-页面视口贯穿整窗，顶栏与播放栏悬浮于页面上方：顶栏玻璃层向下渐隐，播放栏保留圆角玻璃面板。`styles/page-scroll.module.css` 统一页面内容的上下渐隐、滚动留白与安全区；渐隐不叠加实色背景条，滚动引用与虚拟列表仍绑定原视口。吸顶工具栏和设置导航停在顶栏下方，框选按可见安全区裁剪与自动滚动；歌单预览弹窗通过 portal 挂到 body，避免被页面遮罩裁剪。预览面板按视口固定高度，加载时显示歌曲占位，列表独立滚动，加载完成后封面与顶部信息保持原位。刷歌隐藏播放栏时取消底部安全区，卡片仍避开顶栏。
+页面视口贯穿整窗，顶栏与播放栏悬浮于页面上方：顶栏玻璃层向下渐隐，播放栏保留圆角玻璃面板。`styles/page-scroll.module.css` 统一页面内容的上下渐隐、滚动留白与安全区；渐隐不叠加实色背景条，滚动引用与虚拟列表仍绑定原视口。吸顶工具栏和设置导航停在顶栏下方，框选按可见安全区裁剪与自动滚动；歌单预览弹窗通过 portal 挂到 body，避免被页面遮罩裁剪。预览面板按视口固定高度，加载时显示歌曲占位，列表独立滚动，加载完成后封面与顶部信息保持原位。刷歌全屏铺满并隐藏播放栏，界面在 `components/Shuange/`：`useShuangeDeck` 用一个连续的位置值驱动各张封面与歌词，拖动不触发 React 渲染；切歌先滑过去，宿主没切成再滑回。滚轮惯性过滤与松手判断在 `lib/shuange-gesture.ts`，清单增减时的序号对齐在 `lib/shuange-deck.ts`。
 
 普通与 3D 歌词页均跟随手动或系统主题：浅色使用柔和氛围底、深色歌词与控件，3D 保留封面粒子的色彩，舞台与聚焦歌词经 `useCoverLyricPalette` 使用同一取色结果；浅色歌词保留封面色相并调整亮度，当前行、逐字高亮、上下文与翻译使用一致的调色板。深色保留沉浸舞台。Canvas 通过 `useLightTheme` 同步系统变化，主题切换就地更新材质，不重建歌词轨道与纹理。3D 页的播放栏保留主题明暗，并将封面氛围色混入玻璃底色。
 

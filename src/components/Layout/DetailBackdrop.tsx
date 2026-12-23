@@ -20,10 +20,11 @@ export function DetailBackdrop() {
         {cover && (
           <motion.div
             key={`${variant}:${cover}`}
-            className={`${styles.scene} ${variant === 'artist' ? styles.artist : ''}`}
+            className={`${styles.scene} ${variant === 'default' ? '' : styles[variant]}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            // 换歌时等新封面铺满再撤旧的，中途不露出底下的背景。
+            exit={{ opacity: 0, ...(variant === 'immersive' && { transition: pageTransition({ duration: 0.2, delay: 0.5 }) }) }}
             transition={pageTransition({ duration: 0.5 })}
           >
             <div className={styles.layer} style={{ backgroundImage: `url("${sizedImage(cover, DETAIL_BACKDROP_PX)}")` }} />

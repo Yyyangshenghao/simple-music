@@ -148,7 +148,7 @@ function VolumeIcon({ level }: { level: 'mute' | 'low' | 'high' }) {
 }
 
 /** 音量按钮:静音切换,图标随音量档位淡入淡出。 */
-function VolumeButton() {
+export function VolumeButton() {
   const volume = usePlayerStore((s) => s.volume)
   const setVolume = usePlayerStore((s) => s.setVolume)
   const lastVolumeRef = useRef(volume > 0 ? volume : 0.8)

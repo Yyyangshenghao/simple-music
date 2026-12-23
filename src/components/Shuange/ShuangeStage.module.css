@@ -1,0 +1,37 @@
+/* 封面尺寸与间距按页面（容器）推算；JS 侧的 measurePitch 与 --pitch 是同一条公式。 */
+.stage {
+  --stage-height: calc(100cqh - var(--sm-topbar-height, 0px) - var(--shuange-dock));
+  --cover: min(calc(var(--stage-height) * 0.7), 38cqw, 580px);
+  --pitch: calc(var(--stage-height) / 2 - 46px + var(--cover) * 0.4);
+  position: absolute;
+  inset: var(--sm-topbar-height, 0px) 0 var(--shuange-dock);
+  display: grid;
+  grid-template-columns: var(--cover) minmax(0, 560px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(36px, 6cqw, 104px);
+  padding: 0 112px 0 72px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage[data-dragging] { cursor: grabbing; }
+.stage[data-dragging] * { pointer-events: none; }
+
+/* 前后两首的封面在上下边缘渐隐；光晕要向左右溢出，遮罩区域比封面宽。 */
+.film {
+  --bleed: 72px;
+  position: relative;
+  width: calc(var(--cover) + var(--bleed) * 2);
+  height: 100%;
+  margin: 0 calc(var(--bleed) * -1);
+  mask-image: linear-gradient(transparent, #000 64px calc(100% - 64px), transparent);
+}
+.film > * { top: calc(50% - var(--cover) / 2); left: var(--bleed); }
+
+.infos { position: relative; height: var(--cover); min-width: 0; }
+
+@media (max-width: 1100px) {
+  .stage { gap: 40px; padding: 0 92px 0 40px; }
+}

@@ -1,0 +1,50 @@
+.cover {
+  position: absolute;
+  width: var(--cover);
+  height: var(--cover);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform: translate3d(0, calc(var(--d) * var(--pitch)), 0) scale(calc(1 - 0.2 * var(--a)));
+  opacity: calc(1 - 0.6 * var(--a));
+  will-change: transform, opacity;
+}
+.cover:disabled { visibility: hidden; }
+
+/* 暂停时封面略微退后，恢复播放再迎上来。 */
+.art { position: absolute; inset: 0; transition: scale 420ms var(--sm-ease-out); }
+.cover[data-paused] .art { scale: 0.95; }
+:global([data-toggle-motion-off]) .art { transition: none; }
+
+.image, .fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  object-fit: cover;
+  background: var(--sm-bg-elevated);
+  box-shadow: 0 26px 60px -18px rgba(0, 0, 0, 0.55);
+}
+.fallback { display: grid; place-items: center; color: var(--sm-text-muted); font-size: 72px; }
+
+/* 封面自身的颜色漫到四周，跟着这首歌走。 */
+.glow { position: absolute; inset: 4%; width: 92%; height: 92%; border-radius: 24px; object-fit: cover; filter: blur(44px) saturate(1.5); opacity: 0.55; transform: translateY(5%); }
+
+.badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.46);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 180ms var(--sm-ease-in-out);
+}
+.cover:hover .badge, .cover[data-paused] .badge { opacity: 1; }

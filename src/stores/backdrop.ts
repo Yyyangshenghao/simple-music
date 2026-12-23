@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-type BackdropVariant = 'default' | 'artist'
+type BackdropVariant = 'default' | 'artist' | 'immersive'
 
 interface BackdropStore {
   /** 当前详情页(歌单/歌手)背景封面;为 null 时显示全局氛围背景。 */
