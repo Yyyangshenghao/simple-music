@@ -6,6 +6,7 @@ import { usePlaylistStore } from '../stores/playlist'
 import { useSettingsStore } from '../stores/settings'
 import { useProviderStore } from '../stores/providers'
 import { roamAppPlaylistKey, saveRoamAsAppPlaylist, todayKey, useRoamStore, type RoamPlaylist } from '../stores/roam'
+import { useRoamRadioStore } from '../stores/roam-radio'
 import { useAppPlaylistsStore } from '../stores/app-playlists'
 import { useToastStore } from '../stores/toast'
 import { serviceFor } from '../lib/service-registry'
@@ -13,6 +14,8 @@ import { providerAccountSession } from '../lib/provider-account-session'
 import { PROVIDER_IDS, type ProviderId } from '../providers/types'
 import { ArtistPickerOverlay } from '../components/Roam/ArtistPickerOverlay'
 import { ArtistLibrarySection } from '../components/Roam/ArtistLibrarySection'
+import { RoamRadioPanel } from '../components/Roam/RoamRadioPanel'
+import { RoamGuide } from '../components/Roam/RoamGuide'
 import { RoamSaveHelp } from '../components/Roam/RoamSaveHelp'
 import { TrackRow } from '../components/Explore/TrackRow'
 import { Toggle } from '../components/ui/Toggle'
@@ -76,7 +79,10 @@ export function RoamPage() {
   const loading = useRoamStore((s) => s.loading)
   const error = useRoamStore((s) => s.error)
 
-  const [pickerOpen, setPickerOpen] = useState(false)
+  const radioArtists = useRoamRadioStore((s) => s.artists)
+  const radioRelated = useRoamRadioStore((s) => s.related)
+  /** 选歌手是为了直接漫游，还是为了生成固定歌单。 */
+  const [picker, setPicker] = useState<'radio' | 'playlist' | null>(null)
   const [drafting, setDrafting] = useState(false)
   const [selectedPlaylist, setOpenedPlaylist] = useState<RoamPlaylist | null>(null)
   const appPlaylists = useAppPlaylistsStore(state => state.items)
@@ -102,8 +108,8 @@ export function RoamPage() {
     })
     .filter(item => playlistIsAvailable(item.playlist, enabledSources))
 
-  // 还没选歌手也没有存档：整页只有选择卡，居中放大作为开始页。
-  const starting = entries.length === 0 && availableSavedPlaylists.length === 0
+  // 还没漫游过也没有存档：整页只有选择卡，居中放大作为开始页。
+  const starting = radioArtists.length === 0 && entries.length === 0 && availableSavedPlaylists.length === 0
 
   const totalTracks = entries.reduce((n, e) => n + e.tracks.length, 0)
   const anyLoading = entries.some((e) => e.loading)
@@ -127,7 +133,7 @@ export function RoamPage() {
 
   useEffect(() => {
     useRoamStore.getState().clearSuggestions()
-    setPickerOpen(false)
+    setPicker(null)
   }, [enabledSignature, accountSignature])
 
   // 网易云远端存档与本地混合/QQ 存档并列展示，不依赖当前候选范围，也不自动进入结果态。
@@ -142,8 +148,12 @@ export function RoamPage() {
   }
 
   function handleConfirmArtists(artists: Parameters<typeof confirmArtists>[0]) {
+    setPicker(null)
+    if (picker === 'radio') {
+      useRoamRadioStore.getState().start(artists)
+      return
+    }
     confirmArtists(artists)
-    setPickerOpen(false)
     setDrafting(true)
   }
 
@@ -155,8 +165,19 @@ export function RoamPage() {
     setOpenedPlaylist(null)
     setDrafting(true)
     if (nextScope === 'all' ? enabledSources.length > 0 : enabledSources.includes(nextScope)) {
-      setPickerOpen(true)
+      setPicker('playlist')
     }
+  }
+
+  function openPicker(kind: 'radio' | 'playlist') {
+    if (!scopeSources.length) {
+      const navigation = useNavigationStore.getState()
+      navigation.requestSettingsMusic()
+      navigation.navigateTo('settings')
+      return
+    }
+    if (kind === 'playlist') setDrafting(true)
+    setPicker(kind)
   }
 
   async function handleGenerate() {
@@ -182,7 +203,8 @@ export function RoamPage() {
   if (openedPlaylist) {
     return (
       <div ref={scrollRef} className={`${styles.page} ${pageScroll.viewport}`}>
-        <div className={styles.inner}>
+        <BackButton className={styles.back} onClick={() => setOpenedPlaylist(null)} ariaLabel="返回漫游" />
+        <div className={`${styles.inner} ${styles.resultInner}`}>
           <motion.div
             className={styles.resultHeader}
             variants={fadeRise}
@@ -192,7 +214,7 @@ export function RoamPage() {
           >
             <div>
               <h1 className={styles.title}>
-                <GradientText>{openedPlaylist.date === todayKey() ? '今日漫游' : '上次漫游'}</GradientText>
+                <GradientText>{openedPlaylist.date === todayKey() ? '今日漫游歌单' : '上次漫游歌单'}</GradientText>
               </h1>
               <p className={styles.subtitle}>
                 {openedPlaylist.date === todayKey() ? null : `${openedPlaylist.date} · `}
@@ -204,10 +226,9 @@ export function RoamPage() {
               </div>
             </div>
             <div className={styles.resultActions}>
-              <button className={`${styles.backBtn} no-drag`} onClick={() => openAppPlaylist(openedPlaylist)}>管理歌单</button>
-              <BackButton onClick={() => setOpenedPlaylist(null)} autoHide={false} />
+              <button className={`${styles.resultBtn} no-drag`} onClick={() => openAppPlaylist(openedPlaylist)}>管理歌单</button>
               <motion.button
-                className={`${styles.resetBtn} no-drag`}
+                className={`${styles.resultBtn} no-drag`}
                 onClick={() => handleRegenerate(openedPlaylist)}
                 whileTap={tap(tapScale)}
                 transition={springSnappy}
@@ -243,10 +264,9 @@ export function RoamPage() {
         >
           <div className={styles.roamHeroCopy}>
             <h1 className={styles.title}><GradientText>漫游</GradientText></h1>
-            <p className={styles.subtitle}>
-              选择喜欢的歌手，生成你的漫游歌单。
-            </p>
-            {!starting && <RoamSaveHelp />}
+            {radioArtists.length > 0
+              ? <RoamRadioPanel onChange={() => openPicker('radio')} />
+              : <RoamGuide />}
           </div>
           <div className={styles.roamHeroActions}>
             <span className={styles.scopeLabel}>候选范围</span>
@@ -273,33 +293,26 @@ export function RoamPage() {
                 </button>
               ))}
             </div>
-            {entries.length === 0 && (
+            <Toggle className={styles.relatedToggle} checked={radioRelated} onChange={(value) => useRoamRadioStore.getState().setRelated(value)} label="带上相近歌手" />
+            {radioArtists.length === 0 && (
               <motion.button
                 className={`${styles.pickBtn} no-drag`}
-                disabled={loading}
-                onClick={() => {
-                  if (!scopeSources.length) {
-                    const navigation = useNavigationStore.getState()
-                    navigation.requestSettingsMusic()
-                    navigation.navigateTo('settings')
-                    return
-                  }
-                  setDrafting(true)
-                  setPickerOpen(true)
-                }}
+                onClick={() => openPicker('radio')}
                 whileTap={tap(tapScale)}
                 transition={springSnappy}
               >
-                {loading
-                  ? '正在核实已保存的漫游…'
-                  : scopeSources.length === 0
-                    ? '打开音源设置'
-                    : '选择歌手'}
+                {scopeSources.length === 0 ? '打开音源设置' : '选择歌手'}
               </motion.button>
             )}
           </div>
-          {starting && <RoamSaveHelp />}
         </motion.div>
+
+        {entries.length === 0 && scopeSources.length > 0 && (
+          <div className={styles.playlistEntry}>
+            <button className={`${styles.editArtistsBtn} no-drag`} disabled={loading} onClick={() => openPicker('playlist')}>生成固定歌单</button>
+            <RoamSaveHelp />
+          </div>
+        )}
 
         {!drafting && availableSavedPlaylists.map((saved, index) => {
           const savedPlaylist = saved.playlist
@@ -313,7 +326,7 @@ export function RoamPage() {
               transition={pageTransition({ ...springGentle, delay: 0.06 + index * 0.04 })}
             >
               <div className={styles.savedPlaylistCopy}>
-                <h2>{savedPlaylist.date === todayKey() ? '今日漫游' : '上次漫游'}</h2>
+                <h2>{savedPlaylist.date === todayKey() ? '今日漫游歌单' : '上次漫游歌单'}</h2>
                 <p>
                   {savedPlaylist.date} · {savedPlaylist.artists.length} 位歌手 · {savedPlaylist.tracks.length} 首
                 </p>
@@ -343,7 +356,7 @@ export function RoamPage() {
           <>
             <div className={styles.entriesHeader}>
               <Toggle checked={mode === 'random'} onChange={(v) => setMode(v ? 'random' : 'hot')} label="随机模式(影响后续新增首数时的选取)" />
-              <button className={`${styles.editArtistsBtn} no-drag`} onClick={() => setPickerOpen(true)}>
+              <button className={`${styles.editArtistsBtn} no-drag`} onClick={() => setPicker('playlist')}>
                 + 编辑歌手(已选 {entries.length} 位)
               </button>
             </div>
@@ -369,13 +382,14 @@ export function RoamPage() {
       </div>
 
       <AnimatePresence>
-        {pickerOpen && (
+        {picker && (
           <ArtistPickerOverlay
-            initialSelected={entries.map((e) => e.artist)}
+            initialSelected={picker === 'radio' ? radioArtists.filter((artist) => scopeSources.includes(artist.source as ProviderId)) : entries.map((e) => e.artist)}
             sources={scopeSources}
+            confirmLabel={picker === 'radio' ? '开始漫游' : '选好了'}
             onConfirm={handleConfirmArtists}
             onClose={() => {
-              setPickerOpen(false)
+              setPicker(null)
               if (entries.length === 0) setDrafting(false)
             }}
           />

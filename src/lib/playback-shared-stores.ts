@@ -10,6 +10,7 @@ import { useLyricsStore } from '../stores/lyrics'
 import { useLyricsSourceStore } from '../stores/lyrics-source'
 import { useOfflineCacheStore } from '../stores/offline-cache'
 import { useRecentPlaysStore } from '../stores/recent'
+import { useRoamRadioStore } from '../stores/roam-radio'
 import { useLikesStore } from '../stores/likes'
 import { useAppleMusicConnection } from '../stores/apple-music-connection'
 import { useVisualStore } from '../stores/visual'
@@ -39,6 +40,7 @@ export const playbackStores = {
   likes: useLikesStore, apple: useAppleMusicConnection, visual: useVisualStore,
   ambient: useAmbientStore, shortcuts: useShortcutStore, navigation: useNavigationStore,
   toast: useToastStore,
+  roamRadio: useRoamRadioStore,
   karaoke: useKaraokeStore,
   bilibiliCovers: useBilibiliCoverStore,
   controls: createStore(() => ({
@@ -90,6 +92,7 @@ export const remoteActions: Record<string, readonly string[]> = {
   ambient: [], shortcuts: ['setRecording'],
   navigation: ['navigateTo', 'openSearch', 'updateArtistPageState', 'updateSearchPageState', 'requestSettingsMusic', 'consumeSettingsMusicRequest', 'requestSettingsLyrics', 'consumeSettingsLyricsRequest', 'requestSettingsKaraoke', 'consumeSettingsKaraokeRequest', 'requestLibraryAccompaniments', 'consumeLibraryAccompanimentsRequest', 'goBack', 'goForward'],
   toast: ['show', 'dismiss'],
+  roamRadio: ['start', 'stop', 'setRelated'],
   bilibiliCovers: ['request', 'remember', 'rememberIdentity', 'querySongCandidates', 'confirmSongCandidate'],
   controls: ['startNeteaseListeningMode', 'shortcut', 'setShortcutBlocked', 'loginCookie', 'refreshKugouAccount', 'commitQishuiLogin', 'logout', 'expireAccount', 'cancelLyricsSelection'],
 }

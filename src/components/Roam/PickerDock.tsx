@@ -12,13 +12,14 @@ interface PickerDockProps {
   /** 头像还在飞来的路上，位置先留好。 */
   landing: ReadonlySet<string>
   limit: number
+  confirmLabel: string
   onRemove(id: string): void
   onLocate(id: string): void
   onConfirm(): void
 }
 
 /** 已选栏：头像叠放，指向时让开并露出移除按钮；宽度固定，选人时不左右晃。 */
-export function PickerDock({ selected, landing, limit, onRemove, onLocate, onConfirm }: PickerDockProps) {
+export function PickerDock({ selected, landing, limit, confirmLabel, onRemove, onLocate, onConfirm }: PickerDockProps) {
   const pageTransition = usePageTransition()
   const tap = useFeedback('tapFeedbackMotion')
   const full = selected.length >= limit
@@ -28,7 +29,7 @@ export function PickerDock({ selected, landing, limit, onRemove, onLocate, onCon
         <AnimatePresence initial={false}>
           {selected.length === 0 && (
             <motion.span key="hint" className={styles.hint} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={pageTransition({ duration: 0.16 })}>
-              点选头像，会带出相近的歌手
+              点头像选歌手，拖动画布看更多
             </motion.span>
           )}
         </AnimatePresence>
@@ -68,7 +69,7 @@ export function PickerDock({ selected, landing, limit, onRemove, onLocate, onCon
         whileTap={tap(tapScale)}
         transition={springSnappy}
       >
-        选好了
+        {confirmLabel}
       </motion.button>
     </div>
   )

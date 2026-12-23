@@ -1,0 +1,35 @@
+.guide { display: grid; gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.guide li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-left: 36px;
+  counter-increment: step;
+}
+.guide li::before {
+  content: counter(step);
+  position: absolute;
+  top: 1px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--sm-fill-active);
+  color: var(--sm-text-primary);
+  font-size: 12px;
+  font-weight: 650;
+}
+/* 步骤之间的连线，表示先后。 */
+.guide li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 29px;
+  bottom: -11px;
+  left: 11.5px;
+  width: 1px;
+  background: var(--sm-border-strong);
+}
+.guide strong { color: var(--sm-text-primary); font-size: 13px; font-weight: 600; line-height: 1.5; }
+.guide span { color: var(--sm-text-secondary); font-size: 12px; line-height: 1.5; }

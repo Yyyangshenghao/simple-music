@@ -24,6 +24,7 @@ import { initKaraokeQueueRuntime, useKaraokeStore } from '../stores/karaoke'
 import { accompanimentId } from './karaoke-library'
 import { initLoginStatusSync } from './login-status-sync'
 import { initQishuiRadio } from './qishui-radio'
+import { initRoamRadio } from './roam-radio'
 import { initNeteaseListeningModes } from './netease-listening-modes'
 import { useSleepTimerStore } from '../stores/sleep-timer'
 
@@ -58,6 +59,7 @@ export function startPlaybackRuntime(): () => void {
   })
   const stopLoginStatus = initLoginStatusSync()
   const stopQishuiRadio = initQishuiRadio()
+  const stopRoamRadio = initRoamRadio()
   const stopNeteaseListeningModes = initNeteaseListeningModes()
   // 初始展示读取已经恢复的暂停态，不先向系统发布空状态。
   const stopTray = initTraySync()
@@ -76,6 +78,7 @@ export function startPlaybackRuntime(): () => void {
     stopped = true
     stopLoginStatus()
     stopQishuiRadio()
+    stopRoamRadio()
     stopNeteaseListeningModes()
     // 最后存档在音频与会话释放前完成；取消待写定时器，避免退出后回写。
     stopPersistence()

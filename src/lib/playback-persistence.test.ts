@@ -183,6 +183,19 @@ describe('playback persistence', () => {
     expect(p.currentQuality).toBeNull()
   })
 
+  it('漫游队列重启后仍认得出来，其他来源不恢复语境', () => {
+    const queue = [makeTrack(1), makeTrack(2)]
+    usePlaylistStore.setState({ queue, queueIndex: 0, shuffleOrder: [0, 1], queueContextId: 'roam-radio:x' })
+    savePlayback()
+    usePlaylistStore.setState({ queueContextId: null })
+    restorePlayback()
+    expect(usePlaylistStore.getState().queueContextId).toBe('roam-radio:x')
+    usePlaylistStore.setState({ queueContextId: 'playlist-1' })
+    savePlayback()
+    restorePlayback()
+    expect(usePlaylistStore.getState().queueContextId).toBeNull()
+  })
+
   it('恢复随机播放顺序，忽略损坏的顺序', () => {
     const queue = [makeTrack(0), makeTrack(1), makeTrack(2)]
     usePlaylistStore.setState({ queue, queueIndex: 1, shuffleOrder: [2, 1, 0] })

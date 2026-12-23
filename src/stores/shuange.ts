@@ -297,7 +297,7 @@ function replenish(): void {
 let snapshot: ShuangeSnapshot | null = null
 
 /** 刷歌期间持久化原队列及其断点，整曲接管或退出后恢复正常保存。 */
-export function getShuangePlaybackSnapshot(): Pick<ShuangeSnapshot, 'queue' | 'queueIndex' | 'shuffleOrder' | 'position'> | null {
+export function getShuangePlaybackSnapshot(): Pick<ShuangeSnapshot, 'queue' | 'queueIndex' | 'shuffleOrder' | 'queueContextId' | 'position'> | null {
   return useShuangeStore.getState().active ? snapshot : null
 }
 

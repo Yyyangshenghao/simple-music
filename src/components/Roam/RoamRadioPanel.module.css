@@ -1,0 +1,46 @@
+.panel { min-width: 0; margin-top: 14px; }
+
+.faces { display: flex; padding: 4px 0 4px 4px; }
+.face {
+  position: relative;
+  display: grid;
+  flex: 0 1 46px;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  /* 人多时叠得更紧，最后一位始终完整。 */
+  min-width: 26px;
+  overflow: visible;
+  color: var(--sm-text-secondary);
+  font-size: 15px;
+  font-weight: 650;
+  transition: transform 320ms var(--sm-ease-out);
+}
+.face::before,
+.face img {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.face::before { z-index: -1; background: var(--sm-bg-elevated); }
+.face img { object-fit: cover; box-shadow: 0 0 0 2px var(--sm-bg-elevated); }
+.face[data-singing] { z-index: 1; transform: translateY(-4px); }
+.face[data-singing] img { box-shadow: 0 0 0 2px var(--sm-accent); }
+
+.line { display: flex; align-items: center; gap: 8px; height: 20px; margin: 10px 0 0; color: var(--sm-text-primary); font-size: 13px; }
+.line > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line[data-error] { color: var(--sm-color-danger); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.primary,
+.secondary { min-height: 36px; padding: 7px 18px; border-radius: var(--sm-radius-pill); font-size: 13px; font-weight: 600; cursor: pointer; }
+/* 「暂停」「继续」「继续漫游」字数不同，宽度固定，旁边的按钮不移动。 */
+.primary { min-width: 104px; border: 0; background: var(--sm-accent); color: var(--sm-text-on-accent); }
+.secondary { border: 1px solid var(--glass-border-base); background: var(--glass-bg-base); color: var(--sm-text-secondary); }
+.secondary:hover:not(:disabled) { color: var(--sm-text-hover); background: var(--sm-bg-overlay); }
+.primary:disabled,
+.secondary:disabled { opacity: 0.45; cursor: default; }

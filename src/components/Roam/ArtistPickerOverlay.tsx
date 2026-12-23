@@ -21,6 +21,7 @@ interface ArtistPickerOverlayProps {
   /** 重开编辑时预置已选歌手，曲库由 store 在确认时决定是否复用。 */
   initialSelected: ArtistInfo[]
   sources: ProviderId[]
+  confirmLabel: string
   onConfirm(artists: ArtistInfo[]): void
   onClose(): void
 }
@@ -32,7 +33,7 @@ const DRAG_THRESHOLD = 5
  * 全屏选歌手画布。点选一位，相近的歌手从头像里长出来；选中的头像飞入底部已选栏。
  * 结构与推荐在 usePickerGraph，逐帧运动在 ArtistField，这里负责组装与手势。
  */
-export function ArtistPickerOverlay({ initialSelected, sources, onConfirm, onClose }: ArtistPickerOverlayProps) {
+export function ArtistPickerOverlay({ initialSelected, sources, confirmLabel, onConfirm, onClose }: ArtistPickerOverlayProps) {
   const pageTransition = usePageTransition()
   const tap = useFeedback('tapFeedbackMotion')
   const animated = useMotion('pageTransitionMotion')
@@ -267,7 +268,7 @@ export function ArtistPickerOverlay({ initialSelected, sources, onConfirm, onClo
       </motion.header>
 
       <motion.div className={styles.footer} initial={{ y: 28 }} animate={{ y: 0 }} transition={pageTransition(springGentle)}>
-        <PickerDock selected={selectedNodes} landing={landing} limit={MAX_ARTISTS} onRemove={toggle} onLocate={locate}
+        <PickerDock selected={selectedNodes} landing={landing} limit={MAX_ARTISTS} confirmLabel={confirmLabel} onRemove={toggle} onLocate={locate}
           onConfirm={() => { if (selectedArtists.length) onConfirm(selectedArtists) }} />
         <motion.button data-lg="" type="button" className={`${styles.round} ${styles.overview} no-drag`} onClick={() => field.current?.overview()} aria-label="查看全部歌手" title="查看全部歌手" whileTap={tap(tapScale)} transition={springSnappy}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" /></svg>

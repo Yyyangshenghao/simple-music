@@ -44,6 +44,7 @@ UI/UX 改动先读 [产品理念](../../PRODUCT.md)、[设计准则](../../DESIG
 | `window.ts` | 只读窗口状态,由主进程经 `useDesktopBridge` 推送 |
 | `window-close.ts` | Windows/Linux 关闭偏好与待确认状态，订阅主进程广播；持久化由主进程负责，应用内确认框在主可视层之外常驻 |
 | `recent.ts` / `likes.ts` | 最近播放持久化、在线平台红心状态与乐观更新 |
+| `roam-radio.ts` | 直接漫游：歌手、相近歌手开关、曲库与听过的歌。动作只在播放宿主执行，存档 `simplemusic-roam-radio` 在宿主分区；选歌规则在 `lib/roam-radio-pick.ts`，续歌与跳过统计在 `lib/roam-radio.ts`，快播完自动补歌与汽水听歌模式共用 `lib/radio-refill.ts` |
 | `roam.ts` / `shuange.ts` | 漫游开场歌手与保存歌单（画布结构在 `lib/artist-picker-graph.ts`，关系与挑选在 `lib/artist-discovery.ts`，逐帧运动在 `components/Roam/artist-field.ts`）、刷歌会话/自适应推荐状态 |
 | `sleep-timer.ts` / `update.ts` | 睡眠定时状态机、应用更新检查/下载任务 |
 | `apple-music-connection.ts` / `offline-cache.ts` | Apple Music 登录、订阅及连接状态；网易/QQ 下载队列，三首并发、目录快照、字节进度、暂停、取消和重试，保留最多 100 条终态记录 |

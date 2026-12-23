@@ -4,6 +4,7 @@ import { getShuangePlaybackSnapshot } from '../stores/shuange'
 import type { Track } from '../types/domain'
 import { isValidPermutation } from './queue-display'
 import { restoreLocalTrackUrls } from './local-track-urls'
+import { isRoamContext } from './roam-radio-context'
 
 /** 播放状态持久化:队列/当前曲/进度/音量落 localStorage,重启恢复为暂停态断点续播。 */
 
@@ -20,6 +21,8 @@ interface PersistedPlayback {
   /** 秒。 */
   position: number
   volume: number
+  /** 漫游的播放语境；重启后继续听时仍会自动续歌。 */
+  roamContext?: string
 }
 
 /** 序列化时剥掉已过期的解析 URL;播放时会重新走 getTrackUrl。 */
@@ -58,7 +61,7 @@ let serializedOrder: { order: number[]; length: number; json?: string } | null =
 export function savePlayback(): void {
   if (typeof localStorage === 'undefined') return
   const snapshot = getShuangePlaybackSnapshot()
-  const { queue, queueIndex, shuffleOrder } = snapshot ?? usePlaylistStore.getState()
+  const { queue, queueIndex, shuffleOrder, queueContextId } = snapshot ?? usePlaylistStore.getState()
   const { volume } = usePlayerStore.getState()
   const position = snapshot?.position ?? usePlayerStore.getState().position
   const data = {
@@ -66,6 +69,7 @@ export function savePlayback(): void {
     queueIndex,
     position,
     volume,
+    ...(isRoamContext(queueContextId) ? { roamContext: queueContextId } : {}),
   }
   try {
     if (serializedQueue?.queue !== queue) {
@@ -134,7 +138,7 @@ export function restorePlayback(): void {
     && Array.isArray(data.shuffleOrder)
     && isValidPermutation(data.shuffleOrder, queue.length)
     ? data.shuffleOrder : []
-  usePlaylistStore.setState({ queue, queueIndex, queueContextId: null, shuffleOrder })
+  usePlaylistStore.setState({ queue, queueIndex, queueContextId: isRoamContext(data.roamContext) ? data.roamContext : null, shuffleOrder })
   if (!track) return
   const position = typeof data.position === 'number' && data.position > 0 ? data.position : 0
   // 恢复为暂停态:不解析 URL 不自动播;点播放时 player.play() 检测到引擎无源,按断点重新加载
@@ -186,7 +190,7 @@ export function initPlaybackPersistence(): () => void {
     else if (s.status === 'playing' && s.position !== prev.position) scheduleSave(POSITION_SAVE_MS)
   })
   const stopQueue = usePlaylistStore.subscribe((s, prev) => {
-    if (s.queue !== prev.queue || s.queueIndex !== prev.queueIndex || s.shuffleOrder !== prev.shuffleOrder) scheduleSave(500)
+    if (s.queue !== prev.queue || s.queueIndex !== prev.queueIndex || s.shuffleOrder !== prev.shuffleOrder || s.queueContextId !== prev.queueContextId) scheduleSave(500)
   })
   window.addEventListener('beforeunload', savePlayback)
   let stopped = false

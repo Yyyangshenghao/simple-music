@@ -55,7 +55,6 @@
 }
 
 .roamHero .title { font-size: var(--sm-page-title-size); line-height: 1.25; }
-.roamHero .subtitle { max-width: 540px; margin: 8px 0 0; line-height: 1.75; }
 
 .roamHeroActions {
   min-width: 0;
@@ -65,6 +64,7 @@
 
 .scopeLabel { margin: 0 0 10px 2px; font-size: 11px; letter-spacing: 0.04em; }
 .roamHero .scopePicker { margin: 0; }
+.relatedToggle { margin-top: 16px; }
 .roamHero .pickBtn { max-width: none; margin-top: 16px; }
 
 .scopePicker {
@@ -166,6 +166,12 @@
 
 .pickBtn:disabled { opacity: 0.45; cursor: default; }
 
+/* 次要入口：想要一份固定歌单时才用。 */
+.playlistEntry { display: flex; align-items: flex-start; gap: 14px; margin: 0 2px; }
+.inner[data-starting] .playlistEntry { flex-direction: column; align-items: center; gap: 4px; margin-top: 20px; text-align: center; }
+.inner[data-starting] .playlistEntry button { margin-inline: auto; }
+.playlistEntry .editArtistsBtn:disabled { opacity: 0.45; cursor: default; }
+
 .entriesHeader {
   display: flex;
   align-items: center;
@@ -216,6 +222,11 @@
   color: var(--sm-color-danger);
 }
 
+/* 与榜单、歌手等页面的返回按钮同一位置。 */
+.back { margin: 12px 0 0 max(var(--sm-page-gutter), calc((100% - var(--sm-content-max-width)) / 2)); }
+.resultInner { padding-top: 16px; }
+.resultHeader .subtitle { margin-bottom: 0; }
+
 .resultHeader {
   display: flex;
   align-items: flex-start;
@@ -231,8 +242,7 @@
   gap: 8px;
 }
 
-.backBtn,
-.resetBtn {
+.resultBtn {
   padding: 6px 16px;
   font-size: 13px;
   color: var(--sm-text-secondary);
@@ -242,8 +252,7 @@
   cursor: pointer;
 }
 
-.backBtn:hover,
-.resetBtn:hover { color: var(--sm-text-hover); background: var(--glass-bg-card); }
+.resultBtn:hover { color: var(--sm-text-hover); background: var(--glass-bg-card); }
 
 .trackList { display: flex; flex-direction: column; }
 
@@ -262,23 +271,22 @@
   gap: 28px;
   width: min(600px, 100%);
   margin: 0 auto;
-  padding: 44px 40px 16px;
+  padding: 44px 40px 40px;
   box-sizing: border-box;
   text-align: center;
 }
 .inner[data-starting] .title { font-size: 34px; }
-.inner[data-starting] .subtitle { font-size: 14px; }
-/* 保存说明移到卡片末尾，展开时用的预留高度并入底部留白。 */
-.inner[data-starting] .roamHero > :last-child { margin-top: -10px; }
-.inner[data-starting] .roamHero > :last-child > button { margin-inline: auto; }
+.inner[data-starting] .roamHeroCopy ol { width: max-content; margin-inline: auto; text-align: left; }
 .inner[data-starting] .roamHeroActions { width: 100%; padding: 0; border-left: 0; }
 .inner[data-starting] .scopeLabel { margin-left: 0; }
 .inner[data-starting] .scopePicker { justify-content: center; }
+.inner[data-starting] .relatedToggle { display: flex; width: 200px; margin-inline: auto; }
 .inner[data-starting] .pickBtn { max-width: 320px; margin: 24px auto 0; }
 
-@media (max-height: 640px) {
+/* 矮窗口放不下竖排的指引与按钮，开始页改为左右两栏，保证主按钮不被播放栏挡住。 */
+@media (max-height: 760px) and (min-width: 761px) {
   .inner[data-starting] { padding-block: 8px; }
-  .inner[data-starting] .roamHero { gap: 20px; padding-block: 24px 4px; }
+  .inner[data-starting] .roamHero { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); gap: 32px; width: min(820px, 100%); padding: 28px 32px; }
   .inner[data-starting] .title { font-size: 28px; }
 }
 

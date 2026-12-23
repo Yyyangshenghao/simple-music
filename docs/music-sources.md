@@ -43,7 +43,7 @@ B 站直达输入不会进入其他平台的普通搜索。短链接与指定非
 
 刷歌按首选可用来源取候选，当前没有为每个平台建立独立推荐算法。汽水听歌模式使用独立的游客选曲，刷歌尚未接入这份供给。B 站无账号会话，也没有推荐供给。没有相似歌手接口的平台，漫游按名字查询 QQ 音乐的公开相似歌手（无需登录），再回到原平台匹配同名歌手，并用曲库里的合作歌手补充；QQ 未启用时也会发出这项查询，见 [artist-discovery](../src/lib/artist-discovery.ts)。
 
-代码入口见[歌单管理](../src/lib/platform-playlists.ts)、[红心](../src/stores/likes.ts)、[漫游](../src/stores/roam.ts)、[刷歌供给](../src/lib/shuange-feed.ts)和[QQ 继续发现](../src/components/Player/QueueDiscovery.tsx)。
+代码入口见[歌单管理](../src/lib/platform-playlists.ts)、[红心](../src/stores/likes.ts)、[直接漫游](../src/stores/roam-radio.ts)、[漫游歌单](../src/stores/roam.ts)、[刷歌供给](../src/lib/shuange-feed.ts)和[QQ 继续发现](../src/components/Player/QueueDiscovery.tsx)。
 
 ## 音频、歌词与保存
 
