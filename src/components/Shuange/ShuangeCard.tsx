@@ -106,13 +106,15 @@ export function ShuangeCard({ track, switching, onExit }: ShuangeCardProps) {
     return () => observer.disconnect()
   }, [track.name])
 
+  const lyricLine = currentLine || (switching ? '先等一拍，马上开唱' : '')
+
   return (
     <article className={styles.card}>
       {cover && <div className={styles.backdrop} style={{ backgroundImage: `url("${cover}")` }} aria-hidden="true" />}
       <div className={styles.backdropShade} aria-hidden="true" />
 
       <header className={styles.header}>
-        <div className={styles.eyebrow}><span>DISCOVERY CUT</span><i /><SourceName source={track.source} /></div>
+        <div className={styles.eyebrow}><span>刷歌</span><i /><SourceName source={track.source} /></div>
         <motion.button
           type="button"
           className={`${styles.refreshAction} no-drag`}
@@ -157,7 +159,7 @@ export function ShuangeCard({ track, switching, onExit }: ShuangeCardProps) {
           </h1>
           <p className={styles.artist}>{track.artist || '未知歌手'}</p>
 
-          <div className={styles.lyric} aria-live="polite">
+          <div className={styles.lyric} data-empty={!lyricLine || undefined} aria-live="polite">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`${trackKey(track)}-${currentIndex}`}
@@ -166,7 +168,7 @@ export function ShuangeCard({ track, switching, onExit }: ShuangeCardProps) {
                 exit={{ opacity: 0, y: -10 }}
                 transition={pageTransition({ duration: 0.24 })}
               >
-                <strong>{currentLine || (switching ? '先等一拍，马上开唱' : '听听这一段')}</strong>
+                {lyricLine && <strong>{lyricLine}</strong>}
                 {nextLine && <span>{nextLine}</span>}
               </motion.div>
             </AnimatePresence>

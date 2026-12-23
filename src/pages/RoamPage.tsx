@@ -102,6 +102,9 @@ export function RoamPage() {
     })
     .filter(item => playlistIsAvailable(item.playlist, enabledSources))
 
+  // 还没选歌手也没有存档：整页只有选择卡，居中放大作为开始页。
+  const starting = entries.length === 0 && availableSavedPlaylists.length === 0
+
   const totalTracks = entries.reduce((n, e) => n + e.tracks.length, 0)
   const anyLoading = entries.some((e) => e.loading)
 
@@ -230,7 +233,7 @@ export function RoamPage() {
 
   return (
     <div className={`${styles.page} ${pageScroll.viewport}`}>
-      <div className={styles.inner}>
+      <div className={styles.inner} data-starting={starting || undefined}>
         <motion.div
           className={styles.roamHero}
           variants={fadeRise}
@@ -243,7 +246,7 @@ export function RoamPage() {
             <p className={styles.subtitle}>
               选择喜欢的歌手，生成你的漫游歌单。
             </p>
-            <RoamSaveHelp />
+            {!starting && <RoamSaveHelp />}
           </div>
           <div className={styles.roamHeroActions}>
             <span className={styles.scopeLabel}>候选范围</span>
@@ -295,6 +298,7 @@ export function RoamPage() {
               </motion.button>
             )}
           </div>
+          {starting && <RoamSaveHelp />}
         </motion.div>
 
         {!drafting && availableSavedPlaylists.map((saved, index) => {

@@ -2,21 +2,19 @@ import type { ReactNode, RefObject } from 'react'
 import { useProgressiveCount } from '../hooks/useProgressiveCount'
 import styles from './LibraryShelf.module.css'
 
-export { AppPlaylistsTag } from '../components/ui/AppPlaylistsTag'
-
 /** 我的库里的歌单架：应用歌单与平台歌单共用的外框、头部与操作组，主体由调用方决定。 */
 export function LibraryShelf({ label, identity, actions, children }: {
   label: string
-  identity: ReactNode
+  identity?: ReactNode
   actions?: ReactNode
   children: ReactNode
 }) {
   return (
     <section className={styles.shelf} aria-label={label}>
-      <header className={styles.header}>
+      {(identity || actions) && <header className={styles.header}>
         {identity}
         {actions && <div className={styles.actions}>{actions}</div>}
-      </header>
+      </header>}
       {children}
     </section>
   )
@@ -47,6 +45,10 @@ export function ShelfMessage({ children, action, alert = false }: { children: Re
     <p>{children}</p>
     {action && <button type="button" className={`${styles.pillButton} no-drag`} onClick={action.onClick}>{action.label}</button>}
   </div>
+}
+
+export function ShelfCount({ children }: { children: ReactNode }) {
+  return <span className={styles.count}>{children}</span>
 }
 
 export function ShelfCreateButton({ onClick, disabled }: { onClick(): void; disabled?: boolean }) {

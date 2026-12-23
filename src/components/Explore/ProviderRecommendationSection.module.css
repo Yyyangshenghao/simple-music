@@ -128,7 +128,10 @@
 
 .stage > div:first-child { flex-shrink: 0; }
 
-.topInfo { width: min(190px, 22vw); }
+.stage[data-feed-only] { gap: 48px; padding-left: 24px; }
+
+.topInfo { flex-shrink: 0; width: min(190px, 22vw); }
+
 .eyebrow { margin: 0 0 7px; color: var(--sm-text-secondary); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
 .topName { margin: 0; color: var(--sm-text-primary); font-size: 16px; font-weight: 700; line-height: 1.35; }
 .topDesc { margin: 7px 0 0; color: var(--sm-text-secondary); font-size: 11px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -156,9 +159,20 @@
   font-size: 13px;
 }
 
+/* 牌堆右侧的平铺歌单：只占一行，列数随宽度增减，放不下的不渲染。 */
+.side { container: recommendation-side / inline-size; flex: 1; min-width: 0; }
+.sideGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 4px; }
+@container recommendation-side (max-width: 859.9px) { .sideGrid > :nth-child(n + 6) { display: none; } }
+@container recommendation-side (max-width: 715.9px) { .sideGrid > :nth-child(n + 5) { display: none; } }
+@container recommendation-side (max-width: 571.9px) { .sideGrid > :nth-child(n + 4) { display: none; } }
+@container recommendation-side (max-width: 427.9px) { .sideGrid > :nth-child(n + 3) { display: none; } }
+@container recommendation-side (max-width: 283.9px) { .sideGrid > :nth-child(n + 2) { display: none; } }
+@container recommendation-side (max-width: 139.9px) { .sideGrid { display: none; } }
+
 @media (max-width: 900px) {
   .content { align-items: flex-start; flex-direction: column; }
   .stage { width: 100%; justify-content: center; padding-left: 0; }
+  .stage[data-feed-only] { padding-left: 0; }
   .topInfo { width: 180px; }
 }
 .header:empty { display: none; }

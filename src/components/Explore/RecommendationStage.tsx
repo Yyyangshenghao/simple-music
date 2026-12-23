@@ -13,6 +13,7 @@ import type {
 import { useNavigationStore } from '../../stores/navigation'
 import type { Playlist, Track } from '../../types/domain'
 import { HeroCard } from './HeroCard'
+import { PlaylistCard } from './PlaylistCard'
 import { Stack } from './Stack'
 import styles from './ProviderRecommendationSection.module.css'
 import { usePageTransition } from '../../hooks/useMotion'
@@ -33,6 +34,15 @@ function recommendationScope(surface: RecommendationSurface, day = qqDay()): str
 function discoveryPlaylists(playlists: Playlist[]): Playlist[] {
   // 网易云私人雷达已有独立入口，不重复放入发现歌单牌堆。
   return playlists.filter((playlist) => playlist.source !== 'netease' || String(playlist.id) !== '3136952023')
+}
+
+// 只有歌单推荐的平台（酷狗）牌堆右侧会空出一半；从首批推荐末尾固定留几张平铺在那里，不进牌堆，两边不重复。
+const SIDE_COUNT = 6
+const SIDE_MIN_FEED = 18
+function splitFeed(playlists: Playlist[], withSide: boolean): { deck: Playlist[]; side: Playlist[] } {
+  const all = discoveryPlaylists(playlists)
+  if (!withSide || all.length < SIDE_MIN_FEED) return { deck: all, side: [] }
+  return { deck: all.slice(0, -SIDE_COUNT), side: all.slice(-SIDE_COUNT) }
 }
 
 function isEmptyPage(page: RecommendationPage): boolean {
@@ -72,13 +82,14 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
     return page ? [[surface.id, { surface, source, status: isEmptyPage(page) ? 'empty' : 'ready', data: page } as SurfaceResult]] : []
   }))
   const feedSurface = surfaces.find((surface) => surface.kind === 'playlist-feed')
+  const feedOnly = !!feedSurface && surfaces.length === 1 && !extraCards
   const cachedFeed = feedSurface ? getCachedProviderData<RecommendationPage>(source, `recommendation:${feedSurface.id}:root`) : undefined
   const savedDeck = deckSnapshots.get(source)
   const initialDeck = cachedFeed && savedDeck?.page === cachedFeed ? savedDeck : undefined
   const [results, setResults] = useState<Record<string, SurfaceResult>>(cachedResults)
   const [pool, setPool] = useState<StackPoolState<Playlist>>(() => {
     if (initialDeck) return initialDeck.pool
-    return cachedFeed?.content.type === 'playlists' ? createPool(discoveryPlaylists(cachedFeed.content.playlists)) : EMPTY_POOL
+    return cachedFeed?.content.type === 'playlists' ? createPool(splitFeed(cachedFeed.content.playlists, feedOnly).deck) : EMPTY_POOL
   })
   const [dealId, setDealId] = useState(0)
   const sessionRef = useRef(0)
@@ -110,7 +121,7 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
       if (surface.kind === 'playlist-feed' && page.content.type === 'playlists') {
         const saved = !force && deckSnapshots.get(source)
         if (!saved || saved.page !== page) {
-          setPool(createPool(discoveryPlaylists(page.content.playlists)))
+          setPool(createPool(splitFeed(page.content.playlists, feedOnly).deck))
           nextCursorRef.current = page.nextCursor
         }
       }
@@ -123,7 +134,7 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
         error: providerErrorOf(source, error),
       })
     }
-  }, [commit, provider, source])
+  }, [commit, feedOnly, provider, source])
 
   useEffect(() => {
     const session = ++sessionRef.current
@@ -199,6 +210,7 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
     || Object.values(results).some((result) => result.status === 'loading')
   const top = pool.hand.at(-1) ?? null
   const feedPage = feedSurface ? results[feedSurface.id]?.data : null
+  const side = feedPage?.content.type === 'playlists' ? splitFeed(feedPage.content.playlists, feedOnly).side : []
   useLayoutEffect(() => {
     if (feedPage && getCachedProviderData(source, `recommendation:${feedSurface?.id}:root`) === feedPage) {
       deckSnapshots.set(source, { page: feedPage, pool, nextCursor: nextCursorRef.current })
@@ -268,7 +280,7 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
         )}
 
         {pool.hand.length > 0 && (
-          <div className={styles.stage}>
+          <div className={styles.stage} data-feed-only={feedOnly || undefined}>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={dealId}
@@ -295,6 +307,15 @@ export const RecommendationStage = memo(function RecommendationStage({ source, o
                 >
                   ↻ 换一叠
                 </button>
+              </div>
+            )}
+            {side.length > 0 && (
+              <div className={styles.side}>
+                <div className={styles.sideGrid}>
+                  {side.map((playlist) => (
+                    <PlaylistCard key={`${playlist.source}:${String(playlist.id)}`} playlist={playlist} onClick={() => onPreview(playlist)} quiet />
+                  ))}
+                </div>
               </div>
             )}
           </div>

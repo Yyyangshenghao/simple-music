@@ -100,7 +100,6 @@ export function Stack({ cards, onSwipe, onCardClick }: StackProps) {
                 ? <img className={styles.cover} src={sizedImage(pl.cover, 520)} alt="" draggable={false} loading="lazy" />
                 : <span className={styles.coverFallback} />}
               <SourceBadge source={pl.source} className={styles.sourceBadge} />
-              <span className={styles.nameOverlay}>{pl.name}</span>
             </motion.button>
           </CardRotate>
         )

@@ -62,13 +62,19 @@ export function SproutPanel({ ref, anchor, children, ...rest }: SproutPanelProps
   useLayoutEffect(() => {
     const panel = element.current
     if (present || !remove) return
+    // 子组件的布局副作用先于 AnimatePresence 登记退场执行，此时同步移除会被忽略，菜单会一直留着。
+    const removeAfterCommit = () => {
+      let cancelled = false
+      queueMicrotask(() => { if (!cancelled) remove() })
+      return () => { cancelled = true }
+    }
     const from = latestAnchor.current()
-    if (!panel || !from || !sproutAllowed()) { remove(); return }
+    if (!panel || !from || !sproutAllowed()) return removeAfterCommit()
     // 收回途中不再响应指针与键盘。
     panel.inert = true
     panel.style.animation = 'none'
     const box = panel.getBoundingClientRect()
-    if (!box.width || !box.height) { remove(); return }
+    if (!box.width || !box.height) return removeAfterCommit()
     settleGlass(panel, glassPanelMotion.close)
     const timing = { duration: glassPanelMotion.close, easing: glassPanelMotion.shrink, fill: 'forwards' } as const
     const shrink = panel.animate([{ transformOrigin: '0 0', transform: 'translate(0px, 0px) scale(1, 1)' }, collapsedFrame(from, box)], timing)

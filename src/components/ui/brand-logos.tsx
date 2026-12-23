@@ -1,7 +1,7 @@
 // 平台图标统一用官方 App 图标的方形原图，由 .logo 统一裁成圆角方形：
 // - 网易云音乐、酷狗音乐、汽水音乐：App Store 中国区官方上架图标（mzstatic.com）
 // - QQ音乐、Apple Music：Google Play 官方上架图标（QQ 原图透明底，铺白底与 App Store 版一致）
-// - 哔哩哔哩：官方 App 图标当前为活动版，改用官方 bilibili 字标（Wikimedia Commons「Bilibili 2023.svg」，公有领域）置于品牌粉 #FB7299 方底
+// - 哔哩哔哩：官方 App 图标当前为活动版，改用官方 bilibili 字标（Wikimedia Commons「Bilibili 2023.svg」，公有领域）置于品牌粉 #FB7299 方底；小尺寸徽标用 BilibiliMark
 // - Apple：Simple Icons（CC0），https://simpleicons.org/icons/apple（仅作 SourceName 里的文字标）
 import styles from './brand-logos.module.css'
 
@@ -24,6 +24,20 @@ export const AppleMusicIcon = brandImage(appleMusicUrl)
 export const KugouLogo = brandImage(kugouUrl)
 export const QishuiLogo = brandImage(qishuiUrl)
 export const BilibiliLogo = brandImage(bilibiliUrl)
+
+/** 哔哩哔哩小图标：字标缩到 14px 会糊成一团，徽标与角标改用小电视图形。 */
+export function BilibiliMark({ className }: { className?: string }) {
+  return (
+    <svg className={className ? `${styles.logo} ${className}` : styles.logo} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect width="24" height="24" fill="#FB7299" />
+      <g fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m8.5 4.5 2.3 2.6m4.7-2.6-2.3 2.6" />
+        <rect x="4" y="7.6" width="16" height="11.4" rx="3" />
+        <path d="M8.8 12v2.2m6.4-2.2v2.2" />
+      </g>
+    </svg>
+  )
+}
 
 export function AppleLogo({ className }: { className?: string }) {
   return (

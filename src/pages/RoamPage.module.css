@@ -247,6 +247,41 @@
 
 .trackList { display: flex; flex-direction: column; }
 
+/* 开始页：选择卡居中放大，视觉重心略高于正中。 */
+.inner[data-starting] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(100% - var(--sm-topbar-height, 0px) - var(--sm-player-clearance, 0px));
+  padding-block: 20px 44px;
+  box-sizing: border-box;
+}
+.inner[data-starting] .roamHero {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 28px;
+  width: min(600px, 100%);
+  margin: 0 auto;
+  padding: 44px 40px 16px;
+  box-sizing: border-box;
+  text-align: center;
+}
+.inner[data-starting] .title { font-size: 34px; }
+.inner[data-starting] .subtitle { font-size: 14px; }
+/* 保存说明移到卡片末尾，展开时用的预留高度并入底部留白。 */
+.inner[data-starting] .roamHero > :last-child { margin-top: -10px; }
+.inner[data-starting] .roamHero > :last-child > button { margin-inline: auto; }
+.inner[data-starting] .roamHeroActions { width: 100%; padding: 0; border-left: 0; }
+.inner[data-starting] .scopeLabel { margin-left: 0; }
+.inner[data-starting] .scopePicker { justify-content: center; }
+.inner[data-starting] .pickBtn { max-width: 320px; margin: 24px auto 0; }
+
+@media (max-height: 640px) {
+  .inner[data-starting] { padding-block: 8px; }
+  .inner[data-starting] .roamHero { gap: 20px; padding-block: 24px 4px; }
+  .inner[data-starting] .title { font-size: 28px; }
+}
+
 @media (max-width: 760px) {
   .inner { width: calc(100% - 28px); padding-top: 20px; }
   .roamHero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px; }

@@ -97,8 +97,26 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
 }
 
+/* 平台没给封面：用榜名代替，底色取氛围色，避免一块空白灰底。 */
 .coverFallback {
-  background: var(--sm-bg-elevated);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 8px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ambient-1) 34%, var(--sm-bg-base)), color-mix(in srgb, var(--ambient-2) 22%, var(--sm-bg-base)));
+  color: var(--sm-text-primary);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.coverFallback > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .playBtn {

@@ -58,7 +58,8 @@
   --sm-rail-max-width: var(--sm-content-max-width);
   /* 库、搜索、详情等同级功能页的共用起线与页头；设置页沿用自身布局，不引用这组变量。 */
   --sm-page-inline: max(var(--sm-page-gutter), calc((100% - var(--sm-content-max-width)) / 2));
-  --sm-page-top: 28px;
+  /* 各主页面标题的垂直中心统一在顶栏下方约 47px，切页时标题不跳动。 */
+  --sm-page-top: 20px;
   --sm-page-title-size: 26px;
   /* 无边框窗口（Windows/Linux）右上角自绘三个 44px 窗口按钮 + 8px 间隔，
      顶栏右侧据此留白；改 WindowChrome 的按钮尺寸时同步这里。 */

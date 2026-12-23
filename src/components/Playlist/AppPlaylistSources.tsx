@@ -21,7 +21,8 @@ export function AppPlaylistSources({ tracks, compact = false, selected = null, o
     {sources.map(({ source, count }) => {
       const content = <>
         <SourceBadge source={source} compact={compact} showInactive displayMode="always" />
-        <span className={styles.count}>{count}{!compact && ' 首'}</span>
+        {/* 只有一个来源时数量等于歌单总数，旁边已经写了。 */}
+        {sources.length > 1 && <span className={styles.count}>{count}{!compact && ' 首'}</span>}
       </>
       return onSelect
         ? <button type="button" className={`${styles.source} no-drag`} key={source} aria-pressed={selected === source}
