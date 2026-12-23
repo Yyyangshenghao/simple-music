@@ -278,6 +278,8 @@ export interface PerformanceFlags {
   /** 播放栏底部随低频能量呼吸的氛围辉光。辉光垫在毛玻璃面板后方,
    *  每次能量变化都会迫使面板 backdrop-filter 重新取样,是播放期间的持续 GPU 负载。 */
   audioGlowEffect: boolean
+  /** 页面内容在顶栏与播放栏处渐隐。整页遮罩需要与窗口等大的离屏缓冲，是显存大头；关闭后内容在两栏边缘直接截止。 */
+  edgeFadeEffect: boolean
 }
 /** 界面风格：面板、菜单与弹窗的表面统一切换。plain=实底无模糊，frosted=毛玻璃，liquid=通透流体玻璃。 */
 export type SurfaceStyle = 'plain' | 'frosted' | 'liquid'

@@ -336,6 +336,18 @@ describe('动效设置的实际生效状态', () => {
     expect(html.indexOf('游戏模式')).toBeGreaterThan(html.indexOf('音频辉光'))
   })
 
+  it('边缘渐隐放在动效分组内，不受动效预设影响，也不改变预设匹配', () => {
+    useSettingsStore.getState().setPerformance({ edgeFadeEffect: false })
+    useSettingsStore.getState().applyPerformancePreset('standard')
+    const html = visualMarkup()
+    expect(useSettingsStore.getState().performance.edgeFadeEffect).toBe(false)
+    expect(html).toMatch(/<button[^>]*aria-checked="true"[^>]*>(?:<[^>]*>)*标准</)
+    const motion = html.slice(html.indexOf('id="settings-detail-motion"'), html.indexOf('id="settings-detail-game"'))
+    expect(effectSwitch(motion, '边缘渐隐')).toContain('aria-checked="false"')
+    expect(motion).toContain('data-effect="edgeFadeEffect"')
+    useSettingsStore.getState().setPerformance({ edgeFadeEffect: true })
+  })
+
   it('关闭流体背景只暂停鼠标跟随，保留跟随偏好供重新开启时恢复', () => {
     useSettingsStore.setState((state) => ({ performance: { ...state.performance, bgFluidMotion: false, bgPointerMotion: true } }))
     const html = visualMarkup()

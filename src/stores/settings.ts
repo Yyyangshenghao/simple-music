@@ -101,6 +101,7 @@ export const DEFAULT_PERFORMANCE: PerformanceFlags = {
   cardSpotlightEffect: true,
   gradientTextMotion: true,
   audioGlowEffect: true,
+  edgeFadeEffect: true,
 }
 
 function normalizeLyrics3dFpsCap(fps: number): number {
@@ -117,8 +118,8 @@ export function controlMotionFlags(enabled: boolean): Record<(typeof CONTROL_MOT
   return Object.fromEntries(CONTROL_MOTION_KEYS.map(key => [key, enabled])) as Record<(typeof CONTROL_MOTION_KEYS)[number], boolean>
 }
 
-/** 动效预设控制界面与装饰效果；界面风格与 3D 歌词保持独立。 */
-export const PERFORMANCE_PRESETS: Record<PerformancePreset, PerformanceFlags> = {
+/** 动效预设控制界面与装饰效果；界面风格、边缘渐隐与 3D 歌词保持独立。 */
+export const PERFORMANCE_PRESETS: Record<PerformancePreset, Omit<PerformanceFlags, 'edgeFadeEffect'>> = {
   standard: { pageTransitionMotion: true, ...controlMotionFlags(true), smoothScrollMotion: true, lyricsLineMotion: true, textRevealMotion: true, lyricsWordMotion: true, bgFluidMotion: true, bgPointerMotion: true, cardTiltEffect: true, cardSpotlightEffect: true, gradientTextMotion: true, audioGlowEffect: true },
   simple: { pageTransitionMotion: true, ...controlMotionFlags(true), smoothScrollMotion: true, lyricsLineMotion: true, textRevealMotion: false, lyricsWordMotion: true, bgFluidMotion: false, bgPointerMotion: false, cardTiltEffect: true, cardSpotlightEffect: true, gradientTextMotion: true, audioGlowEffect: true },
   minimal: { pageTransitionMotion: false, ...controlMotionFlags(false), smoothScrollMotion: false, lyricsLineMotion: false, textRevealMotion: false, lyricsWordMotion: false, bgFluidMotion: false, bgPointerMotion: false, cardTiltEffect: false, cardSpotlightEffect: false, gradientTextMotion: false, audioGlowEffect: false },

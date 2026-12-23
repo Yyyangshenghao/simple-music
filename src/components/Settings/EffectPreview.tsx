@@ -4,7 +4,7 @@ import styles from './EffectPreview.module.css'
 
 export type PreviewEffect = Extract<keyof PerformanceFlags,
   'textRevealMotion' | 'lyricsWordMotion' | 'cardTiltEffect' | 'cardSpotlightEffect'
-  | 'gradientTextMotion' | 'audioGlowEffect' | 'bgFluidMotion' | 'bgPointerMotion'
+  | 'gradientTextMotion' | 'audioGlowEffect' | 'edgeFadeEffect' | 'bgFluidMotion' | 'bgPointerMotion'
   | 'pageTransitionMotion' | 'smoothScrollMotion' | 'lyricsLineMotion'
   | 'tapFeedbackMotion' | 'hoverLiftMotion' | 'toggleMotion' | 'indicatorMotion' | 'sliderMotion' | 'dragMotion' | 'iconMotion' | 'popoverSproutMotion' | 'queueSplitMotion'>
 
@@ -82,7 +82,7 @@ export function EffectPreview({ effect }: { effect: PreviewEffect }) {
         <span className={styles.sproutShape}><i /><i /><i /></span>
         <span className={styles.sproutMic} />
       </span>}
-      {effect === 'smoothScrollMotion' && <span className={styles.scrollView}>
+      {(effect === 'smoothScrollMotion' || effect === 'edgeFadeEffect') && <span className={styles.scrollView} data-fade={effect === 'edgeFadeEffect' || undefined}>
         <span className={styles.scrollList}>{Array.from({ length: 8 }, (_, index) => <i key={index} data-target={index === 5 || undefined} />)}</span>
       </span>}
       {effect === 'lyricsLineMotion' && <span className={styles.lineView}>

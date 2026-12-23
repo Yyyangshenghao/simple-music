@@ -342,6 +342,7 @@ const MOTION_EFFECTS: EffectItem[] = [
   { key: 'cardSpotlightEffect', label: '卡片跟手光斑', hint: '光斑沿卡片表面跟随鼠标，可独立于倾斜启用' },
   { key: 'gradientTextMotion', label: '标题流光', hint: '页面标题的渐变流动与呼吸' },
   { key: 'audioGlowEffect', label: '音频辉光', hint: '播放栏辉光随低频呼吸，关闭可减少持续渲染' },
+  { key: 'edgeFadeEffect', label: '边缘渐隐', hint: '页面内容滚到顶栏和播放栏时逐渐淡出；关闭后在边缘直接截止，可降低内存与显卡占用。不随动效预设改变。' },
 ]
 
 const CONTROL_EFFECTS: EffectItem[] = [
