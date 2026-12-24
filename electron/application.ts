@@ -9,7 +9,7 @@ import {
   returnFromMiniPlayer
 } from './modules/overlay-manager'
 import { unregisterHotkeys } from './modules/hotkey-manager'
-import { createTray, destroyTray, updateTrayPlayback } from './modules/tray-manager'
+import { attachWindowsTaskbar, createTray, destroyTray, updateTrayPlayback } from './modules/tray-manager'
 import { registerIpc } from './ipc'
 import { getGameMode, setGameMode, clearGameModeOverlayRestore } from './modules/game-mode'
 import { attachWindowClose } from './modules/window-close'
@@ -27,6 +27,7 @@ let quitTimeout: ReturnType<typeof setTimeout> | undefined
 function createPlayerWindow(port: number, token: string): void {
   const win = createMainWindow(port, token)
   attachPlaybackUi(win)
+  if (process.platform === 'win32') attachWindowsTaskbar(win)
   // Dock、托盘或设置菜单显示主窗口时，统一结束游戏模式。
   win.on('show', () => {
     const mode = getGameMode()

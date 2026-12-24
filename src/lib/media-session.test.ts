@@ -207,3 +207,19 @@ describe('系统媒体键开关', () => {
     stop()
   })
 })
+
+it('系统快进和快退遵守歌曲时长与系统指定的步长', async () => {
+  const handlers = new Map<string, MediaSessionActionHandler>()
+  vi.stubGlobal('navigator', { mediaSession: {
+    setPositionState: vi.fn(),
+    setActionHandler: (action: string, handler: MediaSessionActionHandler) => handlers.set(action, handler)
+  } })
+  const { initMediaSession } = await import('./media-session')
+  const stop = initMediaSession()
+  Object.assign(h.player, { currentTrack: { name: 'Test' }, position: 4, duration: 12 })
+  handlers.get('seekbackward')?.({ action: 'seekbackward' })
+  handlers.get('seekforward')?.({ action: 'seekforward', seekOffset: 3 })
+  handlers.get('seekforward')?.({ action: 'seekforward' })
+  expect(h.seek.mock.calls).toEqual([[0], [7], [12]])
+  stop()
+})

@@ -112,6 +112,7 @@ export interface TrayPlaybackState {
   position?: number
   /** 快照时刻（Date.now()）。 */
   positionAt?: number
+  rate?: number
   /** 总时长（秒）。 */
   duration?: number
   /** 当前曲目可红心（音源支持且已登录）。 */
