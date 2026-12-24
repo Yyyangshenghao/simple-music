@@ -57,7 +57,8 @@ export function initTraySync(): () => void {
     // 跳转表现为单次大跨度；播放中再按时间校验，卡顿缓冲导致的累计偏差也会重新对齐。
     const jumped = Math.abs(state.position - previous.position) > SEEK_DRIFT_SECONDS
     const drifted = snapshot.playing && Math.abs(state.position - snapshot.position - (Date.now() - snapshot.at) * state.rate / 1000) > SEEK_DRIFT_SECONDS * 2
-    if (jumped || drifted || !snapshot.playing) push()
+    const pausedSeek = desktop.platform === 'win32' && state.currentTrack && state.status === 'paused'
+    if (jumped || drifted || pausedSeek) push()
   })
   const stopQueue = usePlaylistStore.subscribe((state, previous) => {
     if (state.queue !== previous.queue) push()

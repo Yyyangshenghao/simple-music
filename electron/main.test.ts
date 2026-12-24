@@ -57,7 +57,7 @@ vi.mock('./modules/overlay-manager', () => ({
   positionDesktopLyricsWindow: vi.fn(), positionWallpaperWindow: vi.fn()
 }))
 vi.mock('./modules/hotkey-manager', () => ({ unregisterHotkeys: vi.fn() }))
-vi.mock('./modules/tray-manager', () => ({ createTray: h.createTray, destroyTray: vi.fn(), updateTrayPlayback: vi.fn() }))
+vi.mock('./modules/tray-manager', () => ({ attachWindowsTaskbar: vi.fn(), createTray: h.createTray, destroyTray: vi.fn(), updateTrayPlayback: vi.fn() }))
 
 async function flush() {
   await new Promise<void>((resolve) => setTimeout(resolve, 0))
