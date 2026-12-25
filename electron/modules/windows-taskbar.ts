@@ -1,31 +1,18 @@
 import { createRequire } from 'node:module'
-import { nativeImage, nativeTheme, type BrowserWindow, type ThumbarButton } from 'electron'
+import { nativeImage, nativeTheme, screen, type BrowserWindow, type NativeImage, type ThumbarButton } from 'electron'
 import type { TrayPlaybackState } from '../../src/types/ipc'
+import { drawTaskbarIcon, type TaskbarIcon } from './windows-taskbar-icons'
 
 type Control = (action: string, value?: number) => void
 
-// 以 BGRA 格式绘制透明图标，随 Windows 主题切换前景色。
-function icon(shape: string, dark: boolean) {
-  const pixels = Buffer.alloc(32 * 32 * 4)
-  const color = dark ? 255 : 32
-  for (let y = 0; y < 32; y++) {
-    for (let x = 0; x < 32; x++) {
-      const u = shape === 'prev' || shape === 'back' ? 31 - x : x
-      const v = Math.abs(y - 15.5)
-      const double = shape === 'prev' || shape === 'next'
-      const inside = shape === 'pause'
-        ? v < 11 && ((x >= 7 && x < 13) || (x >= 19 && x < 25))
-        : double
-          ? u >= 4 && u < 28 && v < 10 - ((u - 4) % 12) * 0.8
-          : u >= 8 && u < 26 && v < (26 - u) * 0.62
-      if (inside) {
-        const offset = (y * 32 + x) * 4
-        pixels.fill(color, offset, offset + 3)
-        pixels[offset + 3] = 255
-      }
-    }
-  }
-  return nativeImage.createFromBitmap(pixels, { width: 32, height: 32 })
+const APP_NAME = 'Simple Music'
+/** 系统按百分比整数绘制进度，更密的刷新不会产生任何画面变化。 */
+const PROGRESS_STEPS = 100
+const MIN_PROGRESS_DELAY_MS = 50
+
+/** 缩略图按钮在 100% 缩放下为 16px，按任务栏所在主屏的缩放取实际像素。 */
+function iconSize(): number {
+  return Math.max(16, Math.min(64, Math.round(16 * screen.getPrimaryDisplay().scaleFactor)))
 }
 
 function taskbarMessage(): number {
@@ -44,19 +31,56 @@ export function attachTaskbar(win: BrowserWindow, initial: TrayPlaybackState, co
   let pending: ReturnType<typeof setTimeout> | undefined
   let retries = 0
   let state = initial
-  let timer: ReturnType<typeof setInterval> | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
   let previous = ''
+  let previousProgress = ''
+  let previousTitle = ''
+  let iconKey = ''
+  const icons = new Map<TaskbarIcon, NativeImage>()
+  const icon = (name: TaskbarIcon, size: number, dark: boolean) => {
+    let image = icons.get(name)
+    if (!image) {
+      image = nativeImage.createFromBitmap(drawTaskbarIcon(name, size, dark), { width: size, height: size })
+      icons.set(name, image)
+    }
+    return image
+  }
   const position = () => {
     const elapsed = state.playing && state.positionAt ? Math.max(0, Date.now() - state.positionAt) / 1000 : 0
     return (state.position ?? 0) + elapsed * (state.rate ?? 1)
   }
+  /** 只在百分比或状态变化时调用系统接口；播放中睡到下一个百分点，窗口隐藏时完全不计时。 */
   const progress = () => {
+    clearTimeout(timer)
+    timer = undefined
     if (!ready || win.isDestroyed()) return
     const duration = state.duration ?? 0
-    if (!state.hasTrack || duration <= 0) return win.setProgressBar(-1)
-    const fraction = Math.min(1, position() / duration)
-    win.setProgressBar(fraction, { mode: 'normal' })
-    if (!state.playing) win.setProgressBar(fraction, { mode: 'paused' })
+    const active = state.hasTrack && duration > 0
+    const current = position()
+    const step = active ? Math.min(PROGRESS_STEPS, Math.floor(current / duration * PROGRESS_STEPS)) : -1
+    const key = `${step}/${state.playing}`
+    if (key !== previousProgress) {
+      previousProgress = key
+      // 加半格，避免系统侧截断小数时少一个百分点。
+      const value = Math.min(1, (step + 0.5) / PROGRESS_STEPS)
+      if (!active) win.setProgressBar(-1)
+      else {
+        win.setProgressBar(value, { mode: 'normal' })
+        if (!state.playing) win.setProgressBar(value, { mode: 'paused' })
+      }
+    }
+    if (active && state.playing && step < PROGRESS_STEPS) {
+      const next = (step + 1) / PROGRESS_STEPS * duration
+      timer = setTimeout(progress, Math.max(MIN_PROGRESS_DELAY_MS, Math.ceil((next - current) / (state.rate ?? 1) * 1000)))
+    }
+  }
+  /** 窗口标题显示在缩略图顶部和 Alt+Tab 中。 */
+  const title = () => {
+    if (win.isDestroyed()) return
+    const next = (state.hasTrack && [state.title, state.artist].filter(Boolean).join(' - ')) || APP_NAME
+    if (next === previousTitle) return
+    previousTitle = next
+    win.setTitle(next)
   }
   const seek = (seconds: number) => {
     control('seek', Math.max(0, Math.min(state.duration ?? 0, position() + seconds)))
@@ -64,13 +88,19 @@ export function attachTaskbar(win: BrowserWindow, initial: TrayPlaybackState, co
   const render = () => {
     if (!ready || win.isDestroyed()) return
     progress()
-    const dark = nativeTheme.shouldUseDarkColors
+    // 任务栏跟随系统主题，与应用主题可以不同。
+    const dark = nativeTheme.shouldUseDarkColorsForSystemIntegratedUI
+    const size = iconSize()
     const skip = state.hasTrack && state.canSkip
     const canSeek = state.hasTrack && (state.duration ?? 0) > 0
-    const key = [dark, skip, canSeek, state.hasTrack, state.playing].join('/')
+    const key = [dark, size, skip, canSeek, state.hasTrack, state.playing].join('/')
     if (key === previous) return
-    const button = (shape: string, tooltip: string, enabled: boolean, click: () => void): ThumbarButton =>
-      ({ icon: icon(shape, dark), tooltip, flags: enabled ? [] : ['disabled'], click })
+    if (iconKey !== `${dark}/${size}`) {
+      iconKey = `${dark}/${size}`
+      icons.clear()
+    }
+    const button = (name: TaskbarIcon, tooltip: string, enabled: boolean, click: () => void): ThumbarButton =>
+      ({ icon: icon(name, size, dark), tooltip, flags: enabled ? [] : ['disabled'], click })
     if (win.setThumbarButtons([
       button('prev', '上一首', skip, () => control('prev')),
       button('back', '快退 10 秒', canSeek, () => seek(-10)),
@@ -89,19 +119,17 @@ export function attachTaskbar(win: BrowserWindow, initial: TrayPlaybackState, co
   }
   const update = (next: TrayPlaybackState) => {
     state = next
-    const running = state.hasTrack && state.playing && (state.duration ?? 0) > 0
-    if (running && !timer) timer = setInterval(progress, 500)
-    if (!running && timer) {
-      clearInterval(timer)
-      timer = undefined
-    }
+    title()
     render()
   }
   const reset = () => {
     ready = false
     previous = ''
+    previousProgress = ''
     retries = 0
     clearTimeout(pending)
+    clearTimeout(timer)
+    timer = undefined
   }
   const activate = () => {
     if (win.isDestroyed() || !win.isVisible()) return
@@ -122,10 +150,13 @@ export function attachTaskbar(win: BrowserWindow, initial: TrayPlaybackState, co
   win.on('hide', reset)
   if (win.isVisible()) shown()
   nativeTheme.on('updated', render)
+  screen.on('display-metrics-changed', render)
+  // 页面加载或刷新会用自带标题覆盖歌名。
+  win.on('page-title-updated', event => event.preventDefault())
   win.once('closed', () => {
     reset()
-    clearInterval(timer)
     nativeTheme.off('updated', render)
+    screen.off('display-metrics-changed', render)
   })
   update(initial)
   return update
