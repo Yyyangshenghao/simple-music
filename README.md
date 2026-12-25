@@ -16,7 +16,8 @@
 ## 功能
 
 - **音乐搜索**：搜索歌曲、歌手、专辑和歌单，支持按平台与类型筛选。
-- **推荐与曲库**：浏览各平台的推荐、收藏、歌单和榜单，可按音源调整探索页栏目；查看歌手资料、热门歌曲、专辑与相似歌手，支持歌手关系漫游。
+- **推荐与曲库**：浏览各平台的推荐、收藏、歌单和榜单，可按音源调整探索页栏目；查看歌手资料、热门歌曲、专辑与相似歌手。
+- **漫游**：选几位歌手直接开播，沿相似歌手自动续歌，也可以生成固定歌单。
 - **歌曲评论**：查看网易云和 QQ 音乐歌曲的热门评论与最新评论。
 - **刷歌**：全屏逐首试听歌曲片段，上下滑动切歌，喜欢就接着听完整首。
 - **歌单管理**：管理网易云、QQ 的自建歌单，也可以创建保存在本机的应用歌单，将不同来源的歌曲放在一起整理。
@@ -24,7 +25,7 @@
 - **歌词显示**：支持滚动歌词、逐字高亮、翻译、音译，以及跃字、云阶、拼版、凝彩、商籁、镜台、粒光七种动态样式。
 - **歌词来源选择**：支持网易云、QQ、Apple Music、AMLL 逐字歌词库、酷狗音乐与汽水音乐，可调整查找顺序、预览候选、手动搜索，并记住单首歌曲的选择。
 - **播放控制**：播放队列、下一首播放、顺序调整、断点续播、无缝衔接与交叉淡化、睡眠定时，以及可配置的应用内和全局快捷键。
-- **桌面功能**：桌面歌词、迷你播放条、灵动岛播放器、托盘小播放器和 Windows 动态桌面壁纸。
+- **桌面功能**：桌面歌词、迷你播放条、灵动岛播放器、托盘小播放器，以及 Windows 任务栏播放控制和动态桌面壁纸。
 - **游戏模式**：收起主界面，后台继续播放；保留托盘控制和已开启的桌面歌词。
 - **K 歌**：在本机用 AI 模型分离伴奏，可按比例保留和声与导唱，播放中与原唱无缝切换；不支持 WebGPU 的设备使用实时人声消除。
 - **下载与离线**：网易云、QQ、酷狗的可下载歌曲支持单曲和批量下载，下载与伴奏生成统一在任务队列中管理，并提供播放缓存和离线保留。
@@ -172,6 +173,7 @@ npm test              # 运行测试
 - [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db) 及其贡献者 —— 提供社区制作的逐字歌词。
 - [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) 的 MDX-Net 模型 —— K 歌伴奏分离使用的模型；「HQ3 省显存」为本项目由官方 HQ3 转换的半精度版本。
 - [ONNX Runtime](https://github.com/microsoft/onnxruntime)（MIT，Microsoft）—— 通过 onnxruntime-web（WebGPU）与 onnxruntime-node 运行伴奏分离模型。
+- [Symphonia](https://github.com/pdeljanov/Symphonia)（MPL-2.0）与 [RustFFT](https://github.com/ejmahler/RustFFT)（MIT / Apache-2.0）—— 刷歌在本机分析副歌时用于音频解码与频谱计算。
 - QQ 音乐接口部分在实现与文档整理时参考、交叉核对了以下开源逆向项目（均未直接引入代码，接口来源见 [QQ 音乐接口文档](./docs/qq-music-api.md)）：[l-1124/QQMusicApi](https://github.com/l-1124/QQMusicApi)（Python）、[copws/qq-music-api](https://github.com/copws/qq-music-api)（JS）、[jsososo/QQMusicApi](https://github.com/jsososo/QQMusicApi)（Node.js）。
 
 上述音乐平台接口项目均为非官方实现，相关平台无面向个人开发者的公开 OpenAPI，接口存在随上游改版失效的风险。
