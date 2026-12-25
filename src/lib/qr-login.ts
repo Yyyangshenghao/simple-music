@@ -75,7 +75,7 @@ export const QR_LOGIN_ADAPTERS: Record<QrLoginSource, QrLoginAdapter> = {
     title: '登录汽水音乐',
     methods: [{ id: 'app', label: '扫码' }],
     scanner: () => '抖音 App',
-    hint: '登录后显示账号资料和我的歌单，歌曲仍从公开曲库播放',
+    hint: '登录后可读取我的歌单；会员账号也只能试听会员歌曲',
     webFallback: false,
     start: (method) => serverQr('/api/qishui', method).start(),
     poll: (ticket, method, scanned) => serverQr('/api/qishui', method).poll(ticket, scanned),

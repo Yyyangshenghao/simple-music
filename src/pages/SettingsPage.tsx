@@ -1104,7 +1104,7 @@ export function SettingsPage() {
   const setMultiSourceFallback = useProviderStore((s) => s.setMultiSourceFallback)
   const setSourceBadgeMode = useProviderStore((s) => s.setSourceBadgeMode)
   const participatingPlaybackOrder = playbackOrder.filter((source) => (
-    source !== 'apple' && providerState[source].enabled && providerState[source].auth === 'authenticated' && providerState[source].playbackAvailable !== false
+    source !== 'apple' && providerState[source].enabled && (providerState[source].auth === 'authenticated' || isFallbackOnlyProvider(source)) && providerState[source].playbackAvailable !== false
   ))
   const playbackAuthPending = playbackOrder.some((source) => (
     source !== 'apple' && providerState[source].enabled && providerState[source].auth === 'unknown'
@@ -1294,7 +1294,9 @@ export function SettingsPage() {
                       : source === 'apple' && appleWaiting && !connected ? '等待授权'
                       : connected
                         ? runtime.playbackAvailable === false ? runtime.lastError || '当前不可播放'
-                          : source === 'apple' ? '已连接' : runtime.profile?.nickname || '已登录'
+                          : source === 'apple' ? '已连接'
+                          : source === 'qishui' ? `${runtime.profile?.nickname || '已登录'} · 会员歌曲仅试听`
+                          : runtime.profile?.nickname || '已登录'
                         : runtime.auth === 'unknown' ? '正在核实账号状态' : runtime.auth === 'expired' ? '登录已失效' : '未登录'
                     const Logo = source === 'netease' ? NeteaseLogo : source === 'qq' ? QQMusicLogo : source === 'kugou' ? KugouLogo : source === 'qishui' ? QishuiLogo : source === 'bilibili' ? BilibiliLogo : AppleMusicIcon
                     return (
@@ -1304,6 +1306,7 @@ export function SettingsPage() {
                           <div className={styles.providerName}>
                             <strong data-setting-label><SourceName source={source} /></strong>
                             {source === 'apple' && <AppleMusicAccountInfo />}
+                            {source === 'qishui' && <InfoButton label="汽水音乐会员歌曲" text="汽水的会员歌曲整曲经过加密，本应用不解密，即使登录了会员账号也只能播放试听片段。想听完整版，可启用哔哩哔哩音源并保持「播放失败后自动换源」开启，播放时会先找同曲的完整音频，找不到再播试听；也可到汽水音乐官方 App 收听。" />}
                           </div>
                           <small title={`${accountLabel}${connected ? active ? ' · 已启用' : ' · 未启用' : ''}`}>
                             <span className={styles.providerStatus} data-connected={connected} data-active={active} aria-hidden="true" />
@@ -1433,8 +1436,7 @@ export function SettingsPage() {
                         </div>
                         <PlaybackOrderEditor
                           order={visiblePlaybackOrder}
-                          emptyMessage={playbackAuthPending ? '正在核实平台账号状态…'
-                            : providerState.bilibili.enabled ? '已启用哔哩哔哩，可通过搜索点播' : '先在“音源与账户”中启用一个平台'}
+                          emptyMessage={playbackAuthPending ? '正在核实平台账号状态…' : '先在“音源与账户”中启用一个平台'}
                           onChange={setPlaybackOrder}
                         />
                       </div>
