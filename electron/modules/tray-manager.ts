@@ -1,3 +1,4 @@
+import { attachTaskbar } from './windows-taskbar'
 import { Tray, Menu, nativeImage, app } from 'electron'
 import { join } from 'node:path'
 import { returnFromMiniPlayer, triggerMiniPlayerControl } from './overlay-manager'
@@ -13,6 +14,16 @@ let stopGameModeSync: (() => void) | undefined
 let playback: TrayPlaybackState = {
   title: '', artist: '', playing: false, hasTrack: false, canSkip: false, volume: 1, desktopLyrics: false
 }
+let updateTaskbar: ((state: TrayPlaybackState) => void) | undefined
+
+export function attachWindowsTaskbar(win: Electron.BrowserWindow): void {
+  const update = attachTaskbar(win, playback, control)
+  updateTaskbar = update
+  win.once('closed', () => {
+    if (updateTaskbar === update) updateTaskbar = undefined
+  })
+}
+
 let previousVolume = 1
 /** 只有这些字段影响原生菜单；封面、进度等只转发给小播放器。 */
 const MENU_KEYS = ['title', 'artist', 'playing', 'hasTrack', 'canSkip', 'volume', 'desktopLyrics', 'trayPlayer', 'miniPlayer', 'notch'] as const
@@ -145,6 +156,7 @@ export function updateTrayPlayback(value: TrayPlaybackState): OkResult {
     inkTint: typeof value?.inkTint === 'string' && /^#[0-9a-f]{6}$/i.test(value.inkTint) ? value.inkTint : '',
     inkTintK: Number.isFinite(value?.inkTintK) ? Math.max(0, Math.min(2, Number(value.inkTintK))) : 0,
     position: Number.isFinite(value?.position) ? Math.max(0, Number(value.position)) : 0,
+    rate: Number.isFinite(value?.rate) && Number(value.rate) > 0 ? value.rate : 1,
     positionAt: Number.isFinite(value?.positionAt) ? Number(value.positionAt) : 0,
     duration: Number.isFinite(value?.duration) ? Math.max(0, Number(value.duration)) : 0,
     likeable: !!value?.likeable,
@@ -156,6 +168,7 @@ export function updateTrayPlayback(value: TrayPlaybackState): OkResult {
   if (keys.every(key => next[key] === playback[key])) return { ok: true }
   const menuChanged = MENU_KEYS.some(key => next[key] !== playback[key])
   playback = next
+  updateTaskbar?.(next)
   if (next.volume > 0) previousVolume = next.volume
   if (!next.trayPlayer) hideTrayPlayer()
   pushTrayPlayerState()
