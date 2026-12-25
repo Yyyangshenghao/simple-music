@@ -630,6 +630,23 @@ export async function getLoginInfo(ctx: ServerContext): Promise<LoginInfo> {
   return { ...await entry.request }
 }
 
+const LOGIN_CHECK_TIMEOUT_MS = 8000
+
+class LoginCheckTimeoutError extends Error {
+  constructor() {
+    super('网易云账号状态核实超时，请稍后重试')
+  }
+}
+
+/** 上游请求自身没有超时；挂起时要放开共用的登录查询，否则之后每次核实都会等在同一个请求上。 */
+function callLoginCheck(name: string, cookie: string): Promise<NcmResponse> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new LoginCheckTimeoutError()), LOGIN_CHECK_TIMEOUT_MS)
+  })
+  return Promise.race([call(name, { cookie, timestamp: Date.now() }), timeout]).finally(() => clearTimeout(timer))
+}
+
 async function fetchLoginInfo(ctx: ServerContext): Promise<LoginInfo> {
   const cookie = getCookie(ctx, 'netease')
   if (!cookie) return { ...LOGGED_OUT }
@@ -637,7 +654,7 @@ async function fetchLoginInfo(ctx: ServerContext): Promise<LoginInfo> {
 
   // login_status 对二维码 cookie 的资料刷新通常更及时；失败时再降级到 user_account。
   try {
-    const st = await call('login_status', { cookie, timestamp: Date.now() })
+    const st = await callLoginCheck('login_status', cookie)
     if (getCookie(ctx, 'netease') !== cookie) return staleInfo()
     if (isNeteaseRateLimited(st)) throw st
     const body = asObj(st.body)
@@ -651,7 +668,7 @@ async function fetchLoginInfo(ctx: ServerContext): Promise<LoginInfo> {
   if (getCookie(ctx, 'netease') !== cookie) return staleInfo()
 
   try {
-    const acc = await call('user_account', { cookie, timestamp: Date.now() })
+    const acc = await callLoginCheck('user_account', cookie)
     if (getCookie(ctx, 'netease') !== cookie) return staleInfo()
     if (isNeteaseRateLimited(acc)) throw acc
     const body = asObj(acc.body)
@@ -662,6 +679,8 @@ async function fetchLoginInfo(ctx: ServerContext): Promise<LoginInfo> {
   } catch (e) {
     console.warn('[Login] account check failed:', (e as Error).message)
     if (isNeteaseRateLimited(e)) throw new NeteaseRateLimitError()
+    // 超时不代表已退出登录，交给调用方重试。
+    if (e instanceof LoginCheckTimeoutError) throw e
     return staleInfo()
   }
 }

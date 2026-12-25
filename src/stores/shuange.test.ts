@@ -14,6 +14,7 @@ const {
   getLyrics,
   getDailySongs,
   getRadioSongs,
+  getPersonalizedSongs,
   getRecentTracks,
   getRadarPlaylist,
   getRecommendPlaylists,
@@ -38,6 +39,7 @@ const {
   getLyrics: vi.fn(),
   getDailySongs: vi.fn(),
   getRadioSongs: vi.fn(),
+  getPersonalizedSongs: vi.fn(),
   getRecentTracks: vi.fn(),
   getRadarPlaylist: vi.fn(),
   getRecommendPlaylists: vi.fn(),
@@ -66,6 +68,7 @@ vi.mock('../lib/service-registry', () => ({
     getLyrics,
     getDailySongs,
     getRadioSongs: source === 'qq' ? getRadioSongs : undefined,
+    getPersonalizedSongs: source === 'netease' ? getPersonalizedSongs : undefined,
     getRecentTracks: source === 'qq' ? getRecentTracks : undefined,
     getRadarPlaylist,
     getRecommendPlaylists,
@@ -177,6 +180,7 @@ describe('shuange store', () => {
     discoverChorus.mockReset().mockResolvedValue(null)
     getDailySongs.mockReset()
     getRadioSongs.mockReset()
+    getPersonalizedSongs.mockReset().mockResolvedValue([])
     getRecentTracks.mockReset()
     getRadarPlaylist.mockReset()
     getRecommendPlaylists.mockReset()
@@ -243,6 +247,42 @@ describe('shuange store', () => {
     await useShuangeStore.getState().enter()
     expect(loadTrack).toHaveBeenCalledOnce()
     expect(useShuangeStore.getState().feed).toHaveLength(12)
+  })
+
+  it('汽水没有推荐接口，排第一也直接用下一个平台', async () => {
+    useProviderStore.setState(state => ({
+      byId: { ...state.byId, qishui: { enabled: true, auth: 'authenticated' } }, playbackOrder: ['qishui', 'netease'],
+    }))
+    getDailySongs.mockResolvedValue(Array.from({ length: 12 }, (_, i) => mkTrack(`daily-${i}`)))
+    getLyrics.mockResolvedValue([])
+    await useShuangeStore.getState().enter()
+    expect(useShuangeStore.getState().error).toBeNull()
+    expect(getShuangeFeedContext()?.source).toBe('netease')
+  })
+
+  it.each(['空结果', '请求失败'])('首选平台%s时自动换下一个，之后平台状态更新不重开会话', async (result) => {
+    if (result === '空结果') getDailySongs.mockResolvedValue([])
+    else getDailySongs.mockRejectedValue(new Error('network'))
+    getRecommendPlaylists.mockResolvedValue([])
+    getRadioSongs.mockResolvedValue(Array.from({ length: 24 }, (_, i) => ({ ...mkTrack(`qq-${i}`), source: 'qq', provider: 'qq' })))
+    getLyrics.mockResolvedValue([])
+    await useShuangeStore.getState().enter()
+    const { feed, error } = useShuangeStore.getState()
+    expect(error).toBeNull()
+    expect(feed[0].source).toBe('qq')
+    useProviderStore.setState(state => ({ byId: { ...state.byId } }))
+    expect(useShuangeStore.getState().feed).toBe(feed)
+    expect(loadTrack).toHaveBeenCalledOnce()
+  })
+
+  it('歌单存货充足但个性化歌曲不够时仍补个性化歌曲，一批只混入少量歌单歌曲', async () => {
+    stashShuangeCandidates(Array.from({ length: 60 }, (_, i) => ({ ...mkTrack(`list-${i}`), recommendationHints: ['热门歌单'] })))
+    getDailySongs.mockResolvedValue([])
+    getPersonalizedSongs.mockResolvedValue(Array.from({ length: 24 }, (_, i) => mkTrack(`mine-${i}`)))
+    getLyrics.mockResolvedValue([])
+    await useShuangeStore.getState().enter()
+    expect(useShuangeStore.getState().feed.filter(track => String(track.id).startsWith('mine-'))).toHaveLength(9)
+    expect(getRecommendPlaylists).not.toHaveBeenCalled()
   })
 
   it('歌单列表返回后立即查曲目而不等待雷达', async () => {
@@ -461,7 +501,7 @@ describe('shuange store', () => {
     await useShuangeStore.getState().enter()
 
     expect(getDailySongs).not.toHaveBeenCalled()
-    expect(useShuangeStore.getState().error).toBe('请先启用至少一个音乐平台')
+    expect(useShuangeStore.getState().error).toBe('请启用网易云、QQ、酷狗或 Apple Music 后再刷歌')
   })
 
   it('进入时优先避开上次刚曝光的歌曲', async () => {

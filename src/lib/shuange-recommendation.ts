@@ -5,10 +5,17 @@ const CANDIDATE_CACHE_KEY = 'simplemusic-shuange-candidate-cache-v1'
 const MAX_SEEN_PER_SOURCE = 240
 const MAX_SCORE_KEYS = 400
 const MAX_CANDIDATES_PER_SOURCE = 180
+/** 旧画像会因快速划走误扣语种和风格，低于此版本时清掉这些负分。 */
+const PROFILE_VERSION = 2
+/** 有个性化歌曲时，每几首里放一首推荐歌单的歌。 */
+const PLAYLIST_TRACK_EVERY = 4
+/** 排序里随机项的上限；与常听歌手的加分同量级，偏好才能起作用。 */
+const RANDOM_RANGE = 30
 
 export type ShuangeFeedback = 'quick-skip' | 'listened' | 'like' | 'unlike' | 'not-interested' | 'play-full'
 
 interface ShuangeProfile {
+  version: number
   seen: Partial<Record<MusicSource, string[]>>
   trackScores: Record<string, number>
   artistScores: Record<string, number>
@@ -31,6 +38,7 @@ export interface ShuangeRankingProfile {
 }
 
 const EMPTY_PROFILE: ShuangeProfile = {
+  version: PROFILE_VERSION,
   seen: {}, trackScores: {}, artistScores: {}, featureScores: {},
   seedArtistScores: {}, seedFeatureScores: {}, tasteSeededOn: {},
 }
@@ -40,6 +48,11 @@ let persistTimer: ReturnType<typeof setTimeout> | null = null
 
 function trackKey(track: Track): string {
   return `${track.source}:${String(track.id)}`
+}
+
+/** 来自推荐歌单的歌带有歌单提示；日推、雷达、电台等个性化歌曲没有。 */
+function isPlaylistTrack(track: Track): boolean {
+  return Array.isArray(track.recommendationHints) && track.recommendationHints.length > 0
 }
 
 function artistKey(track: Track): string {
@@ -57,11 +70,14 @@ function readProfile(): ShuangeProfile {
       const items = value.seen?.[source]
       if (Array.isArray(items)) seen[source] = items.filter((item): item is string => typeof item === 'string').slice(0, MAX_SEEN_PER_SOURCE)
     }
+    const featureScores = sanitizeScores(value.featureScores)
     return {
+      version: PROFILE_VERSION,
       seen,
       trackScores: sanitizeScores(value.trackScores),
       artistScores: sanitizeScores(value.artistScores),
-      featureScores: sanitizeScores(value.featureScores),
+      featureScores: value.version === PROFILE_VERSION ? featureScores
+        : Object.fromEntries(Object.entries(featureScores).filter(([, score]) => score > 0)),
       seedArtistScores: sanitizeScores(value.seedArtistScores),
       seedFeatureScores: sanitizeScores(value.seedFeatureScores),
       tasteSeededOn: readTasteSeedDays(value.tasteSeededOn),
@@ -282,7 +298,7 @@ export function rankShuangeCandidates(
       const preference = (ranking.trackScores[key] ?? 0) * 6 + (ranking.artistScores[artistKey(track)] ?? 0) * 4 + features.style * 3 + features.language * 1.5 + features.energy
       const revisit = isFresh ? 0 : Math.min(seenIndex.get(key) ?? 0, MAX_SEEN_PER_SOURCE) * 4
       const aversion = Math.max(0, -(ranking.trackScores[key] ?? 0)) + Math.max(0, -(ranking.artistScores[artistKey(track)] ?? 0)) * 2 + Math.max(0, -features.style) * 1.5
-      const explorationRange = aversion >= 2 ? 16 : aversion >= 0.8 ? 48 : 100
+      const explorationRange = RANDOM_RANGE * (aversion >= 2 ? 0.16 : aversion >= 0.8 ? 0.48 : 1)
       return { track, score: revisit + preference + random() * explorationRange }
     })
     const result: Track[] = []
@@ -354,6 +370,10 @@ export function stashShuangeCandidates(candidates: Track[]): void {
   const today = localDay()
   for (const source of ONLINE_MUSIC_SOURCES) {
     const existing = next[source] ?? []
+    // 同一首歌先从歌单入池、后又出现在个性化推荐里时，按个性化歌曲算。
+    const personalized = new Map(candidates.filter(track => track.source === source && track.id != null && !isPlaylistTrack(track))
+      .map(track => [trackKey(track), track]))
+    const kept = existing.map(track => isPlaylistTrack(track) ? personalized.get(trackKey(track)) ?? track : track)
     const known = new Set(existing.map(trackKey))
     const additions = candidates.filter((track) => {
       if (track.source !== source || track.id == null) return false
@@ -362,11 +382,25 @@ export function stashShuangeCandidates(candidates: Track[]): void {
       known.add(key)
       return true
     })
-    next[source] = [...existing, ...additions].slice(-MAX_CANDIDATES_PER_SOURCE)
+    // 池满时先丢歌单里的歌，不挤掉个性化推荐。
+    const pool = [...kept, ...additions]
+    const personal = pool.filter(track => !isPlaylistTrack(track)).slice(-MAX_CANDIDATES_PER_SOURCE)
+    const room = MAX_CANDIDATES_PER_SOURCE - personal.length
+    next[source] = [...personal, ...(room ? pool.filter(isPlaylistTrack).slice(-room) : [])]
     if (additions.length) cachedOn[source] = today
   }
   candidateCache = { candidates: next, cachedOn }
   persistProfile()
+}
+
+/** 保持各自排序，每四首放一首歌单歌曲；任一边不足时由另一边补上。 */
+function interleavePlaylistTracks(ranked: Track[]): Track[] {
+  const playlist = ranked.filter(isPlaylistTrack)
+  const personal = ranked.filter(track => !isPlaylistTrack(track))
+  return ranked.map((_, index) => {
+    const wantsPlaylist = (index + 1) % PLAYLIST_TRACK_EVERY === 0
+    return ((wantsPlaylist ? playlist : personal).shift() ?? (wantsPlaylist ? personal : playlist).shift())!
+  })
 }
 
 /**
@@ -379,12 +413,17 @@ export function stashShuangeCandidates(candidates: Track[]): void {
 export function takeShuangeCandidateBatch(source: MusicSource, count: number, excludedKeys: ReadonlySet<string> = new Set()): Track[] {
   if (source === 'local' || count <= 0) return []
   const pool = candidateCache.candidates[source] ?? []
-  const selected = rankShuangeCandidates(pool.filter(track => !excludedKeys.has(trackKey(track))), {
+  const ranked = rankShuangeCandidates(pool.filter(track => !excludedKeys.has(trackKey(track))), {
     seenKeys: profile.seen[source] ?? [],
     trackScores: profile.trackScores,
     artistScores: mergeScores(profile.seedArtistScores, profile.artistScores),
     featureScores: mergeScores(profile.seedFeatureScores, profile.featureScores),
-  }).slice(0, count)
+  })
+  const seen = new Set(profile.seen[source])
+  const selected = [
+    ...interleavePlaylistTracks(ranked.filter(track => !seen.has(trackKey(track)))),
+    ...interleavePlaylistTracks(ranked.filter(track => seen.has(trackKey(track)))),
+  ].slice(0, count)
   if (!selected.length) return []
   const keys = new Set(selected.map(trackKey))
   candidateCache = {
@@ -405,6 +444,19 @@ export function takeShuangeCandidateBatch(source: MusicSource, count: number, ex
  */
 export function countShuangeCandidates(source: MusicSource, excludedKeys: ReadonlySet<string>): number {
   return (candidateCache.candidates[source] ?? []).filter(track => !excludedKeys.has(trackKey(track))).length
+}
+
+/** 统计还没刷到过的个性化歌曲与歌单歌曲，决定要补哪一类。 */
+export function countFreshShuangeCandidates(source: MusicSource, excludedKeys: ReadonlySet<string>): { personal: number; playlist: number } {
+  const seen = new Set(profile.seen[source])
+  const fresh = (candidateCache.candidates[source] ?? []).filter(track => !excludedKeys.has(trackKey(track)) && !seen.has(trackKey(track)))
+  const playlist = fresh.filter(isPlaylistTrack).length
+  return { personal: fresh.length - playlist, playlist }
+}
+
+/** 最近刷到过的歌曲键，最新的在前。 */
+export function seenShuangeKeys(source: MusicSource): readonly string[] {
+  return profile.seen[source] ?? []
 }
 
 /**
@@ -431,7 +483,8 @@ export function hasShuangeTaste(source: MusicSource): boolean {
 
 export function recordShuangeFeedback(track: Track, feedback: ShuangeFeedback): void {
   const weights: Record<ShuangeFeedback, { track: number; artist: number; feature: number }> = {
-    'quick-skip': { track: -1.5, artist: -0.55, feature: -0.25 },
+    // 划走多半只是不喜欢这一首，不牵连整个语种和风格。
+    'quick-skip': { track: -1.5, artist: -0.55, feature: 0 },
     listened: { track: 0.5, artist: 0.2, feature: 0.08 },
     like: { track: 3, artist: 1.5, feature: 0.7 },
     unlike: { track: -3, artist: -1.5, feature: -0.7 },
@@ -442,7 +495,7 @@ export function recordShuangeFeedback(track: Track, feedback: ShuangeFeedback): 
   const tKey = trackKey(track)
   const aKey = artistKey(track)
   const featureScores = { ...profile.featureScores }
-  for (const key of featureKeys(track)) featureScores[key] = clampScore((featureScores[key] ?? 0) + weight.feature)
+  if (weight.feature) for (const key of featureKeys(track)) featureScores[key] = clampScore((featureScores[key] ?? 0) + weight.feature)
   profile = {
     ...profile,
     trackScores: trimScores({ ...profile.trackScores, [tKey]: clampScore((profile.trackScores[tKey] ?? 0) + weight.track) }),
@@ -471,7 +524,11 @@ export function seedShuangeTaste(source: MusicSource, rankedTracks: Track[], lik
   if (!rankedTracks.length && !likedTracks.length) return
   profile = {
     ...profile,
-    seedArtistScores: trimScores(artistScores),
+    // 歌手键带平台前缀，只替换本平台的，其他平台的种子保留。
+    seedArtistScores: trimScores({
+      ...Object.fromEntries(Object.entries(profile.seedArtistScores).filter(([key]) => !key.startsWith(`${source}:`))),
+      ...artistScores,
+    }),
     seedFeatureScores: trimScores(featureScores),
     tasteSeededOn: { ...profile.tasteSeededOn, [source]: localDay() },
   }
@@ -488,6 +545,7 @@ export function __resetShuangeRecommendationProfile(next: ShuangeRankingProfile 
     persistTimer = null
   }
   profile = {
+    version: PROFILE_VERSION,
     seen: { netease: next.seenKeys },
     trackScores: next.trackScores,
     artistScores: next.artistScores,

@@ -39,6 +39,8 @@ export interface MusicService {
   getDailySongs?(): Promise<Track[]>
   /** 平台原生的连续推荐流；与固定每日推荐分别展示。 */
   getRadioSongs?(): Promise<Track[]>
+  /** 刷歌补货用的账号个性化歌曲（可选）；excludeIds 为近期已出现的歌曲。 */
+  getPersonalizedSongs?(excludeIds: string[]): Promise<Track[]>
   /** 私人雷达歌单（可选；null = 不可用，隐藏卡片）。 */
   getRadarPlaylist?(): Promise<RadarPlaylist | null>
   /** 最近播放歌单（网易专属，账号级播放记录；空数组 = 未登录或无记录，隐藏栏目）。 */

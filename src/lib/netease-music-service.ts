@@ -207,6 +207,17 @@ export class NeteaseMusicService implements MusicService {
     return res.preview ?? []
   }
 
+  /** 心动模式（按红心歌曲推荐）与私人 FM 同时取，一边失败不影响另一边。 */
+  async getPersonalizedSongs(excludeIds: string[]): Promise<Track[]> {
+    const exclude = excludeIds.slice(0, 60).join(',')
+    const results = await Promise.allSettled((['heartbeat', 'roam'] as const).map(mode =>
+      api.get<{ tracks?: Track[] }>('/api/netease/listening-modes/tracks', { mode, exclude })))
+    const tracks = results.flatMap(result => result.status === 'fulfilled' ? result.value.tracks ?? [] : [])
+    const failure = results.find(result => result.status === 'rejected')
+    if (!tracks.length && failure?.status === 'rejected') throw failure.reason
+    return tracks
+  }
+
   async getRadarPlaylist(): Promise<RadarPlaylist | null> {
     const res = await api.get<{ playlist: Playlist | null; tracks: Track[] }>('/api/netease/radar')
     if (!res.playlist || !res.tracks?.length) return null

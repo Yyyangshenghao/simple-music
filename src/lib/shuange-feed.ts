@@ -4,9 +4,11 @@ import { BROWSE_CACHE_MAX_AGE_MS, requestProviderData } from './provider-request
 import { serviceFor } from './service-registry'
 import {
   clearShuangeCandidates,
+  countFreshShuangeCandidates,
   countShuangeCandidates,
   hasShuangeTaste,
   seedShuangeTaste,
+  seenShuangeKeys,
   stashShuangeCandidates,
   takeShuangeCandidateBatch,
 } from './shuange-recommendation'
@@ -14,6 +16,16 @@ import type { RecommendationPage, ProviderId } from '../providers/types'
 import type { Playlist, Track } from '../types/domain'
 
 export const SHUANGE_BATCH_SIZE = 12
+/** 一批里个性化歌曲的目标数量，其余留给推荐歌单。 */
+const PERSONAL_PER_BATCH = 9
+/** 歌单歌曲已够一批时，最多再等个性化歌曲这么久。 */
+const PERSONAL_WAIT_MS = 1500
+/** 每张推荐歌单只随机取一部分，避免整单灌满候选。 */
+const TRACKS_PER_PLAYLIST = 30
+/** 跳过的平台过这么久后，再次进入刷歌时重试。 */
+const SKIP_RETRY_MS = 10 * 60_000
+/** 没有推荐接口的平台，不参与刷歌取歌。 */
+const SOURCES_WITHOUT_FEED: readonly ProviderId[] = ['qishui', 'bilibili']
 
 export interface ShuangeFeedContext {
   source: ProviderId
@@ -21,6 +33,8 @@ export interface ShuangeFeedContext {
   current: Track[]
   standby: Track[]
   page: number
+  /** 已取回、还没用过的推荐歌单。 */
+  playlists: Playlist[]
   dailyLoadedOn: string | null
   batches: Partial<Record<'current' | 'standby', Promise<Track[]>>>
   refill: Promise<void> | null
@@ -30,13 +44,32 @@ export interface ShuangeFeedContext {
 
 let context: ShuangeFeedContext | null = null
 const knownAccountSessions = new Map<ProviderId, number>()
+/** 取不到歌而暂时跳过的平台；换账号后立即重试。 */
+const skippedSources = new Map<ProviderId, { accountSession: number; at: number }>()
+
+function isSkipped(source: ProviderId): boolean {
+  return skippedSources.get(source)?.accountSession === providerAccountSession(source)
+}
+
+/** 平台取不到歌时换下一个；全部试过则清空记录并返回 false，下次从头再试。 */
+export function skipShuangeSource(target: ShuangeFeedContext): boolean {
+  skippedSources.set(target.source, { accountSession: target.accountSession, at: Date.now() })
+  if (shuangeSource()) return true
+  skippedSources.clear()
+  return false
+}
+
+/** 进入刷歌时调用，让跳过较久的平台重新参与。 */
+export function retrySkippedShuangeSources(afterMs = SKIP_RETRY_MS): void {
+  for (const [source, { at }] of skippedSources) if (Date.now() - at >= afterMs) skippedSources.delete(source)
+}
 
 /** 获取当前已就绪且可参与刷歌的首选来源 */
 export function shuangeSource(): ProviderId | undefined {
   const state = useProviderStore.getState()
   return state.playbackOrder.find(id => {
     const provider = state.byId[id]
-    return provider.enabled && provider.auth === 'authenticated' && provider.playbackAvailable !== false
+    return !SOURCES_WITHOUT_FEED.includes(id) && !isSkipped(id) && provider.enabled && provider.auth === 'authenticated' && provider.playbackAvailable !== false
   })
 }
 
@@ -79,7 +112,7 @@ export function getShuangeFeedContext(): ShuangeFeedContext | null {
   knownAccountSessions.set(source, accountSession)
   context = {
     source, accountSession, current: [], standby: [],
-    page: 0, dailyLoadedOn: null, batches: {}, refill: null, taste: null, updates: new Set(),
+    page: 0, playlists: [], dailyLoadedOn: null, batches: {}, refill: null, taste: null, updates: new Set(),
   }
   return context
 }
@@ -140,6 +173,19 @@ function recommendationPage(target: ShuangeFeedContext, kind: 'daily' | 'radar' 
   }, { force, maxAgeMs: BROWSE_CACHE_MAX_AGE_MS })
 }
 
+/** 随机取出若干项，并从原数组移除。 */
+function takeRandom<T>(items: T[], count: number): T[] {
+  const taken: T[] = []
+  while (items.length && taken.length < count) taken.push(...items.splice(Math.floor(Math.random() * items.length), 1))
+  return taken
+}
+
+/** 平台有按账号推荐的歌曲，推荐歌单只作少量补充。 */
+function hasPersonalFeed(source: ProviderId): boolean {
+  const service = serviceFor(source)
+  return !!(service.getPersonalizedSongs || service.getRadioSongs || service.getDailySongs || service.getRadarPlaylist)
+}
+
 /**
  * 查询来源歌单并补上原有推荐提示
  *
@@ -150,7 +196,7 @@ async function loadPlaylistCandidates(target: ShuangeFeedContext, playlist: Play
   const skeleton = await requestProviderData(target.source, `shuange:playlist:${String(playlist.id)}`,
     () => serviceFor(target.source).getPlaylistSkeleton(playlist.id), { maxAgeMs: BROWSE_CACHE_MAX_AGE_MS })
   const hints = [playlist.name, playlist.tag, playlist.description].filter((hint): hint is string => !!hint)
-  publishCandidates(target, (skeleton?.tracks ?? []).map(track => {
+  publishCandidates(target, takeRandom([...skeleton?.tracks ?? []], TRACKS_PER_PLAYLIST).map(track => {
     const previous = Array.isArray(track.recommendationHints)
       ? track.recommendationHints.filter((hint): hint is string => typeof hint === 'string') : []
     return { ...track, recommendationHints: [...new Set([...previous, ...hints])].slice(0, 4) }
@@ -161,8 +207,9 @@ async function loadPlaylistCandidates(target: ShuangeFeedContext, playlist: Play
  * 并行补货 各来源分别入池 歌单列表不等待雷达
  *
  * @param target 当前来源上下文
+ * @param excluded 已在批次或历史中的曲目键
  */
-function refillCandidates(target: ShuangeFeedContext): Promise<void> {
+function refillCandidates(target: ShuangeFeedContext, excluded: ReadonlySet<string>): Promise<void> {
   if (target.refill) return target.refill
   const page = target.page
   const day = new Date().toDateString()
@@ -171,18 +218,24 @@ function refillCandidates(target: ShuangeFeedContext): Promise<void> {
     target.dailyLoadedOn = day
     publishCandidates(target, result.content.type === 'tracks' ? result.content.tracks : [])
   })
+  const service = serviceFor(target.source)
+  const recentIds = [...new Set([...excluded, ...seenShuangeKeys(target.source)])].map(key => key.slice(target.source.length + 1))
+  const personalized = Promise.resolve(service.getPersonalizedSongs?.(recentIds) ?? []).then(tracks => publishCandidates(target, tracks))
   const radar = page ? Promise.resolve() : recommendationPage(target, 'radar').then(result => {
     publishCandidates(target, result.content.type === 'radar' ? result.content.radar?.tracks ?? [] : [])
   })
-  const playlists = recommendationPage(target, 'playlists', page).then(async result => {
-    if (!isShuangeFeedCurrent(target)) return
-    target.page = page + 1
-    const pool = result.content.type === 'playlists' ? [...result.content.playlists] : []
-    const chosen: Playlist[] = []
-    while (pool.length && chosen.length < 2) chosen.push(...pool.splice(Math.floor(Math.random() * pool.length), 1))
-    await Promise.allSettled(chosen.map(playlist => loadPlaylistCandidates(target, playlist)))
-  })
-  const task = Promise.allSettled([daily, radar, playlists]).then(results => {
+  const playlists = (async () => {
+    if (countFreshShuangeCandidates(target.source, excluded).playlist >= SHUANGE_BATCH_SIZE) return
+    // 先用完上一页剩下的歌单再翻页；网易首页之后是全站热门，与口味无关。
+    if (!target.playlists.length) {
+      const result = await recommendationPage(target, 'playlists', page)
+      if (!isShuangeFeedCurrent(target)) return
+      target.page = page + 1
+      target.playlists = result.content.type === 'playlists' ? [...result.content.playlists] : []
+    }
+    await Promise.allSettled(takeRandom(target.playlists, 2).map(playlist => loadPlaylistCandidates(target, playlist)))
+  })()
+  const task = Promise.allSettled([daily, personalized, radar, playlists]).then(results => {
     const failure = results.find(result => result.status === 'rejected')
     if (failure?.status === 'rejected' && !countShuangeCandidates(target.source, new Set())) throw failure.reason
   }).finally(() => {
@@ -214,18 +267,25 @@ export function prepareShuangeBatch(target: ShuangeFeedContext, slot: 'current' 
       return tracks
     }
     let excluded = occupiedKeys(target, history())
-    if (countShuangeCandidates(target.source, excluded) < SHUANGE_BATCH_SIZE) {
+    const wantsPersonal = hasPersonalFeed(target.source)
+    const enoughTracks = () => countShuangeCandidates(target.source, excluded) >= SHUANGE_BATCH_SIZE
+    const enoughPersonal = () => !wantsPersonal || countFreshShuangeCandidates(target.source, excluded).personal >= PERSONAL_PER_BATCH
+    if (!enoughTracks() || !enoughPersonal()) {
       let finished = false
+      let waited = false
+      let timer: ReturnType<typeof setTimeout> | undefined
       let failure: unknown
-      const refill = refillCandidates(target).catch(error => { failure = error }).finally(() => { finished = true })
-      while (isShuangeFeedCurrent(target) && !finished && countShuangeCandidates(target.source, excluded) < SHUANGE_BATCH_SIZE) {
+      const refill = refillCandidates(target, excluded).catch(error => { failure = error }).finally(() => { finished = true })
+      while (isShuangeFeedCurrent(target) && !finished && (!enoughTracks() || (!waited && !enoughPersonal()))) {
         let wake!: () => void
         const changed = new Promise<void>(resolve => { wake = resolve })
         target.updates.add(wake)
+        if (enoughTracks()) timer ??= setTimeout(() => { waited = true; notifyCandidates(target) }, PERSONAL_WAIT_MS)
         await Promise.race([refill, changed])
         target.updates.delete(wake)
         excluded = occupiedKeys(target, history())
       }
+      clearTimeout(timer)
       if (isShuangeFeedCurrent(target) && !countShuangeCandidates(target.source, excluded) && failure) throw failure
     }
     if (!isShuangeFeedCurrent(target)) return []

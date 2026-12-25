@@ -16,7 +16,9 @@ import {
   isShuangeFeedCurrent,
   prepareShuangeBatch,
   resetShuangeFeedCache,
+  retrySkippedShuangeSources,
   shuangeSource,
+  skipShuangeSource,
   type ShuangeFeedContext,
 } from '../lib/shuange-feed'
 import {
@@ -41,8 +43,8 @@ const CLIP_FADE_IN_SEC = 0.7
 const CLIP_TAIL_SEC = 2
 /** 播放中改短片段时，至少再留这么久，不会突然切歌。 */
 const RETIME_GRACE_SEC = 5
-/** 没有可用音源时的错误文案；刷歌页据此改为引导打开音源设置，而不是重试。 */
-export const SHUANGE_NO_SOURCE = '请先启用至少一个音乐平台'
+/** 没有能取歌的平台时的错误文案；刷歌页据此改为引导打开音源设置，而不是重试。 */
+export const SHUANGE_NO_SOURCE = '请启用网易云、QQ、酷狗或 Apple Music 后再刷歌'
 
 export const SHUANGE_COVER_PX = 768
 
@@ -70,6 +72,7 @@ export function __resetOffsetCache(): void {
   runningResources.clear()
   stopPreloading()
   resetShuangeFeedCache()
+  retrySkippedShuangeSources(0)
 }
 
 interface ShuangeSnapshot {
@@ -482,14 +485,32 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
   /** 登录就绪后准备双批数据 不接管普通播放 */
   async warmup() {
     prewarmAllowed = true
-    const target = getShuangeFeedContext()
-    if (!target) return
-    await prepareShuangeBatch(target, 'current', () => get().active ? get().feed : [])
-    if (!isShuangeFeedCurrent(target) || (!prewarmAllowed && !get().active)) return
-    schedulePreload()
-    if (target.current.length) {
-      if (!target.standby.length && !target.batches.standby) void prepareStandby(target).catch(() => {})
-      void hydrateShuangeTaste(target).catch(() => {})
+    let failure: unknown
+    for (;;) {
+      const target = getShuangeFeedContext()
+      if (!target) return
+      try {
+        await prepareShuangeBatch(target, 'current', () => get().active ? get().feed : [])
+      } catch (error) {
+        failure ??= error
+      }
+      if (!prewarmAllowed && !get().active) return
+      if (!isShuangeFeedCurrent(target)) {
+        // 另一次预热已换到下一个平台，跟着等它的结果；换账号则由新的会话接手。
+        if (providerAccountSession(target.source) === target.accountSession && getShuangeFeedContext()) continue
+        return
+      }
+      if (target.current.length) {
+        schedulePreload()
+        if (!target.standby.length && !target.batches.standby) void prepareStandby(target).catch(() => {})
+        void hydrateShuangeTaste(target).catch(() => {})
+        return
+      }
+      const hasNext = skipShuangeSource(target)
+      feedIdentity = currentFeedIdentity()
+      if (hasNext) continue
+      if (failure) throw failure
+      return
     }
   },
 
@@ -500,10 +521,14 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
     resetCurrentListen()
     set({ active: true, feed: [], index: -1, historyEnd: -1, direction: 1, offset: null, full: false, loading: true, stage: 'candidates', error: null })
     try {
+      retrySkippedShuangeSources()
+      feedIdentity = currentFeedIdentity()
+      if (!getShuangeFeedContext()) throw new Error(SHUANGE_NO_SOURCE)
+      await get().warmup()
+      if (my !== shuangeSession) return
+      // 首选平台取不到歌时预热会换平台，这里取换过之后的。
       const target = getShuangeFeedContext()
       if (!target) throw new Error(SHUANGE_NO_SOURCE)
-      await get().warmup()
-      if (my !== shuangeSession || !isShuangeFeedCurrent(target)) return
       if (!target.current.length) throw new Error('暂时没有推荐内容，稍后再来')
       set({ feed: target.current })
       await get().loadIndex(0)
@@ -957,25 +982,28 @@ function retireCurrentBatch(): void {
   target.standby = []
 }
 
+/** 当前取歌的平台与账号；自动换平台时同步更新，不当成用户改了设置。 */
+let feedIdentity = ''
+function currentFeedIdentity(): string {
+  const source = shuangeSource()
+  return source ? `${source}:${providerAccountSession(source)}` : ''
+}
+
 let stopShuangeSession: (() => void) | undefined
 
 /** 宿主持有登录预热和画像订阅 停止时作废在途任务且不恢复音频 */
 export function initShuangeSession(): () => void {
   if (stopShuangeSession) return stopShuangeSession
   let stopped = false
-  const identity = () => {
-    const source = shuangeSource()
-    return source ? `${source}:${providerAccountSession(source)}` : ''
-  }
-  let previousIdentity = identity()
+  feedIdentity = currentFeedIdentity()
   const unsubscribeProvider = useProviderStore.subscribe(() => {
     if (stopped) return
-    const nextIdentity = identity()
-    if (nextIdentity === previousIdentity) {
+    const nextIdentity = currentFeedIdentity()
+    if (nextIdentity === feedIdentity) {
       schedulePreload()
       return
     }
-    previousIdentity = nextIdentity
+    feedIdentity = nextIdentity
     stopPreloading()
     getShuangeFeedContext()
     if (useShuangeStore.getState().active) {
