@@ -21,6 +21,10 @@ const REOPEN_GUARD_MS = 300
  * 刚弹出的这段时间里失焦就把焦点拿回来，重复的切换请求直接忽略，否则窗口闪一下就没了。
  */
 const SHOW_GRACE_MS = 450
+/** Windows 一次右键在按下和松开时各发一次事件，这段时间内的后续事件视为同一次点击。 */
+const SAME_CLICK_MS = 500
+/** 隐藏前先让页面画出一帧空白，否则下次显示会先闪出上次的画面再播弹出动画。 */
+const BLANK_FRAME_MS = 60
 
 type Placement = 'below' | 'above'
 
@@ -29,6 +33,10 @@ let state: TrayPlaybackState | null = null
 let placement: Placement = 'below'
 let hiddenAt = 0
 let shownAt = 0
+let clickedAt = 0
+/** 窗口已创建、首帧未就绪；此时重复请求不能提前显示它。 */
+let opening = false
+let hideTimer: ReturnType<typeof setTimeout> | undefined
 let destroyTimer: ReturnType<typeof setTimeout> | undefined
 
 function clearDestroyTimer(): void {
@@ -98,6 +106,7 @@ function createWindow(): BrowserWindow {
     console.warn('Tray player topmost setup skipped:', (e as Error).message)
   }
   next.on('blur', () => {
+    if (hideTimer !== undefined) return
     if (Date.now() - shownAt < SHOW_GRACE_MS) {
       setTimeout(() => {
         if (!next.isDestroyed() && next.isVisible() && !next.isFocused()) next.focus()
@@ -108,11 +117,15 @@ function createWindow(): BrowserWindow {
   })
   next.webContents.on('did-finish-load', sendState)
   next.on('closed', () => {
-    if (win === next) win = null
+    if (win !== next) return
+    win = null
+    opening = false
   })
-  next.loadURL(resolveRendererUrl('overlays/tray-player/tray-player.html')).catch((e) =>
+  next.loadURL(resolveRendererUrl('overlays/tray-player/tray-player.html')).catch((e) => {
     console.warn('Tray player load failed:', (e as Error).message)
-  )
+    // 首帧不会再就绪，销毁后下次右键重新创建。
+    if (!next.isDestroyed()) next.destroy()
+  })
   return next
 }
 
@@ -121,23 +134,28 @@ function present(target: BrowserWindow, anchor?: Electron.Rectangle): void {
   shownAt = Date.now()
   placement = side
   target.setBounds(bounds, false)
-  target.webContents.send('overlay:tray-player-shown', { placement })
+  target.webContents.send('overlay:tray-player-shown', { placement, open: true })
   target.show()
   target.focus()
 }
 
 export function isTrayPlayerVisible(): boolean {
-  return !!win && !win.isDestroyed() && win.isVisible()
+  return !!win && !win.isDestroyed() && win.isVisible() && hideTimer === undefined
 }
 
 /** 托盘右键：已显示则收起，否则在锚点（缺省为鼠标）旁弹出。 */
 export function toggleTrayPlayer(anchor?: Electron.Rectangle): void {
-  if (Date.now() - shownAt < SHOW_GRACE_MS) return
+  const now = Date.now()
+  if (process.platform === 'win32') {
+    if (now - clickedAt < SAME_CLICK_MS) return
+    clickedAt = now
+  }
+  if (opening || now - shownAt < SHOW_GRACE_MS) return
   if (isTrayPlayerVisible()) {
     hideTrayPlayer()
     return
   }
-  if (Date.now() - hiddenAt < REOPEN_GUARD_MS) return
+  if (now - hiddenAt < REOPEN_GUARD_MS) return
   clearDestroyTimer()
   if (win && !win.isDestroyed()) {
     present(win, anchor)
@@ -145,18 +163,25 @@ export function toggleTrayPlayer(anchor?: Electron.Rectangle): void {
   }
   const created = createWindow()
   win = created
+  opening = true
   // 首次加载完成后再显示，避免透明窗口先闪一帧空白。
   created.once('ready-to-show', () => {
-    if (win === created && !created.isDestroyed()) present(created, anchor)
+    if (win !== created || created.isDestroyed()) return
+    opening = false
+    present(created, anchor)
   })
 }
 
 export function hideTrayPlayer(): void {
-  if (!win || win.isDestroyed() || !win.isVisible()) return
+  if (!isTrayPlayerVisible() || !win) return
   hiddenAt = Date.now()
-  win.hide()
   clearDestroyTimer()
   const target = win
+  target.webContents.send('overlay:tray-player-shown', { placement, open: false })
+  hideTimer = setTimeout(() => {
+    hideTimer = undefined
+    if (!target.isDestroyed()) target.hide()
+  }, BLANK_FRAME_MS)
   destroyTimer = setTimeout(() => {
     destroyTimer = undefined
     if (win === target && !target.isDestroyed() && !target.isVisible()) target.destroy()
@@ -165,6 +190,9 @@ export function hideTrayPlayer(): void {
 
 export function destroyTrayPlayer(): void {
   clearDestroyTimer()
+  clearTimeout(hideTimer)
+  hideTimer = undefined
+  opening = false
   const target = win
   win = null
   if (target && !target.isDestroyed()) target.destroy()

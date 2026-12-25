@@ -87,7 +87,7 @@ export function TrayPlayer() {
   const overlay = window.desktopOverlay
   const [state, setState] = useState<TrayPlaybackState>(EMPTY)
   const [placement, setPlacement] = useState<Placement>('below')
-  const [shownKey, setShownKey] = useState(0)
+  const [open, setOpen] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [visible, setVisible] = useState(() => document.visibilityState === 'visible')
   const [coverReady, setCoverReady] = useState<string>('')
@@ -111,10 +111,11 @@ export function TrayPlayer() {
     document.documentElement.dataset.theme = 'dark'
     if (!overlay) return
     const offState = overlay.onTrayPlayerState(setState)
-    const offShown = overlay.onTrayPlayerShown(({ placement: side }) => {
+    const offShown = overlay.onTrayPlayerShown(({ placement: side, open: next }) => {
+      setOpen(next)
+      if (!next) return
       setPlacement(side)
       setHeartPop(0)
-      setShownKey(key => key + 1)
       setNow(Date.now())
     })
     return () => { offState(); offShown() }
@@ -174,8 +175,8 @@ export function TrayPlayer() {
   const style = { '--tp-accent': accent, '--ambient-1': accent } as CSSProperties
 
   return (
-    <div className={styles.frame} data-placement={placement}>
-      <div key={shownKey} className={styles.card} style={style} data-playing={state.playing || undefined}>
+    <div className={styles.frame} data-placement={placement} data-open={open || undefined}>
+      <div className={styles.card} style={style} data-playing={state.playing || undefined}>
         <div className={styles.backdrop} aria-hidden="true">
           {cover && <img key={cover} src={cover} alt="" draggable={false} data-ready={coverReady === cover || undefined} />}
         </div>

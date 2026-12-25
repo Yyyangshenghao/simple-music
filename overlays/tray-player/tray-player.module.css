@@ -63,6 +63,12 @@
   animation-name: tp-in-above;
 }
 
+/* 收起时先画空白帧再隐藏窗口；重新打开时动画自然重播，不重建卡片。 */
+.frame:not([data-open]) .card {
+  visibility: hidden;
+  animation: none;
+}
+
 @keyframes tp-in-below {
   from { opacity: 0; transform: translateY(-8px) scale(0.96); }
   to { opacity: 1; transform: none; }

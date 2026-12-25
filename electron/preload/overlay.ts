@@ -30,7 +30,7 @@ ipcRenderer.on('overlay:tray-player-state', (_event, payload: TrayPlaybackState)
   trayPlayerState = payload
   for (const listener of trayPlayerListeners) listener(payload)
 })
-type TrayPlayerShown = { placement: 'below' | 'above' }
+type TrayPlayerShown = { placement: 'below' | 'above'; open: boolean }
 let trayPlayerShown: TrayPlayerShown | null = null
 const trayPlayerShownListeners = new Set<(payload: TrayPlayerShown) => void>()
 ipcRenderer.on('overlay:tray-player-shown', (_event, payload: TrayPlayerShown) => {
