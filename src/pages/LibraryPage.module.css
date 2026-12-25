@@ -44,7 +44,6 @@
 .subTabs[data-overflowing='true'] { overflow-x: auto; }
 .subTabs::-webkit-scrollbar { display: none; }
 .subTabs[data-dragging='true'], .subTabs[data-dragging='true'] button { cursor: grabbing; }
-.subTabs[data-ready='true'] .subTabActive { background: transparent; }
 
 .tabPill,
 .tabLens {
@@ -111,7 +110,7 @@
 /* WebGL 透镜画布：铺满透镜，着色器按透镜可见尺寸完成折射与放大。 */
 .tabLensCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-/* 透镜内的标签副本（WebGL 不可用时的退路）：与真实标签逐像素对齐后等比放大，统一用选中态文字色。 */
+/* 透镜内的标签副本（WebGL 就绪前与不可用时使用）：与真实标签逐像素对齐后等比放大，统一用选中态文字色。 */
 .tabLensCopy {
   position: absolute;
   top: -3px;
@@ -149,8 +148,8 @@
 .subTabActive .subTabIcon { opacity: 1; }
 
 .subTab:hover { color: var(--sm-text-hover); }
-/* 选中项文字与图标跟随主题色。 */
-.subTab.subTabActive { background: var(--sm-bg-overlay); color: var(--sm-accent); }
+/* 选中项文字与图标跟随主题色；底板由胶囊或透镜表示，标签自身不带底色，否则进页面时会闪一下灰底。 */
+.subTab.subTabActive { color: var(--sm-accent); }
 
 /* 简单与毛玻璃：不出透镜，选中胶囊随界面风格（--ctl-*）；流体玻璃保留上面的透镜样式。 */
 :global(:root:not([data-surface-style='liquid'])) .tabPill {

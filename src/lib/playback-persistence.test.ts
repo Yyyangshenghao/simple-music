@@ -113,16 +113,17 @@ describe('playback persistence', () => {
     expect(JSON.parse(store[PLAYBACK_STORAGE_KEY])).toMatchObject({ queue, queueIndex: 1, shuffleOrder, position: 25 })
   })
 
-  it('播放整曲接管后保存新队列和整曲进度，不继续使用刷歌前快照', () => {
+  it('听全曲时离开刷歌后保存接管的队列和进度，不继续使用刷歌前快照', () => {
     const original = makeTrack(0)
     usePlaylistStore.setState({ queue: [original], queueIndex: 0, shuffleOrder: [0] })
     usePlayerStore.setState({ currentTrack: original, position: 20 })
     void useShuangeStore.getState().enter()
     const feed = [makeTrack(9), makeTrack(10)]
-    useShuangeStore.setState({ feed, index: 0 })
-    usePlayerStore.setState({ currentTrack: feed[0], contextId: 'shuange:9', position: 95 })
+    useShuangeStore.setState({ feed, index: 0, full: true, loading: false })
+    usePlayerStore.setState({ currentTrack: feed[0], contextId: 'shuange:9', position: 95, status: 'playing' })
 
-    useShuangeStore.getState().playFullCurrent()
+    useShuangeStore.getState().leave()
+    expect(usePlayerStore.getState()).toMatchObject({ currentTrack: feed[0], position: 95, contextId: null })
     usePlayerStore.setState({ position: 8 })
     savePlayback()
 
@@ -181,6 +182,19 @@ describe('playback persistence', () => {
     expect(p.duration).toBe(200) // ms → 秒
     expect(p.contextId).toBeNull()
     expect(p.currentQuality).toBeNull()
+  })
+
+  it('漫游队列重启后仍认得出来，其他来源不恢复语境', () => {
+    const queue = [makeTrack(1), makeTrack(2)]
+    usePlaylistStore.setState({ queue, queueIndex: 0, shuffleOrder: [0, 1], queueContextId: 'roam-radio:x' })
+    savePlayback()
+    usePlaylistStore.setState({ queueContextId: null })
+    restorePlayback()
+    expect(usePlaylistStore.getState().queueContextId).toBe('roam-radio:x')
+    usePlaylistStore.setState({ queueContextId: 'playlist-1' })
+    savePlayback()
+    restorePlayback()
+    expect(usePlaylistStore.getState().queueContextId).toBeNull()
   })
 
   it('恢复随机播放顺序，忽略损坏的顺序', () => {

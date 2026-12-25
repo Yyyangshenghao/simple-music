@@ -46,6 +46,8 @@
 }
 .message p { margin: 0; }
 
+.count { color: var(--sm-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+
 /* 操作组：玻璃胶囊 + 同高圆钮，顶部细高光表现玻璃厚度，与收藏切换器同系列。 */
 .pillButton,
 .iconButton {

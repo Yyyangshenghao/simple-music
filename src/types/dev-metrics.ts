@@ -24,5 +24,6 @@ export interface DevMetricsSnapshot {
     /** 整机 GPU 驱动在用内存（字节） */
     inUseMemory: number | null
   }
+  /** freeMem 在 macOS 为总内存减去活动监视器的「已使用内存」，其他平台为 os.freemem() */
   system: { cpuCount: number; totalMem: number; freeMem: number }
 }

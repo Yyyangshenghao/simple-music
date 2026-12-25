@@ -42,7 +42,7 @@ export function hasGuestSession(id: ProviderId): boolean {
 }
 
 /**
- * 跨源兜底排在最后的平台。主动搜索和点播独立于兜底顺序。
+ * 无账号、只提供音频的平台：默认排在播放顺序末尾，用户可在播放偏好里调整。主动搜索和点播不受顺序影响。
  */
 export const FALLBACK_ONLY_PROVIDER_IDS: readonly ProviderId[] = ['bilibili']
 

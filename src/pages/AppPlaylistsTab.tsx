@@ -10,7 +10,7 @@ import { SOURCE_BRAND } from '../lib/source-brand'
 import { CollectionCard } from '../components/Explore/PlaylistCard'
 import { coverReturnTransition, pageTransition, springGentle } from '../lib/motion-presets'
 import { usePageTransition } from '../hooks/useMotion'
-import { AppPlaylistsTag, LibraryShelf, ShelfCreateButton, ShelfGrid, ShelfMessage } from './LibraryShelf'
+import { LibraryShelf, ShelfCount, ShelfCreateButton, ShelfGrid, ShelfMessage } from './LibraryShelf'
 import styles from './AppPlaylists.module.css'
 import libraryStyles from './LibraryPage.module.css'
 import { AppPlaylistKindSwitch, type AppPlaylistKind } from './CollectionKindSwitch'
@@ -56,10 +56,10 @@ function AppPlaylistsShelf({ scrollRef }: { scrollRef: RefObject<HTMLDivElement 
   const returning = useNavigationStore(state => state.lastAction === 'pop')
   const [creating, setCreating] = useState(false)
 
-  return <LibraryShelf label="应用歌单" identity={<AppPlaylistsTag />}
-    actions={<ShelfCreateButton disabled={!!error} onClick={() => setCreating(true)} />}>
+  return <LibraryShelf label="应用歌单" identity={!error && items.length > 0 && <ShelfCount>{items.length} 个歌单</ShelfCount>}
+    actions={!error && items.length > 0 && <ShelfCreateButton onClick={() => setCreating(true)} />}>
     {error && <ShelfMessage alert action={{ label: '重试读取', onClick: () => useAppPlaylistsStore.getState().reload() }}>{error}</ShelfMessage>}
-    {!error && !items.length && <ShelfMessage>还没有应用歌单</ShelfMessage>}
+    {!error && !items.length && <ShelfMessage action={{ label: '新建歌单', onClick: () => setCreating(true) }}>还没有应用歌单</ShelfMessage>}
     <ShelfGrid items={error ? [] : items} scrollRef={scrollRef} render={item => {
       const sources = appPlaylistSources(item.tracks)
       const description = sources.map(({ source, count }) => `${SOURCE_BRAND[source].label} ${count} 首`).join('、')

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { glideSelectMotion } from '../../lib/motion-presets'
+import { glassSelectMotion, glideSelectMotion } from '../../lib/motion-presets'
+import { settleGlass } from '../../lib/background-hold'
 import styles from './Select.module.css'
 
 export interface SelectOption<T extends string> {
@@ -15,7 +16,10 @@ const motionStyle = {
   '--select-open': `${glideSelectMotion.open}ms`,
   '--select-close': `${glideSelectMotion.close}ms`,
   '--select-glide': `${glideSelectMotion.glide}ms`,
-  '--select-ease': glideSelectMotion.ease
+  '--select-ease': glideSelectMotion.ease,
+  '--select-grow-open': `${glassSelectMotion.open}ms`,
+  '--select-grow-close': `${glassSelectMotion.close}ms`,
+  '--select-grow': glassSelectMotion.grow
 } as CSSProperties
 
 interface SelectSearch<T extends string> {
@@ -98,11 +102,17 @@ export function Select<T extends string>({ value, onChange, options, 'aria-label
         maxHeight: `${Math.min(320, flip ? above : below)}px`,
         transformOrigin: `${alignRight ? 'right' : 'left'} ${flip ? 'bottom' : 'top'}`
       })
+      // 流体玻璃：收起态恰好盖住触发器，先提交一次样式，再由 data-positioned 触发长出过渡。
+      panel.style.setProperty('--select-from-x', String(rect.width / width))
+      panel.style.setProperty('--select-from-y', String(rect.height / panel.offsetHeight))
+      panel.style.setProperty('--select-from-shift', `${(flip ? 1 : -1) * (rect.height + gap)}px`)
+      void panel.offsetHeight
+      settleGlass(panel, glassSelectMotion.open)
       panel.dataset.positioned = ''
       scrollToOption(selectedIndex)
       searchInput.current?.focus({ preventScroll: true })
     })
-    return () => cancelAnimationFrame(frame)
+    return () => { cancelAnimationFrame(frame); settleGlass(panel, glassSelectMotion.close) }
   }, [open, unavailable, searchable])
 
   useEffect(() => {

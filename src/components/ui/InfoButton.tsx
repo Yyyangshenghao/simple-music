@@ -5,9 +5,11 @@ import styles from './InfoButton.module.css'
 /** 收起后等淡出过渡走完再卸载示意与逐字节点。 */
 const UNMOUNT_DELAY = 200
 
+/** 进顶层显示：页面边缘的渐隐遮罩会让页内玻璃模糊失效，后面的文字会透上来。 */
 function positionTooltip(anchor: HTMLSpanElement): void {
   const tooltip = anchor.querySelector<HTMLSpanElement>('[data-info-tooltip]')
   if (!tooltip) return
+  if (!tooltip.matches(':popover-open')) tooltip.showPopover()
   const bounds = anchor.getBoundingClientRect()
   const height = tooltip.offsetHeight
   const margin = 12
@@ -22,7 +24,11 @@ function positionTooltip(anchor: HTMLSpanElement): void {
   let top = bounds.bottom + 8
   if (top + height > maxBottom) top = bounds.top - height - 8
   top = Math.max(minTop, Math.min(top, maxBottom - height))
-  tooltip.style.top = `${top - bounds.top}px`
+  tooltip.style.top = `${top}px`
+  // 所在行可用 --info-align: left 统一改为左对齐。
+  const alignLeft = tooltip.dataset.align === 'left' || style.getPropertyValue('--info-align').trim() === 'left'
+  const left = alignLeft ? bounds.left : bounds.right - tooltip.offsetWidth
+  tooltip.style.left = `${Math.max(margin, Math.min(left, window.innerWidth - tooltip.offsetWidth - margin))}px`
 }
 
 /**
@@ -43,6 +49,12 @@ export function InfoButton({ label, text: description, align = 'right', preview 
     setOpen(true)
   }, [mounted, open])
   useEffect(() => () => clearTimeout(unmountTimer.current), [])
+  useEffect(() => {
+    if (!mounted) return
+    const follow = () => { if (wrapRef.current) positionTooltip(wrapRef.current) }
+    window.addEventListener('scroll', follow, true)
+    return () => window.removeEventListener('scroll', follow, true)
+  }, [mounted])
 
   function show(): void {
     clearTimeout(unmountTimer.current)
@@ -56,6 +68,7 @@ export function InfoButton({ label, text: description, align = 'right', preview 
     clearTimeout(unmountTimer.current)
     unmountTimer.current = setTimeout(() => {
       unmountTimer.current = undefined
+      wrapRef.current?.querySelector<HTMLElement>('[data-info-tooltip]')?.hidePopover()
       setMounted(false)
     }, UNMOUNT_DELAY)
   }
@@ -70,7 +83,7 @@ export function InfoButton({ label, text: description, align = 'right', preview 
       >
         i
       </button>
-      <span id={tooltipId} data-lg="" className={styles.infoTooltip} data-info-tooltip data-align={align} data-open={open} role="tooltip">
+      <span id={tooltipId} popover="manual" data-lg="" className={styles.infoTooltip} data-info-tooltip data-align={align} data-open={open} role="tooltip">
         {mounted ? <>{preview}<RevealText text={description} /></> : description}
       </span>
     </span>

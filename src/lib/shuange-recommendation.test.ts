@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  __getShuangeCandidatePool,
   __getShuangeRecommendationProfile,
   __resetShuangeRecommendationProfile,
   rankCurrentShuangeCandidates,
@@ -112,6 +113,33 @@ describe('shuange recommendation', () => {
     expect(profile.trackScores['netease:rock']).toBe(-5)
     expect(profile.artistScores['netease:R']).toBe(-2.2)
     expect(profile.featureScores?.['style:rock']).toBe(-1.2)
+  })
+
+  it('快速划走只影响歌曲和歌手，不扣语种和风格', () => {
+    recordShuangeFeedback(track('说唱', 'R', ['说唱']), 'quick-skip')
+
+    const profile = __getShuangeRecommendationProfile()
+    expect(profile.artistScores['netease:R']).toBeLessThan(0)
+    expect(Object.values(profile.featureScores ?? {}).every(score => score >= 0)).toBe(true)
+  })
+
+  it('候选池满时先丢歌单歌曲，保留个性化推荐', () => {
+    stashShuangeCandidates(Array.from({ length: 30 }, (_, i) => track(`mine-${i}`)))
+    stashShuangeCandidates(Array.from({ length: 300 }, (_, i) => track(`list-${i}`, `a${i}`, ['热门歌单'])))
+
+    const pool = __getShuangeCandidatePool()
+    expect(pool).toHaveLength(180)
+    expect(pool.filter(item => String(item.id).startsWith('mine-'))).toHaveLength(30)
+  })
+
+  it('旧画像误扣的语种和风格负分在读取时清掉，正分保留', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => JSON.stringify({ featureScores: { 'language:zh': -8, 'style:jazz': 0.5 } }),
+      setItem: vi.fn(),
+    })
+    vi.resetModules()
+    const recommendation = await import('./shuange-recommendation')
+    expect(recommendation.__getShuangeRecommendationProfile().featureScores).toEqual({ 'style:jazz': 0.5 })
   })
 
   it('导入常听和收藏曲目，建立歌手与风格画像', () => {

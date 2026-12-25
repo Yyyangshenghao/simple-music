@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cancelFrame, frame, motion, type MotionStyle, useMotionValue, useSpring, useTransform } from 'motion/react'
 import { liquidLensGrip, liquidLiftSpring, liquidPillSpring } from '../lib/motion-presets'
 import { useMotion } from '../hooks/useMotion'
@@ -24,7 +24,7 @@ const LIFT_LENS = { bezel: 0.22, depth: 0.09 }
 /**
  * 流体玻璃分段控件（参照 Apple Music）：指示器按速度横向拉伸、落位过冲回弹；
  * 选中项静置时也是一片薄玻璃：原标签挖空，由 WebGL 按玻璃折射重绘，边缘斜面弯折并带彩边；
- * 按住或拖动时浮起成更厚的凸透镜并放大；拿不到 WebGL 时退回清晰的 DOM 副本。
+ * 按住或拖动时浮起成更厚的凸透镜并放大；WebGL 就绪前或拿不到时用清晰的 DOM 副本顶上。
  */
 export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabel = '我的库分类', className, tabClassName }: {
   items: TabItem<T>[]
@@ -52,6 +52,8 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   const [holding, setHolding] = useState(false)
   const [overflowing, setOverflowing] = useState(false)
   const [glFailed, setGlFailed] = useState(false)
+  // 标签贴图已画进画布；在此之前透镜里显示 DOM 副本，进页面时直接就是玻璃，不先露出磨砂底板。
+  const [glReady, setGlReady] = useState(false)
   const lensRef = useRef<HTMLSpanElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // 渲染器跟随 canvas 复用：同一 canvas 上的 WebGL 上下文一旦释放就拿不回来，效果重跑时不能重建。
@@ -66,8 +68,8 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   const targetX = useMotionValue(0)
   const targetWidth = useMotionValue(0)
   const liftTarget = useMotionValue(0)
-  // 静置玻璃：标签贴图就绪后才接管选中项，避免挖空后贴图未到时选中文字消失一帧。
-  const rest = useMotionValue(0)
+  // 静置玻璃：流体玻璃风格下始终为 1，选中项从首帧起就由透镜表示。
+  const rest = useMotionValue(lensOn ? 1 : 0)
   const flowXTarget = useMotionValue(0)
   const flowYTarget = useMotionValue(0)
   const x = useSpring(targetX, liquidPillSpring)
@@ -150,6 +152,12 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
     measure(items.findIndex(item => item.value === value))
   }
 
+  // 首次定位赶在绘制前完成，否则进页面的头一两帧会露出选中标签自带的灰底。
+  useLayoutEffect(() => {
+    rootHeight.current = rootRef.current?.clientHeight ?? 0
+    measure(items.findIndex(item => item.value === value))
+  }, [])
+
   useEffect(() => {
     const update = () => {
       measure(items.findIndex(item => item.value === value))
@@ -167,8 +175,8 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   }, [items, value, reducedMotion])
 
   useEffect(() => {
+    rest.set(lensOn ? 1 : 0)
     if (lensOn) return
-    rest.set(0)
     window.clearTimeout(holdTimer.current)
     window.clearTimeout(transitTimer.current)
     liftTarget.set(0)
@@ -207,6 +215,8 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
   // 多个弹簧值同帧变化只合并写一次；尺寸取缓存值，避免写样式后读布局逼出整页同步重排。
   // 用 clip-path 的 evenodd 路径而不是 SVG data URI 遮罩：后者每帧都是新图片，Blink 逐张解码缓存，来回切换会持续涨内存。
   useEffect(() => {
+    // 透镜尚未挂出时不挖空，避免选中文字消失一帧。
+    if (!ready) return
     let holeOpen = true
     const sync = () => {
       const root = rootRef.current
@@ -229,7 +239,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
     const stops = [x, width, scaleX, scaleY, glass, flowX, flowY].map(value => value.on('change', schedule))
     sync()
     return () => { stops.forEach(stop => stop()); cancelFrame(sync) }
-  }, [])
+  }, [ready])
 
   // WebGL 透镜：标签条预先画成贴图，布局、主题或字体变化时重画；弹簧值变化时同帧合并重绘一次，透镜消失时不画。
   useEffect(() => {
@@ -243,7 +253,6 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
       }
       const renderer = rendererRef.current?.renderer
       if (!renderer) { setGlFailed(true); return }
-      rest.set(0)
       let version = 0
       let disposed = false
       let lastPalette = ''
@@ -274,8 +283,8 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
         strip.canvas.width = 0
         strip.canvas.height = 0
         if (disposed || current !== version) return
-        rest.set(1)
         draw()
+        setGlReady(true)
       }
       const schedule = () => frame.render(draw)
       const stops = [x, width, scaleX, scaleY, glass, flowX, flowY].map(value => value.on('change', schedule))
@@ -300,7 +309,7 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
       void document.fonts?.ready.then(() => void rebuild())
       return () => {
         disposed = true
-        rest.set(0)
+        setGlReady(false)
         stops.forEach(stop => stop())
         cancelFrame(draw)
         window.clearTimeout(resizeTimer)
@@ -317,15 +326,12 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
       }
     }
     // 已有上下文的画布直接复用；新画布等出现动画过去再建 WebGL 上下文，避免在 GPU 最忙时同步等待。
-    // 透镜就绪前选中底板照常显示，就绪后渐显。
+    // 画布就绪前由透镜内的 DOM 副本顶上。
     if (rendererRef.current?.canvas === canvas) return setup()
     let cleanup: (() => void) | undefined
     const timer = window.setTimeout(() => { cleanup = setup() }, LENS_INIT_DELAY_MS)
     return () => { window.clearTimeout(timer); cleanup?.() }
   }, [ready, lensOn, glFailed, itemsKey])
-
-  // WebGL 不可用时 DOM 副本同步渲染，可直接作为静置玻璃。
-  useEffect(() => { if (glFailed && lensOn) rest.set(1) }, [glFailed, lensOn])
 
   const activeIndex = items.findIndex(item => item.value === value)
   const content = (item: TabItem<T>) => <>
@@ -422,9 +428,9 @@ export function LibraryTabs<T extends string>({ items, value, onChange, ariaLabe
       style={{ x, width, scaleX, scaleY, opacity: glass, '--lift': lift } as MotionStyle}
     >
       <motion.span className={styles.tabLensClip} style={{ clipPath: lensClip }}>
-        {!glFailed && <canvas ref={canvasRef} className={styles.tabLensCanvas} />}
-        {glFailed && <motion.span className={styles.tabLensCopy} style={{ x: lensCopyX, scaleX: lensCopyScaleX, scaleY: lensCopyScaleY, transformOrigin: lensCopyOrigin }}>
-          {items.map(item => <span key={item.value} className={`${styles.subTab}${tabClassName ? ` ${tabClassName}` : ''}`}>{content(item)}</span>)}
+        {!glFailed && <canvas ref={canvasRef} className={styles.tabLensCanvas} style={{ opacity: glReady ? 1 : 0 }} />}
+        {(glFailed || !glReady) && <motion.span className={styles.tabLensCopy} style={{ x: lensCopyX, scaleX: lensCopyScaleX, scaleY: lensCopyScaleY, transformOrigin: lensCopyOrigin }}>
+          {items.map(item => <span key={item.value} data-active={item.value === value || undefined} className={`${styles.subTab}${tabClassName ? ` ${tabClassName}` : ''}`}>{content(item)}</span>)}
         </motion.span>}
       </motion.span>
       <svg className={styles.tabLensRim} width="100%" height="100%">

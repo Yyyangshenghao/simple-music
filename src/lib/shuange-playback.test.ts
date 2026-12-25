@@ -170,4 +170,35 @@ describe('宿主持有刷歌导航与续播', () => {
     expect(next).toHaveBeenCalledOnce()
     expect(useShuangeStore.getState().enter).not.toHaveBeenCalled()
   })
+
+  it('听全曲时越过片段末尾不切歌 整首播完才继续', () => {
+    useShuangeStore.setState({ full: true })
+    stop = initShuangePlayback()
+    const next = useShuangeStore.getState().next
+    usePlayerStore.setState({ position: 90 })
+    expect(next).not.toHaveBeenCalled()
+    expect(ended()).toBe(true)
+    expect(next).toHaveBeenCalledOnce()
+  })
+
+  it('放不出来的歌稍后自动跳过 连续三首都不行就停下提示', async () => {
+    vi.useFakeTimers()
+    try {
+      const next = vi.fn(async (_canAdvance?: () => boolean) => {})
+      useShuangeStore.setState({ next, feed: Array.from({ length: 6 }, (_, id) => ({ ...first, id })) , index: 0 })
+      usePlayerStore.setState({ currentTrack: { ...first, id: 0 }, status: 'loading' })
+      stop = initShuangePlayback()
+      for (let i = 0; i < 3; i++) {
+        usePlayerStore.setState({ status: 'idle' })
+        await vi.advanceTimersByTimeAsync(1300)
+        expect(next).toHaveBeenCalledTimes(i + 1)
+        useShuangeStore.setState({ index: i + 1 })
+        usePlayerStore.setState({ currentTrack: { ...first, id: i + 1 }, status: 'loading' })
+      }
+      usePlayerStore.setState({ status: 'idle' })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(next).toHaveBeenCalledTimes(3)
+      expect(useShuangeStore.getState().error).toContain('放不出来')
+    } finally { vi.useRealTimers() }
+  })
 })

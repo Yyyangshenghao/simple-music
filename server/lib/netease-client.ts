@@ -1,8 +1,7 @@
-import * as NCM from 'NeteaseCloudMusicApi'
-import { createRequire } from 'node:module'
 import type { ServerContext } from '../types'
 import { getCookie, clearCookie } from './cookie'
 import { deviceHex } from './device-identity'
+import { ncmFunction, ncmInternals } from './ncm-modules'
 import { installNeteaseProxy } from './netease-proxy'
 import { BILIBILI_REFERER, isBilibiliMediaHost } from './bilibili-client'
 
@@ -19,16 +18,12 @@ export interface NcmResponse {
 type NcmParams = Record<string, unknown>
 type NcmFn = (params: NcmParams) => Promise<NcmResponse>
 
-// NeteaseCloudMusicApi 是 CommonJS 包：ESM 下 `import * as NCM` 会把接口函数
-// 放在 `NCM.default` 上，命名空间本身只有 default/get。这里统一解包到接口表。
-const ncmNs = NCM as unknown as Record<string, unknown>
-const ncmTable = (ncmNs.default as Record<string, unknown> | undefined) ?? ncmNs
 // NCM 走 axios，不读 undici 全局 dispatcher；默认出口由 netease-proxy 的拦截器接管。
 installNeteaseProxy()
 
 /** 与原项目 `typeof fn === 'function'` 等价的可用性探测。 */
 export function has(name: string): boolean {
-  return typeof ncmTable[name] === 'function'
+  return ncmFunction(name) !== null
 }
 
 /** 游客请求带固定设备字段，否则 NCM 每次请求都会生成新的随机值；已登录账号不改动。 */
@@ -56,24 +51,14 @@ export function withGuestDevice(params: NcmParams): NcmParams {
  * NCM 的 playlist_detail 把 n 写死为 100000：大歌单会附带全部曲目详情（870 首约 2MB、近 1 秒）。
  * 只要歌单信息与 trackIds 时传 n（通常 0），按同一接口与 NCM 自己的请求、Cookie 处理发出。
  */
-let ncmInternals: { request: NcmRequest; option: (query: NcmParams) => unknown; cookieToJson: (cookie: string) => Record<string, unknown> } | null = null
-type NcmRequest = (uri: string, data: Record<string, unknown>, options: unknown) => Promise<NcmResponse>
 function playlistDetailWithLimit(params: NcmParams): Promise<NcmResponse> {
-  if (!ncmInternals) {
-    const require = createRequire(import.meta.url)
-    ncmInternals = {
-      request: require('NeteaseCloudMusicApi/util/request.js'),
-      option: require('NeteaseCloudMusicApi/util/option.js'),
-      cookieToJson: require('NeteaseCloudMusicApi/util/index.js').cookieToJson,
-    }
-  }
-  const { request, option, cookieToJson } = ncmInternals
+  const { request, option, cookieToJson } = ncmInternals()
   const query = { ...params, cookie: typeof params.cookie === 'string' ? cookieToJson(params.cookie) : params.cookie ?? {} }
-  return request('/api/v6/playlist/detail', { id: params.id, n: params.n, s: params.s ?? 8 }, option(query))
+  return request('/api/v6/playlist/detail', { id: params.id, n: params.n, s: params.s ?? 8 }, option(query)) as Promise<NcmResponse>
 }
 
 export function call(name: string, params: NcmParams): Promise<NcmResponse> {
-  const fn = name === 'playlist_detail' && typeof params.n === 'number' ? playlistDetailWithLimit : ncmTable[name]
+  const fn = name === 'playlist_detail' && typeof params.n === 'number' ? playlistDetailWithLimit : ncmFunction(name)
   if (typeof fn !== 'function') throw new Error(`${name} not available`)
   return (fn as NcmFn)(withGuestDevice(params)).catch((err: unknown) => {
     // NCM 自己的 [ERR] 日志不带接口名，这里补一行便于定位风控(-460)等失败来源。
@@ -645,6 +630,23 @@ export async function getLoginInfo(ctx: ServerContext): Promise<LoginInfo> {
   return { ...await entry.request }
 }
 
+const LOGIN_CHECK_TIMEOUT_MS = 8000
+
+class LoginCheckTimeoutError extends Error {
+  constructor() {
+    super('网易云账号状态核实超时，请稍后重试')
+  }
+}
+
+/** 上游请求自身没有超时；挂起时要放开共用的登录查询，否则之后每次核实都会等在同一个请求上。 */
+function callLoginCheck(name: string, cookie: string): Promise<NcmResponse> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new LoginCheckTimeoutError()), LOGIN_CHECK_TIMEOUT_MS)
+  })
+  return Promise.race([call(name, { cookie, timestamp: Date.now() }), timeout]).finally(() => clearTimeout(timer))
+}
+
 async function fetchLoginInfo(ctx: ServerContext): Promise<LoginInfo> {
   const cookie = getCookie(ctx, 'netease')
   if (!cookie) return { ...LOGGED_OUT }
@@ -652,7 +654,7 @@ async function fetchLoginInfo(ctx: ServerContext): Promise<LoginInfo> {
 
   // login_status 对二维码 cookie 的资料刷新通常更及时；失败时再降级到 user_account。
   try {
-    const st = await call('login_status', { cookie, timestamp: Date.now() })
+    const st = await callLoginCheck('login_status', cookie)
     if (getCookie(ctx, 'netease') !== cookie) return staleInfo()
     if (isNeteaseRateLimited(st)) throw st
     const body = asObj(st.body)
@@ -666,7 +668,7 @@ async function fetchLoginInfo(ctx: ServerContext): Promise<LoginInfo> {
   if (getCookie(ctx, 'netease') !== cookie) return staleInfo()
 
   try {
-    const acc = await call('user_account', { cookie, timestamp: Date.now() })
+    const acc = await callLoginCheck('user_account', cookie)
     if (getCookie(ctx, 'netease') !== cookie) return staleInfo()
     if (isNeteaseRateLimited(acc)) throw acc
     const body = asObj(acc.body)
@@ -677,6 +679,8 @@ async function fetchLoginInfo(ctx: ServerContext): Promise<LoginInfo> {
   } catch (e) {
     console.warn('[Login] account check failed:', (e as Error).message)
     if (isNeteaseRateLimited(e)) throw new NeteaseRateLimitError()
+    // 超时不代表已退出登录，交给调用方重试。
+    if (e instanceof LoginCheckTimeoutError) throw e
     return staleInfo()
   }
 }

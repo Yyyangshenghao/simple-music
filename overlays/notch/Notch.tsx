@@ -85,8 +85,10 @@ export function Notch() {
   }, [overlay])
 
   useEffect(() => {
-    document.documentElement.dataset.surfaceStyle = state.surfaceStyle ?? 'frosted'
-  }, [state.surfaceStyle])
+    const root = document.documentElement
+    root.dataset.surfaceStyle = state.surfaceStyle ?? 'frosted'
+    root.toggleAttribute('data-slider-motion-off', state.sliderMotion === false)
+  }, [state.surfaceStyle, state.sliderMotion])
 
   // 与主窗口同一套主题色：播放键、按钮与文字随设置里的主题色与「文字染色」变化（灵动岛固定深色）。
   useEffect(() => {
@@ -181,7 +183,7 @@ export function Notch() {
   const control = (action: string, value?: number) => { void overlay?.notchControl(action, value) }
   const openMain = () => { void overlay?.notchOpenMain() }
   const duration = state.duration ?? 0
-  const elapsed = state.playing && state.positionAt ? Math.max(0, (now - state.positionAt) / 1000) : 0
+  const elapsed = state.playing && state.positionAt ? Math.max(0, (now - state.positionAt) / 1000) * (state.rate ?? 1) : 0
   const position = Math.min(duration > 0 ? duration : Infinity, (state.position ?? 0) + elapsed)
   const cover = state.hasTrack ? state.coverUrl ?? '' : ''
   const title = state.title || '未知歌曲'
@@ -330,6 +332,8 @@ export function Notch() {
                   min={0}
                   max={duration > 0 ? duration : 1}
                   disabled={duration <= 0}
+                  locked={state.seekLocked}
+                  clip={{ start: state.clipStart ?? 0, end: state.clipEnd ?? 0, full: state.clipFull }}
                   format={formatSeconds}
                   onChange={(sec) => control('seek', sec)}
                 />

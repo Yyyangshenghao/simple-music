@@ -112,13 +112,24 @@ export interface TrayPlaybackState {
   position?: number
   /** 快照时刻（Date.now()）。 */
   positionAt?: number
+  /** 播放倍速；按 positionAt 推算进度时必须乘上。 */
+  rate?: number
   /** 总时长（秒）。 */
   duration?: number
+  /** 刷歌精彩片段区间（秒），没有片段时为 0。 */
+  clipStart?: number
+  clipEnd?: number
+  /** 刷歌已转为听全曲。 */
+  clipFull?: boolean
+  /** 刷歌换歌途中，进度条暂不接受拖动。 */
+  seekLocked?: boolean
   /** 当前曲目可红心（音源支持且已登录）。 */
   likeable?: boolean
   liked?: boolean
   /** 界面风格，小播放器的播放键随之换样式，与播放栏一致。 */
   surfaceStyle?: 'plain' | 'frosted' | 'liquid'
+  /** 「滑杆手感」开关，缺省为开启。 */
+  sliderMotion?: boolean
   /** 游戏模式状态，由主进程补充给小播放器，渲染层无需上报。 */
   gameMode?: boolean
   /** 灵动岛开关；开启时主进程显示刘海窗口（游戏模式同样显示）。 */
@@ -244,6 +255,13 @@ export interface MiniPlayerPayload {
   position?: number
   /** 曲目总时长（秒）。 */
   duration?: number
+  /** 刷歌精彩片段区间（秒），没有片段时为 0。 */
+  clipStart?: number
+  clipEnd?: number
+  /** 刷歌已转为听全曲。 */
+  clipFull?: boolean
+  /** 刷歌换歌途中，进度条暂不接受拖动。 */
+  seekLocked?: boolean
   /** 音量 0–1。 */
   volume?: number
   /** 当前歌词行，无歌词为空串。 */
@@ -255,6 +273,10 @@ export interface MiniPlayerPayload {
   /** 文字染色系数：0 不染 / 1 轻染 / 2 明显。 */
   inkTintK?: number
   appearance?: MiniPlayerAppearance
+  /** 界面风格，决定滑条是否用流体玻璃透镜。 */
+  surfaceStyle?: 'plain' | 'frosted' | 'liquid'
+  /** 「滑杆手感」开关，缺省为开启。 */
+  sliderMotion?: boolean
   /** 迷你窗口内返回完整窗口的应用内快捷键；空串表示停用或由全局键处理。 */
   returnShortcut?: string
 }

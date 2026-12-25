@@ -19,9 +19,9 @@
 .more { border: 0; background: none; padding: 6px 0; color: var(--sm-text-secondary); font-size: 12px; cursor: pointer; }
 .more:hover { color: var(--sm-text-hover); }
 
-/* 窄窗单列、宽窗双列：卡片窄于 420px 时 Top3 的"曲名 – 歌手"会被截成一堆省略号 */
+/* 窄窗单列、宽窗双列，最多两列（固定展示四张，三列会落单）：卡片窄于 420px 时 Top3 的"曲名 – 歌手"会被截成一堆省略号 */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(420px, calc(50% - 8px)), 1fr));
   gap: 16px;
 }

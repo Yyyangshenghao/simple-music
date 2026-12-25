@@ -3,7 +3,12 @@ import { registerTrackEndedInterceptor, usePlayerStore } from '../stores/player'
 import { useNavigationStore } from '../stores/navigation'
 import { useSleepTimerStore } from '../stores/sleep-timer'
 import { currentPlaybackIntent, isCurrentPlaybackIntent } from './playback-intent'
-import { shouldAdvanceShuangeClip, shouldReleaseShuangeAdvanceLock } from './shuange-playback-policy'
+import { clipFadeOutSeconds, shouldAdvanceShuangeClip, shouldReleaseShuangeAdvanceLock } from './shuange-playback-policy'
+
+/** 放不出来的歌停留这么久再跳过，让提示看得清。 */
+const UNPLAYABLE_SKIP_MS = 1200
+/** 连续这么多首都放不出来就停下，多半是网络或账号问题，不再空转。 */
+const UNPLAYABLE_LIMIT = 3
 
 let stopShuangePlayback: (() => void) | undefined
 
@@ -49,8 +54,60 @@ export function initShuangePlayback(): () => void {
       ++revision
       advancing = false
     }
+    if (stopped) return
+    if (state.full !== previous.full || state.offset !== previous.offset || state.index !== previous.index) syncFade()
+    if (state.loading !== previous.loading || state.error !== previous.error) syncUnplayable()
   })
+  /** 当前卡片就是播放器里的这首时返回真；切歌途中两边会短暂不一致。 */
+  const showing = () => {
+    const { active, feed, index } = useShuangeStore.getState()
+    const track = feed[index]
+    const current = usePlayerStore.getState().currentTrack
+    return active && !!track && !!current && track.source === current.source && String(track.id) === String(current.id)
+  }
+
+  // 片段结尾渐出；转为听全曲、拖回片段中间或改长片段时把音量拉回来。
+  let faded = false
+  const syncFade = () => {
+    const state = useShuangeStore.getState()
+    const player = usePlayerStore.getState()
+    const seconds = showing() && !state.full && !state.error && useSleepTimerStore.getState().phase !== 'finishing-track'
+      ? clipFadeOutSeconds(player.position, player.status, state.offset, player.rate) : null
+    if ((seconds !== null) === faded) return
+    faded = seconds !== null
+    if (typeof Audio === 'undefined') return
+    const engine = usePlayerStore.getState()._engine()
+    if (seconds !== null) engine?.fadeTo?.(0, seconds)
+    else if (showing() && !state.loading) engine?.fadeTo?.(1, 0.25)
+  }
+
+  // 解析不到可播放地址时播放器落回空闲，自动换下一首。
+  let skipTimer: ReturnType<typeof setTimeout> | undefined
+  let failures = 0
+  const clearSkip = () => { clearTimeout(skipTimer); skipTimer = undefined }
+  const syncUnplayable = () => {
+    const state = useShuangeStore.getState()
+    const { status } = usePlayerStore.getState()
+    if (status === 'playing') failures = 0
+    if (!showing() || state.loading || state.error || status !== 'idle') { clearSkip(); return }
+    if (skipTimer) return
+    if (failures >= UNPLAYABLE_LIMIT) {
+      failures = 0
+      useShuangeStore.setState({ error: '连续几首都放不出来，请检查网络或音源后重试' })
+      return
+    }
+    skipTimer = setTimeout(() => {
+      skipTimer = undefined
+      failures++
+      void useShuangeStore.getState().next(() => !stopped && showing() && usePlayerStore.getState().status === 'idle').catch(() => {})
+    }, UNPLAYABLE_SKIP_MS)
+  }
+
   const stopPlayer = usePlayerStore.subscribe((player) => {
+    if (stopped) return
+    syncFade()
+    syncUnplayable()
+    if (useShuangeStore.getState().full) return
     if (shouldAdvanceShuangeClip(player.position, player.status, useShuangeStore.getState().offset)) advance()
   })
   const stopEnded = registerTrackEndedInterceptor(() => {
@@ -73,6 +130,7 @@ export function initShuangePlayback(): () => void {
   stopShuangePlayback = () => {
     if (stopped) return
     stopped = true
+    clearSkip()
     stopState()
     stopPlayer()
     stopEnded()

@@ -7,11 +7,14 @@ const {
   pause,
   seek,
   setVolume,
+  play,
+  playerSetState,
   playlistSetQueue,
   playlistSetState,
   getLyrics,
   getDailySongs,
   getRadioSongs,
+  getPersonalizedSongs,
   getRecentTracks,
   getRadarPlaylist,
   getRecommendPlaylists,
@@ -22,16 +25,21 @@ const {
   preloadTracks,
   waitForShuangeAudio,
   prepareShuangeAudio,
+  getChorus,
+  discoverChorus,
 } = vi.hoisted(() => ({
   loadTrack: vi.fn().mockResolvedValue(undefined),
   pause: vi.fn(),
   seek: vi.fn(),
   setVolume: vi.fn(),
+  play: vi.fn(),
+  playerSetState: vi.fn(),
   playlistSetQueue: vi.fn(),
   playlistSetState: vi.fn(),
   getLyrics: vi.fn(),
   getDailySongs: vi.fn(),
   getRadioSongs: vi.fn(),
+  getPersonalizedSongs: vi.fn(),
   getRecentTracks: vi.fn(),
   getRadarPlaylist: vi.fn(),
   getRecommendPlaylists: vi.fn(),
@@ -42,7 +50,11 @@ const {
   preloadTracks: vi.fn(),
   waitForShuangeAudio: vi.fn(),
   prepareShuangeAudio: vi.fn(),
+  getChorus: vi.fn(),
+  discoverChorus: vi.fn(),
 }))
+
+const settings = vi.hoisted(() => ({ length: 'standard', listeners: new Set<() => void>() }))
 
 // 可变 player 状态:测试可改写以触发 leave 恢复分支
 let mockCurrentTrack: ReturnType<typeof mkTrack> | null = null
@@ -56,6 +68,7 @@ vi.mock('../lib/service-registry', () => ({
     getLyrics,
     getDailySongs,
     getRadioSongs: source === 'qq' ? getRadioSongs : undefined,
+    getPersonalizedSongs: source === 'netease' ? getPersonalizedSongs : undefined,
     getRecentTracks: source === 'qq' ? getRecentTracks : undefined,
     getRadarPlaylist,
     getRecommendPlaylists,
@@ -69,12 +82,14 @@ vi.mock('../lib/track-preload', () => ({
   preloadTracks, preloadTrackUrl: vi.fn(async () => {}),
   releasePreloadWindow: vi.fn(), getPreloadedResolution: () => undefined,
 }))
+vi.mock('../lib/chorus', () => ({ getChorus, discoverChorus }))
 vi.mock('../lib/shuange-audio-preload', () => ({
   waitForShuangeAudio, prepareShuangeAudio, releaseShuangeAudio: vi.fn(),
 }))
 
 vi.mock('./player', () => ({
   usePlayerStore: {
+    setState: playerSetState,
     subscribe: (callback: (state: { status: string; position: number; quality: AudioQuality; currentTrack?: Track }) => void) => {
       playerSubscriptions.push(callback)
       return () => {
@@ -87,6 +102,10 @@ vi.mock('./player', () => ({
       pause,
       seek,
       setVolume,
+      play,
+      duration: 180,
+      seekRevision: 0,
+      rate: 1,
       currentTrack: mockCurrentTrack,
       position: mockPosition,
       volume: mockVolume,
@@ -106,7 +125,10 @@ vi.mock('./playlist', () => ({
 }))
 vi.mock('./settings', () => ({
   SETTINGS_STORAGE_KEY: 'simplemusic-settings-test',
-  useSettingsStore: { getState: () => ({}), subscribe: () => () => {} },
+  useSettingsStore: {
+    getState: () => ({ shuangeClipLength: settings.length }),
+    subscribe: (callback: () => void) => { settings.listeners.add(callback); return () => settings.listeners.delete(callback) },
+  },
 }))
 
 import {
@@ -149,10 +171,16 @@ describe('shuange store', () => {
     pause.mockClear()
     seek.mockClear()
     setVolume.mockClear()
+    play.mockClear()
+    playerSetState.mockClear()
+    settings.length = 'standard'
     playlistSetState.mockClear()
     getLyrics.mockReset()
+    getChorus.mockReset().mockResolvedValue(null)
+    discoverChorus.mockReset().mockResolvedValue(null)
     getDailySongs.mockReset()
     getRadioSongs.mockReset()
+    getPersonalizedSongs.mockReset().mockResolvedValue([])
     getRecentTracks.mockReset()
     getRadarPlaylist.mockReset()
     getRecommendPlaylists.mockReset()
@@ -205,8 +233,9 @@ describe('shuange store', () => {
     expect(target.standby).toEqual(second)
     expect(__getShuangeRecommendationProfile().trackScores[`netease:${String(first[0].id)}`]).toBe(-5)
     await useShuangeStore.getState().refresh()
-    expect(useShuangeStore.getState().feed).toEqual(second)
-    expect(useShuangeStore.getState().historyEnd).toBe(0)
+    // 刷过的两首留在前面，没刷到的换成备用批。
+    expect(useShuangeStore.getState().feed).toEqual([...first.slice(0, 2), ...second])
+    expect(useShuangeStore.getState()).toMatchObject({ index: 2, historyEnd: 2 })
     expect(getDailySongs).not.toHaveBeenCalled()
   })
 
@@ -218,6 +247,42 @@ describe('shuange store', () => {
     await useShuangeStore.getState().enter()
     expect(loadTrack).toHaveBeenCalledOnce()
     expect(useShuangeStore.getState().feed).toHaveLength(12)
+  })
+
+  it('汽水没有推荐接口，排第一也直接用下一个平台', async () => {
+    useProviderStore.setState(state => ({
+      byId: { ...state.byId, qishui: { enabled: true, auth: 'authenticated' } }, playbackOrder: ['qishui', 'netease'],
+    }))
+    getDailySongs.mockResolvedValue(Array.from({ length: 12 }, (_, i) => mkTrack(`daily-${i}`)))
+    getLyrics.mockResolvedValue([])
+    await useShuangeStore.getState().enter()
+    expect(useShuangeStore.getState().error).toBeNull()
+    expect(getShuangeFeedContext()?.source).toBe('netease')
+  })
+
+  it.each(['空结果', '请求失败'])('首选平台%s时自动换下一个，之后平台状态更新不重开会话', async (result) => {
+    if (result === '空结果') getDailySongs.mockResolvedValue([])
+    else getDailySongs.mockRejectedValue(new Error('network'))
+    getRecommendPlaylists.mockResolvedValue([])
+    getRadioSongs.mockResolvedValue(Array.from({ length: 24 }, (_, i) => ({ ...mkTrack(`qq-${i}`), source: 'qq', provider: 'qq' })))
+    getLyrics.mockResolvedValue([])
+    await useShuangeStore.getState().enter()
+    const { feed, error } = useShuangeStore.getState()
+    expect(error).toBeNull()
+    expect(feed[0].source).toBe('qq')
+    useProviderStore.setState(state => ({ byId: { ...state.byId } }))
+    expect(useShuangeStore.getState().feed).toBe(feed)
+    expect(loadTrack).toHaveBeenCalledOnce()
+  })
+
+  it('歌单存货充足但个性化歌曲不够时仍补个性化歌曲，一批只混入少量歌单歌曲', async () => {
+    stashShuangeCandidates(Array.from({ length: 60 }, (_, i) => ({ ...mkTrack(`list-${i}`), recommendationHints: ['热门歌单'] })))
+    getDailySongs.mockResolvedValue([])
+    getPersonalizedSongs.mockResolvedValue(Array.from({ length: 24 }, (_, i) => mkTrack(`mine-${i}`)))
+    getLyrics.mockResolvedValue([])
+    await useShuangeStore.getState().enter()
+    expect(useShuangeStore.getState().feed.filter(track => String(track.id).startsWith('mine-'))).toHaveLength(9)
+    expect(getRecommendPlaylists).not.toHaveBeenCalled()
   })
 
   it('歌单列表返回后立即查曲目而不等待雷达', async () => {
@@ -305,7 +370,7 @@ describe('shuange store', () => {
     await useShuangeStore.getState().refresh()
     expect(getDailySongs).toHaveBeenCalledTimes(2)
     expect(useShuangeStore.getState().error).toBeNull()
-    expect(String(useShuangeStore.getState().feed[0].id)).toMatch(/^today-/)
+    expect(String(useShuangeStore.getState().feed[useShuangeStore.getState().index].id)).toMatch(/^today-/)
 
     await useShuangeStore.getState().refresh()
     await useShuangeStore.getState().refresh()
@@ -338,7 +403,7 @@ describe('shuange store', () => {
     expect(getDailySongs).toHaveBeenCalledOnce()
   })
 
-  it('自然跨批保留至多100首历史 回退复用顺序 手动换批重置', async () => {
+  it('自然跨批保留至多100首历史 回退复用顺序 手动换批仍可往回翻', async () => {
     stashShuangeCandidates(Array.from({ length: 180 }, (_, i) => mkTrack(`history-${i}`)))
     getLyrics.mockResolvedValue([])
     await useShuangeStore.getState().enter()
@@ -353,9 +418,11 @@ describe('shuange store', () => {
     expect(useShuangeStore.getState().feed[useShuangeStore.getState().index]).toBe(current)
     expect(getDailySongs).not.toHaveBeenCalled()
     await useShuangeStore.getState().refresh()
-    expect(useShuangeStore.getState().feed).toHaveLength(12)
-    expect(useShuangeStore.getState().index).toBe(0)
-    expect(useShuangeStore.getState().historyEnd).toBe(0)
+    const after = useShuangeStore.getState()
+    expect(after.index).toBe(99)
+    expect(after.historyEnd).toBe(99)
+    expect(after.feed).toHaveLength(111)
+    expect(after.feed[98]).toBe(current)
   })
 
   it('100ms内连续切歌只按最终位置补齐前后两首和备用首曲', async () => {
@@ -434,7 +501,7 @@ describe('shuange store', () => {
     await useShuangeStore.getState().enter()
 
     expect(getDailySongs).not.toHaveBeenCalled()
-    expect(useShuangeStore.getState().error).toBe('请先启用至少一个音乐平台')
+    expect(useShuangeStore.getState().error).toBe('请启用网易云、QQ、酷狗或 Apple Music 后再刷歌')
   })
 
   it('进入时优先避开上次刚曝光的歌曲', async () => {
@@ -463,8 +530,10 @@ describe('shuange store', () => {
     getDailySongs.mockReturnValue(new Promise(() => {}))
 
     await useShuangeStore.getState().refresh()
-    const secondBatch = useShuangeStore.getState().feed
+    const { feed, index } = useShuangeStore.getState()
+    const secondBatch = feed.slice(index)
 
+    expect(index).toBe(1)
     expect(secondBatch).toHaveLength(12)
     expect(secondBatch.every((track) => !firstBatch.has(track.id))).toBe(true)
     expect(loadTrack).toHaveBeenCalledTimes(2)
@@ -689,8 +758,8 @@ describe('shuange store', () => {
 
     const state = useShuangeStore.getState()
     expect(state.error).toBeNull()
-    expect(state.feed).toHaveLength(12)
-    expect(String(state.feed[0].id)).toMatch(/^next-radio-/)
+    expect(state.feed.slice(state.index)).toHaveLength(12)
+    expect(String(state.feed[state.index].id)).toMatch(/^next-radio-/)
     await vi.waitFor(() => expect(getShuangeFeedContext()?.standby).toHaveLength(12))
     expect(getRadioSongs).toHaveBeenCalledTimes(2)
   })
@@ -1039,5 +1108,113 @@ describe('shuange store', () => {
     expect(getListeningRanking).toHaveBeenCalledTimes(rankings)
     expect(getLikedPlaylist).toHaveBeenCalledTimes(likes)
     expect(getRecommendPlaylists).toHaveBeenCalledTimes(refills)
+  })
+
+  async function enterAt(position: number) {
+    stashShuangeCandidates(Array.from({ length: 36 }, (_, i) => mkTrack(`full-${i}`)))
+    getLyrics.mockResolvedValue([])
+    await useShuangeStore.getState().enter()
+    mockCurrentTrack = useShuangeStore.getState().feed[0] as ReturnType<typeof mkTrack>
+    mockPosition = position
+    seek.mockClear()
+    return useShuangeStore.getState().offset!
+  }
+
+  it('听全曲不移动进度 切回片段时已在片段外才跳回开头 换歌恢复片段', async () => {
+    const range = await enterAt(0)
+    mockPosition = range.startSec + 5
+    useShuangeStore.getState().setFull(true)
+    expect(useShuangeStore.getState().full).toBe(true)
+    useShuangeStore.getState().setFull(false)
+    expect(seek).not.toHaveBeenCalled()
+
+    useShuangeStore.getState().setFull(true)
+    mockPosition = range.endSec + 20
+    useShuangeStore.getState().setFull(false)
+    expect(seek).toHaveBeenCalledWith(range.startSec)
+
+    useShuangeStore.getState().setFull(true)
+    await useShuangeStore.getState().next()
+    expect(useShuangeStore.getState()).toMatchObject({ index: 1, full: false })
+  })
+
+  it('暂停时点听全曲会开始播放 拖动进度不会', async () => {
+    await enterAt(0)
+    mockStatus = 'paused'
+    useShuangeStore.getState().seekTo(3)
+    expect(useShuangeStore.getState().full).toBe(true)
+    expect(play).not.toHaveBeenCalled()
+    useShuangeStore.getState().setFull(false)
+    useShuangeStore.getState().setFull(true)
+    expect(play).toHaveBeenCalledOnce()
+  })
+
+  it('片段内定位保持片段 片段外定位转为听全曲 且不越过歌曲结尾', async () => {
+    const range = await enterAt(0)
+    useShuangeStore.getState().seekTo(range.startSec + 4)
+    expect(seek).toHaveBeenLastCalledWith(range.startSec + 4)
+    expect(useShuangeStore.getState().full).toBe(false)
+    useShuangeStore.getState().seekTo(9999)
+    expect(seek).toHaveBeenLastCalledWith(179)
+    expect(useShuangeStore.getState().full).toBe(true)
+  })
+
+  it('听全曲时离开把剩余歌曲接成普通队列 声音不断', async () => {
+    await enterAt(100)
+    const { feed } = useShuangeStore.getState()
+    loadTrack.mockClear()
+    pause.mockClear()
+    useShuangeStore.getState().setFull(true)
+    useShuangeStore.getState().leave()
+    expect(playlistSetState).toHaveBeenCalledWith(expect.objectContaining({ queue: feed, queueIndex: 0, queueContextId: null }))
+    expect(playerSetState).toHaveBeenCalledWith({ contextId: null })
+    expect(pause).not.toHaveBeenCalled()
+    expect(loadTrack).not.toHaveBeenCalled()
+    expect(useShuangeStore.getState()).toMatchObject({ active: false, full: false })
+  })
+
+  it('改短片段只提前结束点并留出余量 下一首按新长度选段', async () => {
+    const range = await enterAt(0)
+    mockPosition = range.endSec - 6
+    settings.length = 'short'
+    settings.listeners.forEach(listener => listener())
+    const { offset } = useShuangeStore.getState()
+    expect(offset!.startSec).toBe(range.startSec)
+    expect(offset!.endSec).toBeCloseTo(range.endSec - 1)
+    expect(seek).not.toHaveBeenCalled()
+    await useShuangeStore.getState().next()
+    const next = useShuangeStore.getState().offset!
+    expect(next.endSec - next.startSec).toBeLessThanOrEqual(18)
+  })
+
+  it('有平台标注时从标注处起播，不等歌词', async () => {
+    getDailySongs.mockResolvedValue([mkTrack('1')])
+    getLyrics.mockReturnValue(new Promise(() => {}))
+    getChorus.mockResolvedValue({ start: 60_000, end: 90_000, via: 'platform' })
+    await useShuangeStore.getState().enter()
+    expect(loadTrack.mock.calls[0][1].startAt).toBe(58.5)
+    expect(useShuangeStore.getState().offset).toEqual({ startSec: 58.5, endSec: 90, kind: 'chorus' })
+    expect(discoverChorus).not.toHaveBeenCalled()
+  })
+
+  it('没有标注的下一首提前找高潮，正在放的这首不受影响', async () => {
+    vi.stubGlobal('Audio', vi.fn())
+    getDailySongs.mockResolvedValue([mkTrack('1'), mkTrack('2')])
+    getLyrics.mockResolvedValue([])
+    const found = new Set<string>()
+    getChorus.mockImplementation(async (track: Track) => found.has(String(track.id)) ? { start: 100_000, end: 112_000, via: 'audio' } : null)
+    discoverChorus.mockImplementation(async (track: Track) => {
+      found.add(String(track.id))
+      return { start: 100_000, end: 112_000, via: 'audio' }
+    })
+    await useShuangeStore.getState().enter()
+    const { feed, offset } = useShuangeStore.getState()
+    await vi.waitFor(() => expect(prepareShuangeAudio.mock.lastCall![1]).toEqual([{ track: feed[1], startAt: 98.5 }]))
+    expect(discoverChorus.mock.calls.map(([track]) => track)).toEqual([feed[1]])
+    expect(useShuangeStore.getState().offset).toEqual(offset)
+    expect(seek).not.toHaveBeenCalled()
+    await useShuangeStore.getState().next()
+    expect(useShuangeStore.getState().offset).toMatchObject({ startSec: 98.5, kind: 'chorus' })
+    vi.unstubAllGlobals()
   })
 })

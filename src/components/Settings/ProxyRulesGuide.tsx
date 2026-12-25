@@ -45,7 +45,7 @@ export function ProxyRulesGuide({ dialogRef }: { dialogRef: RefObject<HTMLDialog
         onClick={() => dialogRef.current?.showModal()}>
         <span aria-hidden="true">?</span>代理软件规则
       </button>
-      <dialog ref={dialogRef} id={dialogId} className={help.dialog} aria-labelledby={titleId}
+      <dialog ref={dialogRef} id={dialogId} data-lg="" className={help.dialog} aria-labelledby={titleId}
         onClick={(event) => { if (event.target === event.currentTarget) dialogRef.current?.close() }}>
         <div className={help.content}>
           <header className={help.header}>

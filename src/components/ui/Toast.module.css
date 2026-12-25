@@ -2,7 +2,8 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 104px;
+  /* 停在播放栏上方；刷歌等没有播放栏的页面留出底边距。 */
+  bottom: max(var(--sm-player-clearance, 124px), 48px);
   display: flex;
   flex-direction: column;
   align-items: center;

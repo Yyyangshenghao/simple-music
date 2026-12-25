@@ -1,4 +1,5 @@
 import type { Transition, Variants } from 'motion/react'
+import { springCurve, stretchFrames } from './spring-curve'
 
 /** 快速回弹弹簧：按钮按压、小控件。 */
 export const springSnappy: Transition = { type: 'spring', stiffness: 480, damping: 30, mass: 0.7 }
@@ -129,6 +130,11 @@ export const queueRowRemoveTiming: KeyframeAnimationOptions = { duration: 180, e
 /** 设为下一首：落位后整行氛围色闪一下。 */
 export const queueRowFlashTiming: KeyframeAnimationOptions = { duration: 900, easing: 'ease-out' }
 
+/** 流体玻璃滑条：按住时圆钮鼓成宽透镜的弹簧（参照 bilalgursen/liquid-glass 的 press：ω=16、ζ=0.6）。 */
+export const sliderLensSpring = { stiffness: 256, damping: 19.2, mass: 1 }
+/** 透镜横移拉伸：达到 speed（px/s）时拉到最长，纵向同步压扁；spring 让拉长与回形连续起落。 */
+export const sliderLensStretch = { max: 0.22, speed: 900, spring: { stiffness: 324, damping: 22, mass: 1 } }
+
 /** 挤压开关（参考 React Bits SquishSwitch）：滑块切换的弹簧，略带过冲。 */
 export const switchSlideSpring = { stiffness: 170, damping: 21.5, mass: 0.9, restDelta: 0.001, restSpeed: 0.01 }
 
@@ -156,4 +162,45 @@ export const glideSelectMotion = {
   close: 120,
   glide: 220,
   ease: 'cubic-bezier(0.23, 1, 0.32, 1)'
+} as const
+
+/** 流体玻璃下拉：浮层从触发器的外框长成面板、收回时缩进触发器；略带过冲。 */
+const selectGrow = springCurve({ stiffness: 784, damping: 42.6, mass: 1 })
+export const glassSelectMotion = { open: selectGrow.duration, close: 160, grow: selectGrow.ease } as const
+
+/** 流体玻璃菜单与面板：从触发按钮的外框长成面板、收回时缩回按钮；面板比下拉大，过冲收小。 */
+const panelGrow = springCurve({ stiffness: 767, damping: 45.4, mass: 1 })
+export const glassPanelMotion = {
+  open: panelGrow.duration,
+  close: 160,
+  grow: panelGrow.ease,
+  shrink: 'cubic-bezier(0.4, 0, 0.2, 1)',
+  /** 触发点小于此边长（如右键光标）时按此大小起步。 */
+  seed: 24
+} as const
+
+/** 流体玻璃选中块：横移越快拉得越长、同步压扁；slide 供不走 Motion 的分段控件使用。 */
+const segmentSpring = { stiffness: 660, damping: 40, mass: 1 }
+const segmentSlide = springCurve(segmentSpring)
+export const glassSegmentMotion = {
+  duration: segmentSlide.duration,
+  slide: segmentSlide.ease,
+  frames: stretchFrames(segmentSpring, segmentSlide.duration, 0.14)
+}
+
+/** 滑条透镜浮起的 CSS 曲线（由 sliderLensSpring 采样），交给合成器播放；松手缩回更快且不过冲。 */
+export const sliderLensRise = springCurve(sliderLensSpring)
+export const sliderLensFall = { duration: 200, ease: 'cubic-bezier(0.22, 1, 0.36, 1)' } as const
+
+/** 刷歌上下切歌：接住松手速度，落位平稳不回弹过头。 */
+export const shuangeSpring: Transition = { type: 'spring', stiffness: 230, damping: 29, mass: 1, restDelta: 0.0005, restSpeed: 0.005 }
+
+/** 选歌手画布镜头：跟随用略过阻尼的弹簧，拖动松手后按 coast（秒）衰减滑行。 */
+export const pickerCamera = { spring: { stiffness: 70, damping: 17 }, coast: 0.32 } as const
+
+/** 选中的头像飞入底部已选栏：横向匀减速、纵向先慢后快，合成一条下落弧线。 */
+export const pickerFlight = {
+  duration: 520,
+  across: 'cubic-bezier(0.3, 0.1, 0.3, 1)',
+  down: 'cubic-bezier(0.5, -0.2, 0.7, 1)'
 } as const

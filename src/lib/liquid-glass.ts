@@ -9,6 +9,7 @@
  * `backdrop-filter: var(--lg-refract,) <原有模糊>`；startLiquidGlass 在流体风格下自动发现这些元素并写入 --lg-refract，
  * 其他风格下变量为空，退回原有毛玻璃。注意：带 backdrop-filter 的祖先会截断取样，嵌在玻璃里的玻璃不要加 data-lg。
  */
+import { backgroundHoldLeft } from './background-hold'
 import { snellBend } from './liquid-lens'
 
 export interface GlassShape {
@@ -94,11 +95,21 @@ function svgHost() {
 
 // 贴图按尺寸缓存：滤镜在没人引用时会被移除，切回页面（如设置页的几十个提示气泡）不必重新逐像素生成和编码 PNG。
 const MAP_CACHE_LIMIT = 32
+/**
+ * 单张贴图的像素上限。合成器每画一帧都要把贴图随滤镜整张送往 GPU 进程，开销与像素数成正比，
+ * 播放栏这种通栏玻璃按 2 倍屏生成时占去静置渲染开销的大半；位移是平滑渐变，低采样放大后看不出差别。
+ */
+const MAP_PIXEL_BUDGET = 32_000
 const mapCache = new Map<string, string>()
 
+/** 贴图采样倍率：小控件跟随屏幕（最多 2 倍），大面板按像素上限降采样。 */
+export function mapDensity(shape: Pick<GlassShape, 'width' | 'height'>, devicePixelRatio: number): number {
+  return Math.min(2, devicePixelRatio, Math.sqrt(MAP_PIXEL_BUDGET / (shape.width * shape.height)))
+}
+
 function mapUrl(shape: GlassShape) {
-  const density = Math.min(2, window.devicePixelRatio || 1)
-  const key = `${shapeKey(shape, 0)}d${density}`
+  const density = mapDensity(shape, window.devicePixelRatio || 1)
+  const key = `${shapeKey(shape, 0)}d${density.toFixed(2)}`
   const cached = mapCache.get(key)
   if (cached) {
     mapCache.delete(key)
@@ -196,6 +207,12 @@ export function startLiquidGlass() {
   const build = (element: HTMLElement, state: Tracked) => {
     state.timer = undefined
     if (!element.isConnected) return
+    // 浮层伸缩、切页途中不生成贴图，等停稳再补，不挤占动画帧（登记见 background-hold.ts）。
+    const busy = backgroundHoldLeft()
+    if (busy > 0) {
+      state.timer = setTimeout(() => build(element, state), busy + 16)
+      return
+    }
     const width = element.offsetWidth
     const height = element.offsetHeight
     const radius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0

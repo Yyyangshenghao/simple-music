@@ -95,6 +95,9 @@ vi.mock('../lib/service-registry', () => ({
 const setNeteaseLoggedIn = vi.fn()
 let neteaseLoggedIn = true
 
+const recentPlays = { items: [] as { track: Track }[] }
+vi.mock('./recent', () => ({ useRecentPlaysStore: { getState: () => recentPlays } }))
+
 vi.mock('./settings', () => ({
   useSettingsStore: { getState: () => ({ neteaseLoggedIn, setNeteaseLoggedIn }) }
 }))

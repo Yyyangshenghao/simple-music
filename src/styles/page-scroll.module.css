@@ -7,6 +7,12 @@
   mask-image: linear-gradient(to bottom, transparent, #000 var(--sm-topbar-height, 0px), #000 calc(100% - var(--sm-player-clearance, 0px)), transparent);
 }
 
+/* 关闭边缘渐隐：遮罩要一块整窗离屏缓冲，矩形裁切不用。上下直接截在顶栏与播放栏边缘。 */
+:global(:root[data-edge-fade-off]) .viewport {
+  mask-image: none;
+  clip-path: inset(var(--sm-topbar-height, 0px) 0 var(--sm-player-clearance, 0px));
+}
+
 /* 轨道避开悬浮头像与播放栏；内容仍可在控制栏背后连续滚动。 */
 .viewport::-webkit-scrollbar-track {
   margin-top: calc(var(--sm-topbar-height, 0px) + 12px);

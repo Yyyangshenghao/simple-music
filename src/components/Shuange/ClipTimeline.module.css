@@ -1,0 +1,29 @@
+.timeline { display: flex; align-items: center; height: 24px; cursor: pointer; touch-action: none; }
+.timeline[aria-disabled] { cursor: default; }
+.track { position: relative; width: 100%; height: 6px; }
+
+.rail, .clip, .window { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
+.rail { inset: 1px 0; background: color-mix(in srgb, var(--sm-text-primary) 16%, transparent); }
+.clip { background: color-mix(in srgb, var(--sm-text-primary) 34%, transparent); transition: opacity 200ms var(--sm-ease-in-out); }
+.clip[data-dim] { opacity: 0.55; }
+.window { overflow: hidden; }
+.fill { position: absolute; inset: 0; border-radius: inherit; background: var(--sm-accent); transform-origin: 0 50%; }
+
+/* 圆点挂在与轨道等宽的层上用 translate 移动，不逐帧重排。 */
+.head { position: absolute; inset: 0; pointer-events: none; transform: translateX(var(--at)); }
+.head i { position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--sm-accent); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35); transition: scale 160ms var(--sm-ease-out); }
+.timeline[data-dragging] .head i { scale: 1.25; }
+.timeline[data-smooth] .fill, .timeline[data-smooth] .head { transition: transform 260ms linear; }
+
+.tip {
+  position: absolute;
+  bottom: 16px;
+  padding: 3px 8px;
+  translate: -50% 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sm-bg-base) 88%, transparent);
+  color: var(--sm-text-primary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}

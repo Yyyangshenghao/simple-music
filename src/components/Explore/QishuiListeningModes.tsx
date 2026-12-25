@@ -1,4 +1,4 @@
-import { LayoutGroup, motion } from 'motion/react'
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useMotion } from '../../hooks/useMotion'
@@ -13,6 +13,8 @@ import { usePlaylistStore } from '../../stores/playlist'
 import { isProviderParticipating, useProviderStore } from '../../stores/providers'
 import { useSettingsStore } from '../../stores/settings'
 import { ActionButton } from '../ui/ActionButton'
+import { SproutPanel } from '../ui/SproutPanel'
+import { anchorOf } from '../../stores/track-actions'
 import { EqIndicator } from '../ui/EqIndicator'
 import styles from './PersonalListeningSection.module.css'
 import modeStyles from './QishuiListeningModes.module.css'
@@ -375,7 +377,7 @@ function ListeningModesContent() {
       <span>听歌模式暂时无法加载</span>
       <ActionButton label="重试" compact onClick={refresh} />
     </div>}
-    {trayOpen && modes && createPortal(<div ref={trayRef} data-lg="" className={`${modeStyles.tray} no-drag`} style={trayStyle}
+    {modes && createPortal(<AnimatePresence>{trayOpen && <SproutPanel key="tray" ref={trayRef} anchor={() => moreRef.current && anchorOf(moreRef.current)} className={`${modeStyles.tray} no-drag`} style={trayStyle}
       role="group" aria-label="更多听歌模式" data-drop-active={drag?.target?.zone === 'tray' && drag.from === 'row' || undefined}>
       <div className={modeStyles.trayHeader}>
         <p>拖到上方固定，最多 {QISHUI_MAX_PINNED_MODES} 个</p>
@@ -394,7 +396,7 @@ function ListeningModesContent() {
           </button>
         })}
       </div> : <p className={modeStyles.trayEmpty} role="status">{keyword ? '未找到匹配的模式' : '全部模式都已固定'}</p>}
-    </div>, document.body)}
+    </SproutPanel>}</AnimatePresence>, document.body)}
     {drag && draggedMode && createPortal(<div ref={ghostRef} data-lg="" className={modeStyles.ghost} aria-hidden="true">
       <span className={modeStyles.icon}><span className={modeStyles.glyph}><ModeIcon mode={draggedMode} /></span></span>
       <span className={modeStyles.label}>{draggedMode.label}</span>

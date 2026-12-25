@@ -36,6 +36,12 @@ function OverlayApp() {
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [payload.returnShortcut])
 
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.surfaceStyle = payload.surfaceStyle ?? 'frosted'
+    root.toggleAttribute('data-slider-motion-off', payload.sliderMotion === false)
+  }, [payload.surfaceStyle, payload.sliderMotion])
+
   // 宽度由主进程改窗口尺寸驱动,这里只跟随
   useEffect(() => {
     const onResize = () => setWidth(window.innerWidth)
@@ -91,6 +97,8 @@ function OverlayApp() {
         playing={payload.playing}
         position={payload.position}
         duration={payload.duration}
+        clip={{ start: payload.clipStart ?? 0, end: payload.clipEnd ?? 0, full: payload.clipFull }}
+        seekLocked={payload.seekLocked}
         volume={payload.volume ?? 1}
         lyricLine={payload.lyricLine}
         accent={payload.accent}

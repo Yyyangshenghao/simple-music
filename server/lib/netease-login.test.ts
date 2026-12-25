@@ -5,7 +5,7 @@ import type { ServerResponse } from 'node:http'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ status: vi.fn(), account: vi.fn() }))
-vi.mock('NeteaseCloudMusicApi', () => ({ default: { login_status: h.status, user_account: h.account } }))
+vi.mock('./ncm-modules', () => ({ ncmFunction: (name: string) => ({ login_status: h.status, user_account: h.account } as Record<string, unknown>)[name] ?? null }))
 import { getCookie, setCookie } from './cookie'
 import { getLoginInfo, requireLogin } from './netease-client'
 import { startServer } from '../index'
@@ -138,6 +138,18 @@ describe('网易登录检查的 Cookie 会话隔离', () => {
     const send = vi.fn()
     expect(await requireLogin({} as ServerResponse, ctx, send)).toBeNull()
     expect(send).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ error: 'ACCOUNT_CHANGED' }), 409)
+  })
+
+  it('上游一直不回应时按超时报错并保留 Cookie，下一次重新查询', async () => {
+    vi.useFakeTimers()
+    h.status.mockReturnValueOnce(new Promise(() => {}))
+    h.account.mockReturnValueOnce(new Promise(() => {}))
+    const failed = expect(getLoginInfo(ctx)).rejects.toThrow('超时')
+    await vi.advanceTimersByTimeAsync(16_000)
+    await failed
+    expect(getCookie(ctx, 'netease')).toBe('MUSIC_U=old')
+    h.status.mockResolvedValue(profile)
+    expect(await getLoginInfo(ctx)).toMatchObject({ loggedIn: true, userId: 7 })
   })
 
   it('同一会话确实失效时仍清除旧 Cookie', async () => {

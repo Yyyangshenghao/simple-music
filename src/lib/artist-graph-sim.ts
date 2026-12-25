@@ -1,43 +1,42 @@
-import { forceSimulation, forceManyBody, forceCollide, forceLink } from 'd3-force'
-import type { Simulation, SimulationNodeDatum, SimulationLinkDatum, ForceLink, ForceCollide } from 'd3-force'
+import { forceSimulation, forceManyBody, forceCollide, forceLink, forceX, forceY } from 'd3-force'
+import type { Simulation, SimulationNodeDatum, SimulationLinkDatum, ForceLink } from 'd3-force'
 
-/** 选歌手画布用的力导向仿真封装:排斥(不聚堆)+碰撞(硬性不重叠,弹性回弹)+连线弹簧(子节点被拉在父节点附近)。 */
+/** 选歌手画布的力导向仿真：碰撞保证不重叠，连线弹簧把新歌手留在来源附近，微弱向心力防止散开。 */
 
 export interface GraphSimNode extends SimulationNodeDatum {
   id: string
+  /** 占位半径（含名字与间隙）；不填按默认头像计算。 */
+  collide?: number
 }
 
 export type GraphSimLink<N extends GraphSimNode> = SimulationLinkDatum<N>
 
-/** 节点碰撞半径(约 ArtistPill 92px 宽度的一半 + 间隙),两节点中心距小于其 2 倍即视为重叠。 */
-export const NODE_COLLIDE_RADIUS = 66
-/** 选中节点的碰撞半径:选中态头像放大 + 发光描边,占位也要跟着变大,把邻居再推开一圈。 */
-export const SELECTED_COLLIDE_RADIUS = 80
-/** 父子连线的目标弹簧长度:新节点从父节点附近弹出后,最终稳定在这个距离左右。 */
-export const LINK_DISTANCE = 185
+export const NODE_COLLIDE_RADIUS = 62
+export const LINK_DISTANCE = 170
+
+/** 头像外圈留白：约 16 位歌手铺满窗口（扣掉顶栏与已选栏）时每人能分到的空间，人再多也不缩小，画布向外延伸。 */
+export function roomFor(width: number, height: number): number {
+  const cell = Math.sqrt(Math.max(1, width * 0.92 * (height - 230)) / 16)
+  return Math.min(100, Math.max(34, cell / 2 - 40))
+}
+
+const collideOf = (node: GraphSimNode) => node.collide ?? NODE_COLLIDE_RADIUS
 
 export function createArtistGraphSimulation<N extends GraphSimNode>(
   nodes: N[],
   links: GraphSimLink<N>[]
 ): Simulation<N, GraphSimLink<N>> {
   return forceSimulation(nodes)
-    // distanceMax 裁掉远距离的排斥计算——节点一多,charge 力的 Barnes-Hut 遍历是仿真里最贵的部分,
-    // 而两个隔了大半张画布的节点本来也不需要互相推挤,裁掉之后既省算力又不影响观感。
-    .force('charge', forceManyBody().strength(-24).distanceMax(320))
-    // iterations 保持 2:调到 1 省了一点算力,但实测收敛不充分,密集处会留一点残余重叠
-    // (Playwright 点击被相邻节点挡住)——不重叠是硬性要求,不能为了性能牺牲。
-    .force('collide', forceCollide<N>(NODE_COLLIDE_RADIUS).strength(1).iterations(2))
-    .force(
-      'link',
-      forceLink<N, GraphSimLink<N>>(links)
-        .id((d) => d.id)
-        .distance(LINK_DISTANCE)
-        .strength(0.4)
-    )
-    // alphaDecay 调大(默认 0.0228→0.045):每次生长重新加热后能更快收敛停摆,不会拖几百帧,
-    // 节点越滚越多时主线程不会被 tick 长期占用;但没有大到牺牲 collide 的收敛质量。
-    .alphaDecay(0.045)
-    .velocityDecay(0.5)
+    // distanceMax 裁掉远处的排斥计算：隔了大半张画布的节点本来就不需要互相推挤。
+    .force('charge', forceManyBody().strength(-30).distanceMax(320))
+    // iterations 保持 2：调到 1 收敛不充分，密集处会残留重叠，头像点不到。
+    .force('collide', forceCollide<N>(collideOf).strength(0.9).iterations(2))
+    .force('link', forceLink<N, GraphSimLink<N>>(links).id((d) => d.id).distance(link => Math.max(LINK_DISTANCE, (collideOf(link.source as N) + collideOf(link.target as N)) * 1.04)).strength(0.28))
+    // 横向更松、纵向更紧，团簇贴合横向窗口。
+    .force('x', forceX<N>(0).strength(0.007))
+    .force('y', forceY<N>(0).strength(0.05))
+    .alphaDecay(0.035)
+    .velocityDecay(0.42)
 }
 
 export function getLinkForce<N extends GraphSimNode>(
@@ -46,17 +45,36 @@ export function getLinkForce<N extends GraphSimNode>(
   return sim.force('link') as ForceLink<N, GraphSimLink<N>>
 }
 
-/** 取碰撞力:选中态切换时重设 radius 访问器(d3 会重新初始化缓存的半径数组)并重新加热,让占位实时变化。 */
-export function getCollideForce<N extends GraphSimNode>(
-  sim: Simulation<N, GraphSimLink<N>>
-): ForceCollide<N> {
-  return sim.force('collide') as ForceCollide<N>
+/** 第 index 个节点的出发位置：黄金角螺旋，靠前的在中心，仿真只需轻推，不会从一点炸开。 */
+export function spiralSpot(index: number, spread = 74): { x: number; y: number } {
+  const angle = index * 2.39996
+  const distance = spread * Math.sqrt(index)
+  return { x: Math.cos(angle) * distance * 1.4, y: Math.sin(angle) * distance * 0.75 }
 }
 
-/** 新节点落在 parent 附近的小范围随机抖动位置,交给仿真自己用碰撞力把它们弹开——不用再手算角度/半径。 */
-export function jitterNear(parent: { x?: number; y?: number }, spread = 16): { x: number; y: number } {
-  return {
-    x: (parent.x ?? 0) + (Math.random() - 0.5) * spread,
-    y: (parent.y ?? 0) + (Math.random() - 0.5) * spread,
-  }
+/**
+ * 两位歌手之间的连接形状：近时是液滴拉出的粗颈，拉开后收成一根两端略粗的细线（手法参考 LeiBox 黏球菜单）。
+ * 直接算轮廓，不用模糊滤镜，画布再大也不增加绘制面积。
+ */
+export function neckPath(sx: number, sy: number, tx: number, ty: number, sourceRadius: number, targetRadius: number, bend: number): string {
+  const dx = tx - sx
+  const dy = ty - sy
+  const distance = Math.hypot(dx, dy)
+  if (distance < 1) return ''
+  const nx = -dy / distance
+  const ny = dx / distance
+  const reach = sourceRadius + targetRadius
+  // 1 = 贴在一起，0 = 已经拉断成细线
+  const cling = Math.max(0, Math.min(1, 1 - (distance - reach * 0.7) / (reach * 1.2)))
+  const thick = cling ** 1.5
+  const a = 4 + (sourceRadius * 0.8 - 4) * thick
+  const b = 3 + (targetRadius * 0.8 - 3) * thick
+  const waist = 0.7 + Math.min(a, b) * 0.7 * thick
+  const mx = (sx + tx) / 2 - dy * bend
+  const my = (sy + ty) / 2 + dx * bend
+  const p = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`
+  // 控制点按 2 倍腰宽偏移再减端宽平均，使曲线中点宽度等于 waist。
+  const w = 2 * waist - (a + b) / 2
+  return `M${p(sx + nx * a, sy + ny * a)}Q${p(mx + nx * w, my + ny * w)} ${p(tx + nx * b, ty + ny * b)}`
+    + `L${p(tx - nx * b, ty - ny * b)}Q${p(mx - nx * w, my - ny * w)} ${p(sx - nx * a, sy - ny * a)}Z`
 }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ cloudsearch: vi.fn() }))
-vi.mock('NeteaseCloudMusicApi', () => ({ default: { cloudsearch: h.cloudsearch } }))
+vi.mock('./ncm-modules', () => ({ ncmFunction: (name: string) => ({ cloudsearch: h.cloudsearch } as Record<string, unknown>)[name] ?? null }))
 import { handleArtistSearch, mapArtistDetail } from './netease-client'
 
 afterEach(() => vi.resetAllMocks())

@@ -44,7 +44,6 @@ export function BackButton({ onClick, label = '返回', ariaLabel, className, au
       data-lg="" className={`${styles.backBtn} no-drag${autoHide ? '' : className ? ` ${className}` : ''}`}
       onClick={onClick}
       aria-label={ariaLabel ?? label}
-      title={label}
     >
       <span className={styles.icon}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

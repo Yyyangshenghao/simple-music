@@ -1,5 +1,6 @@
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
@@ -15,6 +16,21 @@ function externalOrtWasm(): Plugin {
       if (!/onnxruntime-web[\\/]dist[\\/]ort\.webgpu\.bundle/.test(id)) return
       if (!reference.test(code)) throw new Error('onnxruntime-web 的 wasm 引用方式已变化，需更新 externalOrtWasm')
       return { code: code.replace(reference, 'new URL("ort-wasm-simd-threaded.asyncify.wasm","file:///ort-runtime-not-bundled/")'), map: null }
+    },
+  }
+}
+
+/** 把 `*.wasm?base64` 直接内联成字符串：file:// 页面和内联 Worker 都无法按地址读取资源。 */
+function inlineWasm(): Plugin {
+  const suffix = '.wasm?base64'
+  return {
+    name: 'inline-wasm',
+    enforce: 'pre',
+    async load(id) {
+      if (!id.endsWith(suffix)) return
+      const file = id.slice(0, -'?base64'.length)
+      this.addWatchFile(file)
+      return { code: `export default ${JSON.stringify(await readFile(file, 'base64'))}`, map: null }
     },
   }
 }
@@ -46,10 +62,10 @@ export default defineConfig({
   renderer: {
     root: '.',
     resolve: { alias: { '@renderer': resolve('src') } },
-    plugins: [react()],
+    plugins: [react(), inlineWasm()],
     optimizeDeps: { include: ['onnxruntime-web/webgpu'] },
     // K 歌分离 Worker 依赖 ESM 形式的 onnxruntime-web
-    worker: { format: 'es', plugins: () => [externalOrtWasm()] },
+    worker: { format: 'es', plugins: () => [externalOrtWasm(), inlineWasm()] },
     // Windows 上 Vite 默认可能只绑 IPv6 [::1],Electron 解析 localhost 走另一族会
     // ERR_CONNECTION_REFUSED。显式绑 127.0.0.1 确保 IPv4 回环可连。
     server: { host: '127.0.0.1' },

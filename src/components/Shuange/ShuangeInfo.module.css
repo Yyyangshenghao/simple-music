@@ -1,0 +1,32 @@
+.info {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 4cqh, 36px);
+  transform: translate3d(0, calc(var(--d) * 96px), 0);
+  /* 走完不到一半就让出，两首的文字不会叠在一起。 */
+  opacity: calc(1 - 2.2 * var(--a));
+  will-change: transform, opacity;
+}
+
+.title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--sm-text-primary);
+  font-size: clamp(26px, 3.5cqw, 50px);
+  font-weight: 720;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.meta { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 10px 0 0; color: var(--sm-text-secondary); font-size: 15px; white-space: nowrap; }
+.meta > * { flex: none; }
+.artist { flex: 0 1 auto !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.meta i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+.meta i + * { font-size: 13px; }

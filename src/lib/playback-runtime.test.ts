@@ -336,6 +336,7 @@ it('无React时真实刷歌会话按片段续播、接收外部上下首，导�
   vi.spyOn(neteaseService, 'getDailySongs').mockResolvedValue(feed)
   vi.spyOn(neteaseService, 'getRecommendPlaylists').mockResolvedValue([])
   vi.spyOn(neteaseService, 'getRadarPlaylist').mockResolvedValue(null)
+  vi.spyOn(neteaseService, 'getPersonalizedSongs').mockResolvedValue([])
   vi.spyOn(neteaseService, 'getListeningRanking').mockResolvedValue([])
   vi.spyOn(neteaseService, 'getLikedPlaylist').mockResolvedValue(null)
   vi.spyOn(neteaseService, 'getLyrics').mockResolvedValue([])

@@ -8,6 +8,7 @@ vi.mock('./audio-engine', () => ({ AudioEngine: vi.fn(function (callbacks: Audio
   return { load: h.load, play: h.play, pause: h.pause, setVolume: vi.fn(), setPlaybackRate: vi.fn(),
     hasSource: true, clearSource: vi.fn() }
 }) }))
+vi.mock('./chorus', () => ({ getChorus: async () => null, discoverChorus: async () => null }))
 
 import { startPlaybackCore, usePlayerStore } from '../stores/player'
 import { useSleepTimerStore } from '../stores/sleep-timer'
@@ -101,6 +102,7 @@ it.each([[true, false], [false, false], [true, true]])('自动补货在途时睡
   vi.spyOn(neteaseService, 'getDailySongs').mockReturnValueOnce(new Promise(done => { resolve = done }))
   vi.spyOn(neteaseService, 'getRecommendPlaylists').mockResolvedValue([])
   vi.spyOn(neteaseService, 'getRadarPlaylist').mockResolvedValue(null)
+  vi.spyOn(neteaseService, 'getPersonalizedSongs').mockResolvedValue([])
   vi.spyOn(neteaseService, 'getLyrics').mockResolvedValue([])
   const load = vi.spyOn(usePlayerStore.getState(), 'loadTrack').mockResolvedValue()
   useShuangeStore.setState({ feed: [track], next: realNext })
@@ -125,6 +127,7 @@ it('自然结束等待补货时显示暂停，未有后续停止意图则补货�
   vi.spyOn(neteaseService, 'getDailySongs').mockReturnValueOnce(new Promise(done => { resolve = done }))
   vi.spyOn(neteaseService, 'getRecommendPlaylists').mockResolvedValue([])
   vi.spyOn(neteaseService, 'getRadarPlaylist').mockResolvedValue(null)
+  vi.spyOn(neteaseService, 'getPersonalizedSongs').mockResolvedValue([])
   vi.spyOn(neteaseService, 'getLyrics').mockResolvedValue([])
   const load = vi.spyOn(usePlayerStore.getState(), 'loadTrack').mockResolvedValue()
   useShuangeStore.setState({ feed: [track], next: realNext })

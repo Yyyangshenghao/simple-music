@@ -1,0 +1,44 @@
+.viewport { position: relative; flex: 1; min-height: 0; overflow: clip; overflow-clip-margin: 4px; }
+.empty { margin: 0; color: var(--sm-text-muted); font-size: 15px; }
+
+.lines { position: absolute; top: 0; right: 0; left: 0; margin: 0; padding: 0; list-style: none; font-family: var(--sm-lyrics-font-sans); }
+.lines[data-ready] { transition: transform 520ms var(--sm-ease-out); }
+
+/* 不用遮罩渐隐：逐句按距离降低透明度，出画前已经看不见。 */
+.lines li {
+  min-height: 10px;
+  color: var(--sm-text-primary);
+  opacity: 0;
+  scale: 0.78;
+  transform-origin: 0 50%;
+}
+.lines[data-ready] li { transition: scale 420ms var(--sm-ease-out), opacity 320ms var(--sm-ease-in-out); }
+.lines li[data-active] { opacity: 1; scale: 1; }
+.lines li[data-near='-1'] { opacity: 0.36; }
+.lines li[data-near='-2'] { opacity: 0.12; }
+.lines li[data-near='1'] { opacity: 0.56; }
+.lines li[data-near='2'] { opacity: 0.4; }
+.lines li[data-near='3'] { opacity: 0.27; }
+.lines li[data-near='4'] { opacity: 0.16; }
+.lines li[data-near='5'] { opacity: 0.08; }
+.lines li:hover:not([data-active]):not([data-near='6']):not([data-near='-3']) { opacity: 0.85; }
+.lines li[data-near='6'], .lines li[data-near='-3'] { pointer-events: none; }
+
+.lines button {
+  display: block;
+  max-width: 100%;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(20px, 2.2cqw, 31px);
+  font-weight: 680;
+  line-height: 1.32;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.lines small { display: block; margin-top: 3px; font-size: 0.62em; font-weight: 500; opacity: 0.78; }
+
+:global([data-lyrics-line-motion-off]) .lines, :global([data-lyrics-line-motion-off]) .lines li { transition: none; }

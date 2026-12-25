@@ -1,0 +1,52 @@
+.dock {
+  position: absolute;
+  right: 28px;
+  bottom: 0;
+  left: 28px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: var(--shuange-dock);
+  padding-bottom: 14px;
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sm-accent);
+  color: var(--sm-text-on-accent);
+  cursor: pointer;
+  transition: background 160ms var(--sm-ease-out), opacity 160ms var(--sm-ease-out);
+}
+.play:hover:not(:disabled) { background: var(--sm-accent-hover); }
+.play:disabled { opacity: 0.5; cursor: default; }
+
+.progress { flex: 1; min-width: 0; }
+.status { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 20px; color: var(--sm-text-secondary); font-size: 13px; white-space: nowrap; }
+.message { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.time { flex: none; font-variant-numeric: tabular-nums; }
+.error { display: flex; gap: 10px; min-width: 0; color: var(--sm-color-danger); }
+.error span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.error button { flex: none; padding: 0; border: 0; background: none; color: var(--sm-text-primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* 两种文案同宽，切换时旁边的控件不移动。 */
+.full { flex: none; width: 92px; }
+
+.segmented { display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 99px; background: var(--ctl-surface); box-shadow: var(--ctl-ring); }
+.segment { min-width: 40px; height: 28px; padding: 0 10px; border: 0; border-radius: 99px; background: none; color: var(--sm-text-secondary); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background 160ms var(--sm-ease-out), color 160ms var(--sm-ease-out); }
+.segment:hover:not([aria-checked='true']) { color: var(--sm-text-hover); }
+.segment[aria-checked='true'] { background: var(--ctl-active-bg); color: var(--ctl-active-text); box-shadow: var(--ctl-active-ring); cursor: default; }
+
+.volume { display: flex; flex: none; align-items: center; gap: 4px; }
+.volumeSlider { width: 92px; }
+@media (max-width: 1100px) {
+  .dock { gap: 14px; }
+  .volumeSlider { width: 68px; }
+}

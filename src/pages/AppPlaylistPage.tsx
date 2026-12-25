@@ -26,7 +26,6 @@ import type { MusicSource, Track } from '../types/domain'
 import styles from './AppPlaylists.module.css'
 import playlistStyles from '../components/Playlist/PlaylistDetailView.module.css'
 import pageScroll from '../styles/page-scroll.module.css'
-import { GradientText } from '../components/ui/GradientText'
 import detailStyles from './AppPlaylistPage.module.css'
 import { fadeRise, springGentle } from '../lib/motion-presets'
 import { appPlaylistCoverLayoutId } from '../lib/app-playlist-presentation'
@@ -226,7 +225,7 @@ export function AppPlaylistPage({ id }: { id: string }) {
             </motion.div>
             <motion.div className={playlistStyles.detailInfo} variants={fadeRise} initial="hidden" animate="visible" transition={pageTransition({ ...springGentle, delay: 0.15 })}>
               <div className={playlistStyles.titleRow}>
-                <h1 className={playlistStyles.detailTitle}><GradientText>{item.name}</GradientText></h1>
+                <h1 className={playlistStyles.detailTitle}>{item.name}</h1>
                 {mode === 'browse' && <BatchTrackActions compact menuLabel="歌单更多操作" label="整个歌单" tracks={item.tracks}
                   onAddToQueue={async () => {
                     const tracks = playbackTracks()
@@ -249,7 +248,7 @@ export function AppPlaylistPage({ id }: { id: string }) {
                   <span className={detailStyles.unavailableDot} aria-hidden="true" />{unavailableCount} 首不可播放
                 </button>}
               </div>
-              <p className={playlistStyles.detailSub}>应用歌单 · {item.tracks.length} 首歌曲 · 当前可播放 {availableCount} 首</p>
+              <p className={playlistStyles.detailSub}>应用歌单 · {item.tracks.length} 首歌曲{availableCount < item.tracks.length && ` · 当前可播放 ${availableCount} 首`}</p>
               <div className={playlistStyles.headerActions}>
                 <button type="button" className={`${playlistStyles.playAllBtn} no-drag`} disabled={!canPlay} onClick={() => play()}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>播放全部

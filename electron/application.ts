@@ -1,6 +1,6 @@
 import { app, screen, session } from 'electron'
 import { bootServer, getAppleMusicCaptureFrame, shutdownServer, stopAppleMusicPlayback } from './server-host'
-import { createMainWindow, scheduleWindowStateSend, getMainWindow, getServerPort, getServerToken, setMainWindowRestorer, isReleasedMainWindow } from './modules/window-manager'
+import { createMainWindow, hideWindow, scheduleWindowStateSend, getMainWindow, getServerPort, getServerToken, setMainWindowRestorer, isReleasedMainWindow } from './modules/window-manager'
 import {
   positionDesktopLyricsWindow,
   positionWallpaperWindow,
@@ -9,7 +9,7 @@ import {
   returnFromMiniPlayer
 } from './modules/overlay-manager'
 import { unregisterHotkeys } from './modules/hotkey-manager'
-import { createTray, destroyTray, updateTrayPlayback } from './modules/tray-manager'
+import { attachWindowsTaskbar, createTray, destroyTray, updateTrayPlayback } from './modules/tray-manager'
 import { registerIpc } from './ipc'
 import { getGameMode, setGameMode, clearGameModeOverlayRestore } from './modules/game-mode'
 import { attachWindowClose } from './modules/window-close'
@@ -27,6 +27,7 @@ let quitTimeout: ReturnType<typeof setTimeout> | undefined
 function createPlayerWindow(port: number, token: string): void {
   const win = createMainWindow(port, token)
   attachPlaybackUi(win)
+  if (process.platform === 'win32') attachWindowsTaskbar(win)
   // Dock、托盘或设置菜单显示主窗口时，统一结束游戏模式。
   win.on('show', () => {
     const mode = getGameMode()
@@ -37,7 +38,7 @@ function createPlayerWindow(port: number, token: string): void {
     win.on('close', (event) => {
       if (isQuitting) return
       event.preventDefault()
-      win.hide()
+      hideWindow(win)
     })
   } else {
     // Windows 与 Linux 都是无边框自绘窗口 + 托盘，共用"缩回托盘 / 退出应用"的关闭方式。

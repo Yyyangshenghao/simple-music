@@ -88,6 +88,7 @@ Mineradio-Next/
 │   ├── wallpaper/             # index.tsx + wallpaper.html：渲染 Visualizer/Scene，自带独立 visual store
 │   └── mini-player/           # index.tsx + mini-player.html + mini-player.css：渲染 MiniPlayerBar（与主窗互斥，自带宽度手柄）
 │
+├── wasm/chorus/               # 高潮分析的 Rust 源码；npm run build:chorus 生成 src/lib/chorus/chorus.wasm
 ├── public/                    # 静态资源（default-user-fx-archive.json 为存档格式互通基准）
 ├── build/                     # 打包资源（图标、NSIS 安装器图片与 installer.nsh）
 ├── docs/                      # 文档体系（现行架构入口：architecture.md；日期文档保留历史）

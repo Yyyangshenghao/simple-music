@@ -21,8 +21,8 @@
     linear-gradient(145deg, color-mix(in srgb, var(--dock-color) calc(11% * var(--mat-brand-halo-k)), transparent), transparent 52%),
     var(--mat-card-bg);
   box-shadow: -12px 14px 42px rgba(0, 0, 0, calc(0.24 * var(--mat-shadow-k)));
-  backdrop-filter: var(--mat-card-blur);
-  -webkit-backdrop-filter: var(--mat-card-blur);
+  backdrop-filter: var(--lg-refract,) var(--mat-card-blur);
+  -webkit-backdrop-filter: var(--lg-refract,) var(--mat-card-blur);
   transform: translateX(122px);
   transition: transform 260ms var(--sm-ease-out), box-shadow 220ms ease;
 }

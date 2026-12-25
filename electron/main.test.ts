@@ -48,6 +48,7 @@ vi.mock('./modules/karaoke-helper', () => ({ registerKaraokeHelperIpc: vi.fn(), 
 vi.mock('./modules/listening-flush', () => ({ flushRendererListeningReports: h.flushListening }))
 vi.mock('./ipc', () => ({ registerIpc: h.registerIpc }))
 vi.mock('./modules/window-manager', () => ({
+  hideWindow: (win: { hide(): void }) => win.hide(),
   getMainWindow: () => h.main, createMainWindow: h.createMainWindow,
   getServerPort: () => 35530, getServerToken: () => 'test-token', scheduleWindowStateSend: vi.fn(),
   setMainWindowRestorer: vi.fn(), isReleasedMainWindow: () => h.released
@@ -57,7 +58,7 @@ vi.mock('./modules/overlay-manager', () => ({
   positionDesktopLyricsWindow: vi.fn(), positionWallpaperWindow: vi.fn()
 }))
 vi.mock('./modules/hotkey-manager', () => ({ unregisterHotkeys: vi.fn() }))
-vi.mock('./modules/tray-manager', () => ({ createTray: h.createTray, destroyTray: vi.fn(), updateTrayPlayback: vi.fn() }))
+vi.mock('./modules/tray-manager', () => ({ attachWindowsTaskbar: vi.fn(), createTray: h.createTray, destroyTray: vi.fn(), updateTrayPlayback: vi.fn() }))
 
 async function flush() {
   await new Promise<void>((resolve) => setTimeout(resolve, 0))

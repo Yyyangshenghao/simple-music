@@ -87,7 +87,7 @@ export function TrayPlayer() {
   const overlay = window.desktopOverlay
   const [state, setState] = useState<TrayPlaybackState>(EMPTY)
   const [placement, setPlacement] = useState<Placement>('below')
-  const [shownKey, setShownKey] = useState(0)
+  const [open, setOpen] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [visible, setVisible] = useState(() => document.visibilityState === 'visible')
   const [coverReady, setCoverReady] = useState<string>('')
@@ -97,8 +97,10 @@ export function TrayPlayer() {
   const lastLiked = useRef<{ key: string; liked: boolean }>({ key: '', liked: false })
 
   useEffect(() => {
-    document.documentElement.dataset.surfaceStyle = state.surfaceStyle ?? 'frosted'
-  }, [state.surfaceStyle])
+    const root = document.documentElement
+    root.dataset.surfaceStyle = state.surfaceStyle ?? 'frosted'
+    root.toggleAttribute('data-slider-motion-off', state.sliderMotion === false)
+  }, [state.surfaceStyle, state.sliderMotion])
 
   // 与主窗口同一套主题色：播放键、按钮与文字随设置里的主题色与「文字染色」变化（托盘播放器固定深色）。
   useEffect(() => {
@@ -109,10 +111,11 @@ export function TrayPlayer() {
     document.documentElement.dataset.theme = 'dark'
     if (!overlay) return
     const offState = overlay.onTrayPlayerState(setState)
-    const offShown = overlay.onTrayPlayerShown(({ placement: side }) => {
+    const offShown = overlay.onTrayPlayerShown(({ placement: side, open: next }) => {
+      setOpen(next)
+      if (!next) return
       setPlacement(side)
       setHeartPop(0)
-      setShownKey(key => key + 1)
       setNow(Date.now())
     })
     return () => { offState(); offShown() }
@@ -161,7 +164,7 @@ export function TrayPlayer() {
   const control = (action: string, value?: number) => { void overlay?.trayPlayerControl(action, value) }
   const duration = state.duration ?? 0
   const base = state.position ?? 0
-  const elapsed = state.playing && state.positionAt ? Math.max(0, (now - state.positionAt) / 1000) : 0
+  const elapsed = state.playing && state.positionAt ? Math.max(0, (now - state.positionAt) / 1000) * (state.rate ?? 1) : 0
   const position = Math.min(duration > 0 ? duration : Infinity, base + elapsed)
   const cover = state.hasTrack ? state.coverUrl ?? '' : ''
   const title = state.hasTrack ? state.title || '未知歌曲' : '未在播放'
@@ -172,8 +175,8 @@ export function TrayPlayer() {
   const style = { '--tp-accent': accent, '--ambient-1': accent } as CSSProperties
 
   return (
-    <div className={styles.frame} data-placement={placement}>
-      <div key={shownKey} className={styles.card} style={style} data-playing={state.playing || undefined}>
+    <div className={styles.frame} data-placement={placement} data-open={open || undefined}>
+      <div className={styles.card} style={style} data-playing={state.playing || undefined}>
         <div className={styles.backdrop} aria-hidden="true">
           {cover && <img key={cover} src={cover} alt="" draggable={false} data-ready={coverReady === cover || undefined} />}
         </div>
@@ -218,6 +221,8 @@ export function TrayPlayer() {
               min={0}
               max={duration > 0 ? duration : 1}
               disabled={!state.hasTrack || duration <= 0}
+              locked={state.seekLocked}
+              clip={{ start: state.clipStart ?? 0, end: state.clipEnd ?? 0, full: state.clipFull }}
               format={formatSeconds}
               onChange={(sec) => control('seek', sec)}
             />

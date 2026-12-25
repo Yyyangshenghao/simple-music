@@ -72,11 +72,16 @@ export function normalizePlaybackOrder(
     seen.add(value)
     normalized.push(value)
   }
-  for (const id of PROVIDER_IDS) {
-    if (enabled.has(id) && !seen.has(id)) normalized.push(id)
-  }
-  // 兜底平台只在有账号的平台都放不了时才用，固定排在最后。
-  return [...normalized.filter((id) => !isFallbackOnlyProvider(id)), ...normalized.filter(isFallbackOnlyProvider)]
+  const added = PROVIDER_IDS.filter((id) => enabled.has(id) && !seen.has(id))
+  // 哔哩哔哩可由用户任意排序；它还在末尾时，新启用的平台插到它前面，默认仍最后才用视频音频。
+  const last = normalized.at(-1)
+  const tail = last && isFallbackOnlyProvider(last) ? normalized.splice(-1) : []
+  return [
+    ...normalized,
+    ...added.filter((id) => !isFallbackOnlyProvider(id)),
+    ...tail,
+    ...added.filter(isFallbackOnlyProvider),
+  ]
 }
 
 export function migrateLegacyProviderSettings(legacy: LegacyProviderSettings): ProviderPreferences {

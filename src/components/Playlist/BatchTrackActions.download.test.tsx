@@ -7,7 +7,7 @@ import type { Playlist, Track } from '../../types/domain'
 const h = vi.hoisted(() => ({ stateIndex: 0, resolve: vi.fn(), save: vi.fn(), confirm: vi.fn(), toast: vi.fn() }))
 vi.mock('react', async importOriginal => ({
   ...await importOriginal<typeof import('react')>(),
-  useEffect: () => {},
+  useLayoutEffect: () => {}, useEffect: () => {},
   useId: () => 'batch-menu',
   useRef: (current: unknown) => ({ current }),
   useState: (initial: unknown) => [h.stateIndex++ === 0 ? true : initial, vi.fn()],

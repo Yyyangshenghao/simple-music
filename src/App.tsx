@@ -64,7 +64,8 @@ export default function App() {
     root.toggleAttribute('data-slider-motion-off', !motionFlags.sliderMotion)
     root.toggleAttribute('data-icon-motion-off', !motionFlags.iconMotion)
     root.toggleAttribute('data-popover-sprout-motion-off', !motionFlags.popoverSproutMotion)
-  }, [reducedMotion, lyricsLineMotion, motionFlags.tapFeedbackMotion, motionFlags.hoverLiftMotion, motionFlags.toggleMotion, motionFlags.sliderMotion, motionFlags.iconMotion, motionFlags.popoverSproutMotion])
+    root.toggleAttribute('data-edge-fade-off', !motionFlags.edgeFadeEffect)
+  }, [reducedMotion, lyricsLineMotion, motionFlags.tapFeedbackMotion, motionFlags.hoverLiftMotion, motionFlags.toggleMotion, motionFlags.sliderMotion, motionFlags.iconMotion, motionFlags.popoverSproutMotion, motionFlags.edgeFadeEffect])
   const gameEnabled = useGameModeStore((s) => s.enabled)
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const storedLyricsMode = useSettingsStore((s) => s.lyricsPanelMode)
@@ -86,7 +87,7 @@ export default function App() {
     const timer = setTimeout(() => setDockRetired(true), 420)
     return () => clearTimeout(timer)
   }, [lyricsCoversDock, reducedMotion])
-  const detailBackdropCover = useBackdropStore((s) => s.cover)
+  const backdropCovered = useBackdropStore((s) => !!s.cover || s.obscured)
   const currentView = useNavigationStore((s) => s.currentView)
   // 主窗口不可见时(迷你态/退居托盘/最小化)卸载整个可视层,停掉重度 WebGL/动画降耗;
   // 播放运行时与保留的顶层 hooks 不在此子树,音频与迷你条同步照常。
@@ -175,7 +176,7 @@ export default function App() {
           {/* 详情页只是用封面盖住背景，不能卸载：卸载会重建视频解码与壁纸 WebGL，返回时闪白。 */}
           <AmbientBackground
             hidden={lyricsOpen && lyricsMode !== 'lyrics' && lyricStyleInfo(lyricsMode).webgl}
-            covered={!!detailBackdropCover}
+            covered={backdropCovered}
             ordinaryLyricsOpen={lyricsOpen && lyricsMode === 'lyrics'}
             paused={largeRenderViewport && lyricsOpen && lyricsMode === 'lyrics'}
             pauseWhileScrolling={largeRenderViewport}

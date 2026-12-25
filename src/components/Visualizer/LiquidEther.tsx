@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { backgroundHoldLeft } from '../../lib/background-hold'
 import styles from './LiquidEther.module.css';
 
 /** 最后一次滚轮后这段时间内的鼠标移动视为跟随内容，不驱动流体。 */
 const WHEEL_QUIET_MS = 400;
 const SCROLL_QUIET_MS = 150
+/** 定时器比显示帧粗，提前这么多毫秒醒来再对齐到显示帧。 */
+const FRAME_ALIGN_MS = 5
 const RESIZE_SETTLE_MS = 120
 const MAX_OUTPUT_PIXELS = 1280 * 720;
 const MAX_SIMULATION_BASE_PIXELS = 1600 * 900
@@ -118,6 +121,7 @@ export default function LiquidEther({
   const webglRef = useRef<any>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const rafRef = useRef<number | null>(null);
+  const wakeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const intersectionObserverRef = useRef<IntersectionObserver | null>(null);
   const isVisibleRef = useRef(true);
   const lastScrollRef = useRef(-Infinity)
@@ -1160,6 +1164,7 @@ export default function LiquidEther({
         Mouse.onInteract = () => {
           this.lastUserInteraction = performance.now();
           if (this.autoDriver) this.autoDriver.forceStop();
+          this._wake();
         };
         this.autoDriver = new AutoDriver(Mouse, this, {
           enabled: props.autoDemo,
@@ -1217,11 +1222,12 @@ export default function LiquidEther({
       _lastFrameMs = 0;
       _loop = () => {
         if (!this.running) return;
-        // 先排下一帧再决定本帧是否跳过,保证循环不断链
-        rafRef.current = requestAnimationFrame(this._loop);
+        rafRef.current = null;
         const now = performance.now()
-        if (isScrolling(now)) {
+        const held = backgroundHoldLeft(now)
+        if (held > 0 || isScrolling(now)) {
           Mouse.coords_old.copy(Mouse.coords)
+          this._schedule(held || SCROLL_QUIET_MS / 2)
           return
         }
         let cap = fpsCapRef.current;
@@ -1237,22 +1243,48 @@ export default function LiquidEther({
         }
         if (cap > 0) {
           // -1ms 容差:避免 rAF 时间抖动导致周期性丢帧(如 30fps 变成 28fps)
-          if (now - this._lastFrameMs < 1000 / cap - 1) return;
+          const left = 1000 / cap - 1 - (now - this._lastFrameMs);
+          if (left > 0) {
+            this._schedule(left);
+            return;
+          }
           this._lastFrameMs = now;
         }
+        // 先排下一帧再绘制,绘制出错也不会断链
+        this._schedule(cap > 0 ? 1000 / cap - 1 : 0);
         this.render();
       };
+      /** 距下一次绘制还远就先睡到临近时刻，再对齐到显示帧；限帧时不必让主线程跟着高刷屏空转。 */
+      _schedule(waitMs: number) {
+        if (!this.running) return;
+        this._unschedule();
+        if (waitMs <= FRAME_ALIGN_MS * 2) {
+          rafRef.current = requestAnimationFrame(this._loop);
+          return;
+        }
+        wakeTimerRef.current = setTimeout(() => {
+          wakeTimerRef.current = undefined;
+          rafRef.current = requestAnimationFrame(this._loop);
+        }, waitMs - FRAME_ALIGN_MS);
+      }
+      /** 指针开始交互时立刻回到逐帧检查，跟手提帧不必等睡醒。 */
+      _wake() {
+        if (wakeTimerRef.current !== undefined) this._schedule(0);
+      }
+      _unschedule() {
+        clearTimeout(wakeTimerRef.current);
+        wakeTimerRef.current = undefined;
+        if (rafRef.current) cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       start() {
         if (this.running) return;
         this.running = true;
-        this._loop();
+        this._schedule(0);
       }
       pause() {
         this.running = false;
-        if (rafRef.current) {
-          cancelAnimationFrame(rafRef.current);
-          rafRef.current = null;
-        }
+        this._unschedule();
       }
       dispose() {
         try {
@@ -1343,6 +1375,7 @@ export default function LiquidEther({
 
     return () => {
       clearTimeout(resizeTimer)
+      clearTimeout(wakeTimerRef.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       if (resizeObserverRef.current) {
         try {

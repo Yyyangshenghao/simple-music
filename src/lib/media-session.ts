@@ -1,12 +1,12 @@
 import { usePlayerStore } from '../stores/player'
 import { matchedBilibiliTrack, trackCoverOf, useBilibiliCoverStore } from '../stores/bilibili-covers'
 import { bilibiliTrackDisplay } from './bilibili-track-display'
-import { stepPlayback } from './playback-controls'
+import { playbackClip, seekPlayback, stepPlayback } from './playback-controls'
 import { useSettingsStore } from '../stores/settings'
 import { sizedImage } from './image-size'
 import type { Track } from '../types/domain'
 
-/** 系统媒体集成:向 macOS 控制中心/媒体键/耳机线控暴露曲目信息与播放控制。 */
+/** 通过系统媒体会话同步曲目信息和播放控制。 */
 
 const POSITION_SYNC_MS = 1000
 const MEDIA_ARTWORK_PX = 512
@@ -47,6 +47,12 @@ function syncPositionState(): void {
   }
 }
 
+function seekBy(direction: number, offset = 10): void {
+  const { currentTrack, position, duration } = usePlayerStore.getState()
+  if (!currentTrack || !Number.isFinite(duration) || duration <= 0 || !Number.isFinite(offset)) return
+  seekPlayback(Math.max(0, Math.min(duration, position + direction * offset)))
+}
+
 let stopMediaSession: (() => void) | undefined
 
 /** 由播放宿主启停；环境不支持 mediaSession 时静默跳过。 */
@@ -63,10 +69,14 @@ export function initMediaSession(): () => void {
     nexttrack: () => stepPlayback(1),
     stop: () => {
       usePlayerStore.getState().pause()
-      usePlayerStore.getState().seek(0)
+      // 刷歌停止后回到片段开头，不因此转为听全曲。
+      const clip = playbackClip()
+      seekPlayback(clip.clipFull ? 0 : clip.clipStart)
     },
+    seekbackward: (d) => seekBy(-1, d.seekOffset),
+    seekforward: (d) => seekBy(1, d.seekOffset),
     seekto: (d) => {
-      if (typeof d.seekTime === 'number') usePlayerStore.getState().seek(d.seekTime)
+      if (typeof d.seekTime === 'number') seekPlayback(d.seekTime)
     }
   }
   const applyEnabled = () => {
@@ -87,6 +97,7 @@ export function initMediaSession(): () => void {
     } else {
       ms.metadata = null
       ms.playbackState = 'none'
+      try { ms.setPositionState() } catch { /* unsupported position state */ }
     }
   }
   applyEnabled()

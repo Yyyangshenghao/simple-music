@@ -8,7 +8,7 @@
 .intro {
   position: relative;
   width: min(var(--sm-content-max-width), calc(100% - (var(--sm-page-gutter) * 2)));
-  margin: 24px auto 8px;
+  margin: 28px auto 8px;
 }
 
 .greeting {

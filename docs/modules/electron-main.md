@@ -20,6 +20,8 @@ Windows 与 Linux 关闭主窗口时默认弹出应用内确认框：选择“�
 - `modules/settings-menu.ts` — 原生设置菜单与可配置快捷键（macOS 应用菜单，其他平台首个菜单）；输入框中保留正常文本编辑，同键已注册全局入口时避免重复触发。
 - `modules/macos-lyrics-window.ts` / `lyrics-native-backdrop.ts` — macOS 歌词窗的非激活交互与局部原生毛玻璃；关闭窗口时释放底框视图，不可用时回退，详见 [悬浮窗](overlays.md)。
 - `modules/tray-manager.ts` — 系统托盘菜单与主窗口恢复/隐藏、播放控制和退出。
+- `modules/windows-taskbar.ts` — 仅 Windows：任务栏图标播放进度，以及缩略图上的上一首/快退/播放/快进/下一首按钮；状态由 `tray-manager` 转发。进度只在百分点变化时刷新，窗口隐藏时停止计时；窗口标题同步为当前歌曲。
+- `modules/windows-taskbar-icons.ts` — 按任务栏实际像素绘制上述按钮图标（Electron 只取 1 倍位图，不能靠系统缩放）。
 - `modules/login-manager.ts` — 弹出独立登录窗口(网易 `persist:simplemusic-netease-login` / QQ `persist:simplemusic-qqmusic-login` 分区),从 session 抓 cookie 交给渲染层再传给 server;现作为扫码浮层里「用网页登录」的备用入口。
 - `modules/netease-qr-login.ts` — 网易应用内扫码(`login:netease-qr-{start,poll,cancel}`):在网易登录分区开隐藏的官方首页并点开登录弹窗,取二维码 canvas 交渲染层显示,分区出现 MUSIC_U 即返回 Cookie。直接调 NCM 扫码接口会被 App 判「设备环境异常」(缺网页反爬指纹),所以不走 server;隐藏页 30 秒无轮询或 6 分钟后自动销毁。
 - `modules/font-manager.ts` — 按平台枚举、归一化并缓存系统字体,供设置页三个字体域共用。

@@ -1,10 +1,15 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useAudioEnergy } from '../../hooks/useAudioEnergy'
+import { settleGlass } from '../../lib/background-hold'
+import { useNavigationStore } from '../../stores/navigation'
 import { useSettingsStore } from '../../stores/settings'
 import { useVisualStore } from '../../stores/visual'
 import { GlassPanel } from '../ui/GlassPanel'
 import styles from './PlayerGlass.module.css'
+
+/** 切页时让出渲染的时长：覆盖新页挂载、淡入与首批图片上屏。 */
+const PAGE_SETTLE_MS = 400
 
 interface PlayerGlassProps {
   children?: ReactNode
@@ -28,8 +33,16 @@ export function PlayerGlass({ children, hidden, lyricsOpen, handoff }: PlayerGla
   const glowRef = useRef<HTMLDivElement>(null)
   useAudioEnergy(glowRef, glowEnabled)
 
+  // 通栏玻璃在身后整页更换时要逐帧重算整条折射，是切页掉帧的主因；转场途中停用，停稳恢复。
+  const dockRef = useRef<HTMLDivElement>(null)
+  const page = useNavigationStore((s) => s.navigationRevision)
+  useLayoutEffect(() => {
+    const panel = dockRef.current?.querySelector<HTMLElement>('[data-lg]')
+    if (panel) settleGlass(panel, PAGE_SETTLE_MS)
+  }, [page])
+
   return (
-    <div className={`${styles.dock}${lyricsOpen ? ` ${styles.lyrics}` : ''}${hidden ? ` ${styles.hidden}` : ''}${handoff ? ` ${styles.handoff}` : ''}`}>
+    <div ref={dockRef} className={`${styles.dock}${lyricsOpen ? ` ${styles.lyrics}` : ''}${hidden ? ` ${styles.hidden}` : ''}${handoff ? ` ${styles.handoff}` : ''}`}>
       <GlassPanel className={styles.panel} refract>
         {glowEnabled && <div className={styles.glow} aria-hidden="true" ref={glowRef} />}
         {children}

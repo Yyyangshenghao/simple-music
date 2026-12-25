@@ -23,6 +23,7 @@ import { wallpaperEngineWebRoutes } from './routes/wallpaper-engine-web'
 import { weatherRoutes } from './routes/weather'
 import { amllLyricRoutes } from './routes/amll-lyrics'
 import { kugouLyricRoutes } from './routes/kugou-lyrics'
+import { chorusRoutes } from './routes/chorus'
 import { kugouRoutes } from './routes/kugou-music'
 import { bilibiliRoutes } from './routes/bilibili'
 import { qishuiRoutes } from './routes/qishui-music'
@@ -52,6 +53,7 @@ const chain: RouteHandler[] = [
   neteaseRoutes,
   amllLyricRoutes,
   kugouLyricRoutes,
+  chorusRoutes,
   kugouRoutes,
   bilibiliRoutes,
   qishuiRoutes,

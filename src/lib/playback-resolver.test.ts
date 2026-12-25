@@ -273,6 +273,12 @@ describe('哔哩哔哩兜底', () => {
     expect((await resolver.next('decode'))?.url).toBe('https://netease/trial')
   })
 
+  it('哔哩哔哩排第一且固定播放顺序时先用它', () => {
+    const order = { playbackOrder: ['bilibili', 'netease'] as ProviderId[], preferOriginSource: false, multiSourceFallback: true }
+    expect(buildPlaybackSourceOrder(track('netease'), order, () => true)).toEqual(['bilibili', 'netease'])
+    expect(buildPlaybackSourceOrder(track('netease'), { ...order, preferOriginSource: true }, () => true)).toEqual(['netease', 'bilibili'])
+  })
+
   it('没有兜底平台时保持原行为，试听照常起播', async () => {
     const trial = { ...candidate('netease', 'https://netease/trial'), trial: true }
     const deps = dependencies({ active: ['netease', 'qq'], resolve: { netease: vi.fn(async () => [trial]) } })

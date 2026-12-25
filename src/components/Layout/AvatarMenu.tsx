@@ -4,6 +4,7 @@ import { useSettingsStore } from '../../stores/settings'
 import { useProviderStore } from '../../stores/providers'
 import { useAppleMusicConnection } from '../../stores/apple-music-connection'
 import { useToastStore } from '../../stores/toast'
+import { anchorOf } from '../../stores/track-actions'
 import { useNavigationStore } from '../../stores/navigation'
 import { logoutMusicProvider } from '../../lib/provider-logout'
 import { isGuestLoginProvider, type ProviderId } from '../../providers/types'
@@ -12,12 +13,19 @@ import { listProviders } from '../../providers/registry'
 import { springSnappy, tapScale } from '../../lib/motion-presets'
 import { SourceName } from '../ui/SourceName'
 import { AppleMusicIcon, KugouLogo, NeteaseLogo, QQMusicLogo, QishuiLogo } from '../ui/brand-logos'
+import { SproutBackdrop, SproutPanel } from '../ui/SproutPanel'
 import { Switch } from '../ui/Switch'
 import styles from './AvatarMenu.module.css'
 import { useFeedback } from '../../hooks/useMotion'
 
 interface AvatarMenuProps {
   onClose(): void
+}
+
+/** 菜单紧跟在头像按钮后面，从按钮外框长出。 */
+function avatarAnchor() {
+  const button = document.querySelector('[data-avatar-trigger]')
+  return button ? anchorOf(button) : null
 }
 
 function ProviderMark({ source }: { source: ProviderId }) {
@@ -80,8 +88,8 @@ export function AvatarMenu({ onClose }: AvatarMenuProps) {
 
   return (
     <>
-      <div className={styles.backdrop} onClick={onClose} />
-      <div data-lg="" className={styles.menu} aria-label="音源与账号">
+      <SproutBackdrop className={styles.backdrop} onClick={onClose} />
+      <SproutPanel anchor={avatarAnchor} className={styles.menu} aria-label="音源与账号">
         <div className={styles.heading}>
           <strong>音源</strong>
           <motion.button
@@ -165,7 +173,7 @@ export function AvatarMenu({ onClose }: AvatarMenuProps) {
             )
           })}
         </div>
-      </div>
+      </SproutPanel>
     </>
   )
 }

@@ -26,6 +26,9 @@
   opacity: 0.55;
 }
 
+/* 刷歌：只留颜色，不留封面细节。 */
+.immersive .layer { inset: -12%; filter: var(--detail-cover-filter) blur(40px) saturate(1.25); }
+
 /* 根据主题压住封面明暗，保持文字对比度和背景层次一致。 */
 .scrim {
   position: absolute;

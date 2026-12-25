@@ -31,10 +31,11 @@
 
 .infoTooltip {
   --text-reveal-open: 0;
-  position: absolute;
-  z-index: 10;
-  top: calc(100% + 8px);
-  right: 0;
+  /* 以 popover 进入顶层，位置由 InfoButton.tsx 写入。 */
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  overflow: visible;
   width: min(280px, calc(100vw - 40px));
   padding: 10px 12px;
   border: 0;
@@ -62,6 +63,4 @@
   opacity: 1;
   transform: translateY(0);
 }
-
-.infoTooltip[data-align='left'] { right: auto; left: 0; }
 

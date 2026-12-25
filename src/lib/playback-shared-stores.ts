@@ -10,6 +10,7 @@ import { useLyricsStore } from '../stores/lyrics'
 import { useLyricsSourceStore } from '../stores/lyrics-source'
 import { useOfflineCacheStore } from '../stores/offline-cache'
 import { useRecentPlaysStore } from '../stores/recent'
+import { useRoamRadioStore } from '../stores/roam-radio'
 import { useLikesStore } from '../stores/likes'
 import { useAppleMusicConnection } from '../stores/apple-music-connection'
 import { useVisualStore } from '../stores/visual'
@@ -39,6 +40,7 @@ export const playbackStores = {
   likes: useLikesStore, apple: useAppleMusicConnection, visual: useVisualStore,
   ambient: useAmbientStore, shortcuts: useShortcutStore, navigation: useNavigationStore,
   toast: useToastStore,
+  roamRadio: useRoamRadioStore,
   karaoke: useKaraokeStore,
   bilibiliCovers: useBilibiliCoverStore,
   controls: createStore(() => ({
@@ -77,9 +79,9 @@ export const remoteActions: Record<string, readonly string[]> = {
   player: ['play', 'pause', 'stop', 'toggle', 'toggleAccompaniment', 'selectAccompaniment', 'seek', 'setVolume', 'setQuality', 'setRate', 'loadTrack', 'preferSourceOnce'],
   karaoke: ['load', 'enqueue', 'cancel', 'cancelWaiting', 'retry', 'setPaused', 'setDirectory', 'remove', 'clearRecent'],
   playlist: ['loadUserPlaylists', 'setCurrentPlaylist', 'setQueue', 'clearQueue', 'addToQueue', 'addManyToQueue', 'moveQueueItem', 'playNextInQueue', 'removeQueueItem', 'ensureQueueDetails', 'playAt', 'next', 'prev', 'toggleShelf', 'setShelfMode'],
-  shuange: ['enter', 'refresh', 'leave', 'next', 'prev', 'playFullCurrent', 'notInterestedCurrent', 'toggleLike', 'loadIndex'],
+  shuange: ['enter', 'refresh', 'leave', 'next', 'prev', 'notInterestedCurrent', 'toggleLike', 'loadIndex', 'setFull', 'seekTo'],
   sleep: ['start', 'setFinishTrack', 'cancel'],
-  settings: ['setHotkeys', 'setLocalHotkeys', 'setGlobalHotkeysEnabled', 'setMediaKeysEnabled', 'resetShortcuts', 'setNeteaseLoggedIn', 'setQQLoggedIn', 'setNeteaseProfile', 'setQQProfile', 'setShelfShowPodcasts', 'setShelfMergeCollections', 'setUnlikeConfirmation', 'setExploreLayout', 'setQishuiPinnedModes', 'setBilibiliAlbumCover', 'setLiveBackgroundKeep', 'setLyricsPanelMode', 'setLyrics3dEffect', 'setLyrics3dStyle', 'setLyricsOverlayBlur', 'setLyricsStage3d', 'setLyrics3dParams', 'resetLyrics3dParams', 'setLyricsFontScale', 'setLyricsLayout', 'resetLyricsLayout', 'setLyricsShowTranslation', 'setLyricsShowRoma', 'setLyricsInstrumentalHint', 'setLyricsActiveGlow', 'setLyricsAmllFallback', 'setLyricsKugouFallback', 'setLyricsGuestSource', 'setLyricsPlatformSource', 'setLyricsPlayerStyle', 'setThemeMode', 'setAccent', 'setTextTint', 'setSurfaceStyle', 'setContentLayout', 'setContentGutter', 'setTopMenuItemEnabled', 'moveTopMenuItem', 'resetTopMenu', 'setAudioQuality', 'setKaraokeModel', 'setKaraokeVocalMix', 'setPlayMode', 'setTrackTransition', 'setCrossfadeSeconds', 'setFontFamily', 'setFontFamilyCjk', 'setLyricsFontFamily', 'setLyricsFontFamilyCjk', 'setLyrics3dFontFamily', 'setLyrics3dFontFamilyCjk', 'setPerformance', 'applyPerformancePreset', 'setMiniPlayerEnabled', 'setMiniPlayerWidth', 'setMiniPlayerAppearance', 'setTrayPlayerEnabled', 'setNotchEnabled', 'setNotchAppearance'],
+  settings: ['setHotkeys', 'setLocalHotkeys', 'setGlobalHotkeysEnabled', 'setMediaKeysEnabled', 'resetShortcuts', 'setNeteaseLoggedIn', 'setQQLoggedIn', 'setNeteaseProfile', 'setQQProfile', 'setShelfShowPodcasts', 'setShelfMergeCollections', 'setUnlikeConfirmation', 'setExploreLayout', 'setQishuiPinnedModes', 'setBilibiliAlbumCover', 'setLiveBackgroundKeep', 'setLyricsPanelMode', 'setLyrics3dEffect', 'setLyrics3dStyle', 'setLyricsOverlayBlur', 'setLyricsStage3d', 'setLyrics3dParams', 'resetLyrics3dParams', 'setLyricsFontScale', 'setLyricsLayout', 'resetLyricsLayout', 'setLyricsShowTranslation', 'setLyricsShowRoma', 'setLyricsInstrumentalHint', 'setLyricsActiveGlow', 'setLyricsAmllFallback', 'setLyricsKugouFallback', 'setLyricsGuestSource', 'setLyricsPlatformSource', 'setLyricsPlayerStyle', 'setThemeMode', 'setAccent', 'setTextTint', 'setSurfaceStyle', 'setContentLayout', 'setContentGutter', 'setTopMenuItemEnabled', 'moveTopMenuItem', 'resetTopMenu', 'setAudioQuality', 'setKaraokeModel', 'setKaraokeVocalMix', 'setPlayMode', 'setTrackTransition', 'setCrossfadeSeconds', 'setShuangeClipLength', 'setFontFamily', 'setFontFamilyCjk', 'setLyricsFontFamily', 'setLyricsFontFamilyCjk', 'setLyrics3dFontFamily', 'setLyrics3dFontFamilyCjk', 'setPerformance', 'applyPerformancePreset', 'setMiniPlayerEnabled', 'setMiniPlayerWidth', 'setMiniPlayerAppearance', 'setTrayPlayerEnabled', 'setNotchEnabled', 'setNotchAppearance'],
   providers: ['setEnabled', 'setPlaybackOrder', 'setPreferOriginSource', 'setMultiSourceFallback', 'setSourceBadgeMode', 'setContentSource', 'setAccountState', 'setPlaybackAvailability'],
   lyrics: ['setOffsetSec', 'updateLayout', 'setDesktopLyricsEnabled'],
   lyricSources: ['queryCandidates', 'selectHit', 'cancelSelection', 'chooseSource', 'setDefaultSource', 'clearRemembered', 'setSourceOrder', 'forgetTrack', 'updateRemembered', 'testSource'],
@@ -90,6 +92,7 @@ export const remoteActions: Record<string, readonly string[]> = {
   ambient: [], shortcuts: ['setRecording'],
   navigation: ['navigateTo', 'openSearch', 'updateArtistPageState', 'updateSearchPageState', 'requestSettingsMusic', 'consumeSettingsMusicRequest', 'requestSettingsLyrics', 'consumeSettingsLyricsRequest', 'requestSettingsKaraoke', 'consumeSettingsKaraokeRequest', 'requestLibraryAccompaniments', 'consumeLibraryAccompanimentsRequest', 'goBack', 'goForward'],
   toast: ['show', 'dismiss'],
+  roamRadio: ['start', 'stop', 'setRelated'],
   bilibiliCovers: ['request', 'remember', 'rememberIdentity', 'querySongCandidates', 'confirmSongCandidate'],
   controls: ['startNeteaseListeningMode', 'shortcut', 'setShortcutBlocked', 'loginCookie', 'refreshKugouAccount', 'commitQishuiLogin', 'logout', 'expireAccount', 'cancelLyricsSelection'],
 }

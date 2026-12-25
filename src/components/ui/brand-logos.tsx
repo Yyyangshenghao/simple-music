@@ -1,7 +1,7 @@
 // 平台图标统一用官方 App 图标的方形原图，由 .logo 统一裁成圆角方形：
 // - 网易云音乐、酷狗音乐、汽水音乐：App Store 中国区官方上架图标（mzstatic.com）
 // - QQ音乐、Apple Music：Google Play 官方上架图标（QQ 原图透明底，铺白底与 App Store 版一致）
-// - 哔哩哔哩：官方 App 图标当前为活动版，改用官方 bilibili 字标（Wikimedia Commons「Bilibili 2023.svg」，公有领域）置于品牌粉 #FB7299 方底
+// - 哔哩哔哩：小电视图形（Simple Icons，CC0，https://simpleicons.org/icons/bilibili）置于品牌粉 #FB7299 方底，大小尺寸共用
 // - Apple：Simple Icons（CC0），https://simpleicons.org/icons/apple（仅作 SourceName 里的文字标）
 import styles from './brand-logos.module.css'
 

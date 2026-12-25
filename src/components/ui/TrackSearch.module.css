@@ -26,7 +26,7 @@
   overflow: hidden;
   cursor: text;
   border: 1px solid var(--track-search-border, transparent);
-  border-radius: var(--track-search-radius, 9px);
+  border-radius: var(--track-search-radius, var(--sm-radius-pill));
   background: var(--track-search-background, var(--glass-bg-base));
   backdrop-filter: var(--track-search-blur, none);
   -webkit-backdrop-filter: var(--track-search-blur, none);

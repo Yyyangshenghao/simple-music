@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { animate, motion, useMotionValue, useSpring, useTransform } from 'motion/react'
-import { switchFlowSpring, switchSlideSpring, switchSwell, switchSwellSpring } from '../../lib/motion-presets'
+import { sliderLensSpring, switchFlowSpring, switchSlideSpring, switchSwell, switchSwellSpring } from '../../lib/motion-presets'
 import { useMotion } from '../../hooks/useMotion'
 import { useMotionVelocity } from '../../hooks/useMotionVelocity'
 import styles from './Switch.module.css'
@@ -26,12 +26,16 @@ interface SwitchProps {
   'aria-expanded'?: boolean
 }
 
+function isLiquid(): boolean {
+  return document.documentElement.getAttribute('data-surface-style') === 'liquid'
+}
+
 /** 滑块位置与形变：值变化时弹簧滑到新位置，横移越快越横向拉长、纵向压扁（体积守恒），swell 控制悬停/按住时的鼓缩。 */
 function useSquishThumb(checked: boolean, holding: boolean) {
   const reducedMotion = !useMotion('toggleMotion')
   const x = useMotionValue(checked ? TRAVEL : 0)
   const flow = useSpring(useMotionVelocity(x), switchFlowSpring)
-  const swell = useSpring(1, switchSwellSpring)
+  const swell = useMotionValue(1)
   const stretchOf = (v: number) => 1 + (reducedMotion ? 0 : Math.min(MAX_STRETCH, Math.abs(v) / STRETCH_SPEED))
   const scaleX = useTransform(() => stretchOf(flow.get()) * swell.get())
   const scaleY = useTransform(() => swell.get() / stretchOf(flow.get()))
@@ -44,7 +48,10 @@ function useSquishThumb(checked: boolean, holding: boolean) {
     return () => controls.stop()
   }, [checked, holding, reducedMotion, x])
 
-  return { x, swell, scaleX, scaleY, reducedMotion }
+  // 流体玻璃与滑条透镜同一条弹簧，按住鼓起、松手回弹的手感一致。
+  const swellTo = (value: number) => { animate(swell, value, { type: 'spring', ...(isLiquid() ? sliderLensSpring : switchSwellSpring) }) }
+
+  return { x, swellTo, scaleX, scaleY, reducedMotion }
 }
 
 type Thumb = ReturnType<typeof useSquishThumb>
@@ -57,7 +64,7 @@ function Knob({ thumb }: { thumb: Thumb }) {
 
 /** 流体玻璃风格下按住时滑块鼓成透镜，其余风格按住时微缩。 */
 function pressSwell() {
-  return document.documentElement.getAttribute('data-surface-style') === 'liquid' ? switchSwell.lens : switchSwell.press
+  return isLiquid() ? switchSwell.lens : switchSwell.press
 }
 
 /**
@@ -76,7 +83,7 @@ export function Switch({ checked, onChange, disabled, ...rest }: SwitchProps) {
     grip.current = null
     setHolding(false)
     setPressed(false)
-    thumb.swell.set(1)
+    thumb.swellTo(1)
     if (!current?.moved) return
     // 拖动松手：按滑块所在半边决定开关，并吞掉随后的 click
     suppressClick.current = true
@@ -92,15 +99,15 @@ export function Switch({ checked, onChange, disabled, ...rest }: SwitchProps) {
       className={`${styles.track}${checked ? ` ${styles.on}` : ''} no-drag`}
       data-pressed={pressed || undefined}
       disabled={disabled}
-      onPointerEnter={(event) => { if (event.pointerType === 'mouse' && !disabled && !grip.current) thumb.swell.set(switchSwell.hover) }}
-      onPointerLeave={() => { if (!grip.current) thumb.swell.set(1) }}
+      onPointerEnter={(event) => { if (event.pointerType === 'mouse' && !disabled && !grip.current) thumb.swellTo(switchSwell.hover) }}
+      onPointerLeave={() => { if (!grip.current) thumb.swellTo(1) }}
       onPointerDown={(event) => {
         if (event.button !== 0 || disabled) return
         suppressClick.current = false
         grip.current = { pointer: event.pointerId, startX: event.clientX, from: thumb.x.get(), moved: false }
         event.currentTarget.setPointerCapture(event.pointerId)
         setPressed(true)
-        if (!thumb.reducedMotion) thumb.swell.set(pressSwell())
+        if (!thumb.reducedMotion) thumb.swellTo(pressSwell())
       }}
       onPointerMove={(event) => {
         const current = grip.current
@@ -113,7 +120,7 @@ export function Switch({ checked, onChange, disabled, ...rest }: SwitchProps) {
       onPointerUp={(event) => {
         if (grip.current?.pointer !== event.pointerId) return
         release(true)
-        if (event.pointerType === 'mouse') thumb.swell.set(switchSwell.hover)
+        if (event.pointerType === 'mouse') thumb.swellTo(switchSwell.hover)
       }}
       onPointerCancel={() => release(false)}
       onLostPointerCapture={() => { if (grip.current) release(false) }}

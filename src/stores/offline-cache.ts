@@ -232,7 +232,8 @@ async function saveAudio({ track, controller }: OfflineSaveJob): Promise<Offline
     track,
     useSettingsStore.getState().audioQuality,
     {
-      playbackOrder: providerState.playbackOrder.filter(isProviderParticipating),
+      // 不能落盘的平台（哔哩哔哩、汽水）即使排在前面也不参与下载。
+      playbackOrder: providerState.playbackOrder.filter((id) => isProviderParticipating(id) && isCacheableSource(id)),
       preferOriginSource: providerState.preferOriginSource,
       multiSourceFallback: providerState.multiSourceFallback,
     },

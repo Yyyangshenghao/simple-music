@@ -32,7 +32,7 @@ const TYPE_LABELS: Record<string, string> = {
   'Pepper Plugin': '插件'
 }
 
-const SAMPLER_COMMANDS = new Set(['ps', 'ioreg', 'footprint', '(ps)', '(ioreg)', '(footprint)'])
+const SAMPLER_COMMANDS = new Set(['ps', 'ioreg', 'footprint', 'vm_stat'])
 
 export interface PsRow { pid: number; ppid: number; cpu: number; rssKb: number; command: string }
 
@@ -65,6 +65,23 @@ export function descendantsOf(rows: PsRow[], root: number): PsRow[] {
   return result
 }
 
+/** ps 用括号包住正在启动或退出的进程名（如采样命令瞬间显示为 `(Electron)`），这类行没有有效内存。 */
+export function isTransient(row: PsRow): boolean {
+  return row.rssKb === 0 || /^\(.*\)$/.test(row.command)
+}
+
+/**
+ * 从 vm_stat 算系统可用内存（字节），口径为总内存减去活动监视器的「已使用内存」
+ * （联动 + 被压缩 + App 内存）。os.freemem() 只算完全空闲页，不含可回收的文件缓存，会严重偏低。
+ */
+export function parseVmStatAvailable(stdout: string, total: number): number | null {
+  const pageSize = Number(/page size of (\d+) bytes/.exec(stdout)?.[1])
+  const pages = (name: string) => Number(new RegExp(`^${name}:\\s+(\\d+)`, 'm').exec(stdout)?.[1])
+  const used = (pages('Pages wired down') + pages('Pages occupied by compressor') +
+    pages('Anonymous pages') - pages('Pages purgeable')) * pageSize
+  return Number.isFinite(used) ? Math.max(0, total - used) : null
+}
+
 export function parseIoregGpu(stdout: string): { utilization: number | null; inUseMemory: number | null } {
   const util = /"Device Utilization %"\s*=\s*(\d+)/.exec(stdout)
   const mem = /"In use system memory"\s*=\s*(\d+)/.exec(stdout)
@@ -80,16 +97,14 @@ export function parseFootprint(stdout: string): Map<number, number> {
   return result
 }
 
-// footprint 每次约耗 0.5 核·秒，内存读数不必逐秒刷新，缓存几秒复用。
-const FOOTPRINT_TTL = 3000
-let footprintCache: { at: number; values: Map<number, number> } | null = null
+let lastFootprints = new Map<number, number>()
 
+/** 面板每秒采样一次，每次都重新读取；footprint 单次约耗 0.2–0.3 核·秒。 */
 async function readFootprints(pids: number[]): Promise<Map<number, number>> {
-  const cached = footprintCache
-  if (cached && Date.now() - cached.at < FOOTPRINT_TTL && pids.every((pid) => cached.values.has(pid))) return cached.values
   const values = parseFootprint(await run('footprint', ['--noCategories', '-f', 'bytes', ...pids.map(String)]))
-  footprintCache = { at: Date.now(), values }
-  return values
+  // 超时或失败时沿用上次读数，避免个别采样突然换成 RSS（GPU 进程两者可差数倍）
+  if (values.size) lastFootprints = values
+  return lastFootprints
 }
 
 function run(file: string, args: string[]): Promise<string> {
@@ -125,9 +140,10 @@ function readGpuRenderer(): Promise<string | null> {
 
 export async function sampleDevMetrics(): Promise<DevMetricsSnapshot> {
   const unix = process.platform !== 'win32'
-  const [psOut, ioregOut, renderer] = await Promise.all([
+  const [psOut, ioregOut, vmStatOut, renderer] = await Promise.all([
     unix ? run('ps', ['-A', '-o', 'pid=,ppid=,pcpu=,rss=,comm=']) : Promise.resolve(''),
     process.platform === 'darwin' ? run('ioreg', ['-r', '-d', '1', '-w', '0', '-c', 'IOAccelerator']) : Promise.resolve(''),
+    process.platform === 'darwin' ? run('vm_stat', []) : Promise.resolve(''),
     readGpuRenderer()
   ])
   const labels = webContentsLabels()
@@ -141,8 +157,8 @@ export async function sampleDevMetrics(): Promise<DevMetricsSnapshot> {
   // K 歌分离等自行拉起的进程不在 getAppMetrics 里，按进程树补上。
   const known = new Set(processes.map((item) => item.pid))
   for (const row of descendantsOf(parsePs(psOut), process.pid)) {
-    // 跳过采样自己拉起的 ps/ioreg
-    if (known.has(row.pid) || (row.ppid === process.pid && SAMPLER_COMMANDS.has(row.command))) continue
+    // 跳过瞬时进程，以及采样自己拉起的命令
+    if (known.has(row.pid) || isTransient(row) || (row.ppid === process.pid && SAMPLER_COMMANDS.has(row.command))) continue
     processes.push({ pid: row.pid, type: 'Child', label: row.command, cpu: row.cpu, memoryKb: row.rssKb })
   }
   // macOS 上 workingSetSize 即 RSS，共享的框架页会在每个进程里重复计入，合计虚高；
@@ -161,7 +177,7 @@ export async function sampleDevMetrics(): Promise<DevMetricsSnapshot> {
     },
     main: { heapUsed: memory.heapUsed, heapTotal: memory.heapTotal, external: memory.external, arrayBuffers: memory.arrayBuffers },
     gpu: { renderer, ...parseIoregGpu(ioregOut) },
-    system: { cpuCount: cpus().length, totalMem: totalmem(), freeMem: freemem() }
+    system: { cpuCount: cpus().length, totalMem: totalmem(), freeMem: parseVmStatAvailable(vmStatOut, totalmem()) ?? freemem() }
   }
 }
 

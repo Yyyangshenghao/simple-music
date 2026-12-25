@@ -6,6 +6,7 @@ import { useAmbientStore } from '../stores/ambient'
 import { overlayInkTint } from './accent-theme'
 import { matchedBilibiliTrack, subscribeCurrentTrackCover, trackCoverOf, useBilibiliCoverStore } from '../stores/bilibili-covers'
 import { bilibiliTrackDisplay } from './bilibili-track-display'
+import { playbackClip, subscribePlaybackClip } from './playback-controls'
 import { sizedImage } from './image-size'
 import { likeKeyOf, useLikesStore } from '../stores/likes'
 
@@ -38,26 +39,28 @@ export function initTraySync(): () => void {
       canSkip: usePlaylistStore.getState().queue.length > 0,
       volume: player.volume, desktopLyrics: useVisualStore.getState().fx.desktopLyrics,
       trayPlayer: settings.trayPlayerEnabled, notch: settings.notchEnabled, miniPlayer: settings.miniPlayerEnabled,
-      notchLyrics: settings.notchAppearance.lyrics, notchLyricWidth: settings.notchAppearance.lyricWidth, notchSpectrum: settings.notchAppearance.spectrum, surfaceStyle: settings.surfaceStyle,
+      notchLyrics: settings.notchAppearance.lyrics, notchLyricWidth: settings.notchAppearance.lyricWidth, notchSpectrum: settings.notchAppearance.spectrum, surfaceStyle: settings.surfaceStyle, sliderMotion: settings.performance.sliderMotion,
       likeable, liked: !!track && !!likes.likedByKey[likeKeyOf(track)],
       coverUrl: cover ? sizedImage(cover, 240) : '',
       accent: useAmbientStore.getState().palette[0] ?? '',
       ...overlayInkTint(settings, useAmbientStore.getState().palette[0]),
-      position: player.position, positionAt: snapshot.at, duration: player.duration
+      position: player.position, rate: player.rate, positionAt: snapshot.at, duration: player.duration,
+      ...playbackClip()
     }).catch(() => {})
   }
   push()
   const stopPlayer = usePlayerStore.subscribe((state, previous) => {
     if (state.currentTrack !== previous.currentTrack || state.status !== previous.status || state.volume !== previous.volume
-      || state.duration !== previous.duration) {
+      || state.rate !== previous.rate || state.duration !== previous.duration || state.seekRevision !== previous.seekRevision) {
       push()
       return
     }
     if (state.position === previous.position) return
-    // 跳转表现为单次大跨度；播放中再按时间校验，卡顿缓冲导致的累计偏差也会重新对齐。
+    // 主动定位由 seekRevision 立即推送；其余跳转表现为单次大跨度；播放中再按时间校验，卡顿缓冲导致的累计偏差也会重新对齐。
     const jumped = Math.abs(state.position - previous.position) > SEEK_DRIFT_SECONDS
-    const drifted = snapshot.playing && Math.abs(state.position - snapshot.position - (Date.now() - snapshot.at) / 1000) > SEEK_DRIFT_SECONDS * 2
-    if (jumped || drifted) push()
+    const drifted = snapshot.playing && Math.abs(state.position - snapshot.position - (Date.now() - snapshot.at) * state.rate / 1000) > SEEK_DRIFT_SECONDS * 2
+    const pausedSeek = desktop.platform === 'win32' && state.currentTrack && state.status === 'paused'
+    if (jumped || drifted || pausedSeek) push()
   })
   const stopQueue = usePlaylistStore.subscribe((state, previous) => {
     if (state.queue !== previous.queue) push()
@@ -67,7 +70,7 @@ export function initTraySync(): () => void {
   })
   const stopSettings = useSettingsStore.subscribe((state, previous) => {
     if (state.trayPlayerEnabled !== previous.trayPlayerEnabled || state.notchEnabled !== previous.notchEnabled || state.notchAppearance !== previous.notchAppearance || state.miniPlayerEnabled !== previous.miniPlayerEnabled || state.neteaseLoggedIn !== previous.neteaseLoggedIn
-      || state.surfaceStyle !== previous.surfaceStyle || state.accentMode !== previous.accentMode || state.accentCustom !== previous.accentCustom
+      || state.surfaceStyle !== previous.surfaceStyle || state.performance.sliderMotion !== previous.performance.sliderMotion || state.accentMode !== previous.accentMode || state.accentCustom !== previous.accentCustom
       || state.textTint !== previous.textTint) push()
   })
   const stopLikes = useLikesStore.subscribe((state, previous) => {
@@ -84,6 +87,7 @@ export function initTraySync(): () => void {
     const track = usePlayerStore.getState().currentTrack
     if (matchedBilibiliTrack(track, state.entries) !== matchedBilibiliTrack(track, previous.entries)) push()
   })
+  const stopClip = subscribePlaybackClip(push)
   let stopped = false
   stopTraySync = () => {
     if (stopped) return
@@ -96,6 +100,7 @@ export function initTraySync(): () => void {
     stopAmbient()
     stopCover()
     stopIdentity()
+    stopClip()
     stopTraySync = undefined
   }
   return stopTraySync

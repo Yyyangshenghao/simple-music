@@ -120,7 +120,7 @@ describe('应用歌单完整离线状态快照', () => {
     render()
     h.effects.splice(0).forEach(effect => { const cleanup = effect(); if (cleanup) h.cleanups.push(cleanup) })
     await Promise.resolve()
-    expect(render()).toContain('当前可播放 1 首')
+    expect(render()).not.toContain('当前可播放')
     h.offline.revision++
     expect(render()).toContain('当前可播放 0 首')
   })

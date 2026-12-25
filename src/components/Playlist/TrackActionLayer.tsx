@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { AnimatePresence, useIsPresent } from 'motion/react'
 import { usePlaylistStore } from '../../stores/playlist'
 import { useToastStore } from '../../stores/toast'
 import { placePopover, useTrackActionsStore, type PopoverAnchor } from '../../stores/track-actions'
@@ -7,6 +8,7 @@ import { resolveAppPlaylistTracks } from '../../lib/batch-tracks'
 import { supportsSongComments } from '../../lib/song-comments'
 import { useNavigationStore } from '../../stores/navigation'
 import type { Track } from '../../types/domain'
+import { SproutPanel } from '../ui/SproutPanel'
 import { AddToPlaylistDialog } from './AddToPlaylistDialog'
 import styles from './TrackActionLayer.module.css'
 
@@ -15,6 +17,8 @@ function Floating({ anchor, label, onClose, children }: { anchor: PopoverAnchor;
   const ref = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
   const opener = useRef<Element | null>(null)
+  // 收回动画期间已不算打开：立即撤掉监听并把焦点还给触发处。
+  const present = useIsPresent()
 
   useLayoutEffect(() => {
     const element = ref.current
@@ -27,6 +31,7 @@ function Floating({ anchor, label, onClose, children }: { anchor: PopoverAnchor;
   }, [anchor])
 
   useEffect(() => {
+    if (!present) return
     opener.current = document.activeElement
     ref.current?.querySelector<HTMLElement>('button:not(:disabled), input')?.focus({ preventScroll: true })
     const inside = (target: EventTarget | null) => target instanceof Node && !!ref.current?.contains(target)
@@ -49,7 +54,7 @@ function Floating({ anchor, label, onClose, children }: { anchor: PopoverAnchor;
       window.removeEventListener('blur', onClose)
       if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus({ preventScroll: true })
     }
-  }, [onClose])
+  }, [onClose, present])
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); return }
@@ -61,11 +66,11 @@ function Floating({ anchor, label, onClose, children }: { anchor: PopoverAnchor;
     items[(current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus()
   }
 
-  return <div ref={ref} data-track-action-layer data-lg="" className={`${styles.floating} no-drag`} role="dialog" aria-label={label} onKeyDown={onKeyDown}
+  return <SproutPanel ref={ref} anchor={() => anchor} data-track-action-layer className={`${styles.floating} no-drag`} role="dialog" aria-label={label} onKeyDown={onKeyDown}
     onContextMenu={event => event.preventDefault()}
     style={position ? { left: position.left, top: position.top } : { left: anchor.x, top: anchor.y, visibility: 'hidden' }}>
     {children}
-  </div>
+  </SproutPanel>
 }
 
 function PlusIcon() {
@@ -113,9 +118,9 @@ export function TrackActionLayer() {
   const quickAdd = useTrackActionsStore(state => state.quickAdd)
   const menu = useTrackActionsStore(state => state.menu)
   const close = useTrackActionsStore(state => state.close)
-  if (!quickAdd && !menu) return null
+  if (typeof document === 'undefined') return null
   return createPortal(<>
-    {menu && <TrackContextMenu key={`menu-${menu.anchor.x}-${menu.anchor.y}`} track={menu.track} anchor={menu.anchor} onClose={close} />}
     {quickAdd && <QuickAddDialog key={`add-${quickAdd.track.source}-${String(quickAdd.track.id)}-${quickAdd.anchor.x}-${quickAdd.anchor.y}`} track={quickAdd.track} onClose={close} />}
+    <AnimatePresence>{menu && <TrackContextMenu key={`menu-${menu.anchor.x}-${menu.anchor.y}`} track={menu.track} anchor={menu.anchor} onClose={close} />}</AnimatePresence>
   </>, document.body)
 }

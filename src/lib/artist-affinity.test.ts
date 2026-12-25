@@ -1,49 +1,50 @@
 import { describe, expect, it } from 'vitest'
-import { rankArtistsByFrequency } from './artist-affinity'
-import type { Track } from '../types/domain'
+import { artistNameKey, pickOpening, rankArtistAffinity } from './artist-affinity'
+import type { MusicSource, Track } from '../types/domain'
 
-function track(artists: { id: unknown; name: string }[]): Track {
-  return {
-    provider: 'netease',
-    source: 'netease',
-    type: 'song',
-    id: Math.random(),
-    name: 't',
-    artist: artists.map((a) => a.name).join('/'),
-    artists,
-  }
+function track(names: string[], source: MusicSource = 'netease'): Track {
+  return { provider: source, source, type: 'song', id: Math.random(), name: 't', artist: names.join('/'), artists: names.map(name => ({ id: `${source}-${name}`, name })) }
 }
+const times = (count: number, make: () => Track) => Array.from({ length: count }, make)
 
-describe('rankArtistsByFrequency', () => {
-  it('按出现次数降序，跨多批曲目合并计数', () => {
-    const a = { id: 1, name: 'A' }
-    const b = { id: 2, name: 'B' }
-    const liked = [track([a]), track([a]), track([b])]
-    const ranking = [track([a]), track([b]), track([b])]
-    const result = rankArtistsByFrequency([liked, ranking])
-    expect(result).toEqual([
-      { id: 1, name: 'A', count: 3, source: 'netease' },
-      { id: 2, name: 'B', count: 3, source: 'netease' },
-    ])
+describe('rankArtistAffinity', () => {
+  it('近期几十首不会被几千首收藏淹没', () => {
+    const liked = [...times(60, () => track(['旧爱'])), ...times(2000, () => track(['路人' + Math.random()]))]
+    const recent = times(20, () => track(['新欢']))
+    const [first] = rankArtistAffinity([{ tracks: liked, weight: 1 }, { tracks: recent, weight: 1.6, ordered: true }])
+    expect(first.name).toBe('新欢')
   })
 
-  it('相同 artist id 在不同平台保持独立', () => {
-    const netease = track([{ id: 1, name: 'A' }])
-    const qq = { ...track([{ id: 1, name: 'A' }]), provider: 'qq' as const, source: 'qq' as const }
-    expect(rankArtistsByFrequency([[netease, qq]])).toEqual([
-      { id: 1, name: 'A', count: 1, source: 'netease' },
-      { id: 1, name: 'A', count: 1, source: 'qq' },
-    ])
+  it('同名歌手跨平台合并，落在证据最多的平台', () => {
+    const result = rankArtistAffinity([{ tracks: [track(['周杰伦'], 'qq'), track(['周杰伦'], 'qq'), track(['周杰伦'], 'netease')], weight: 1 }])
+    expect(result).toHaveLength(1)
+    expect(result[0]).toMatchObject({ name: '周杰伦', source: 'qq', id: 'qq-周杰伦' })
   })
 
-  it('缺少 id 或 name 的歌手被跳过', () => {
-    const result = rankArtistsByFrequency([[track([{ id: undefined, name: 'X' }]), track([{ id: 3, name: '' }])]])
-    expect(result).toEqual([])
+  it('有序列表越靠前分越高，合唱者只计一半', () => {
+    const ordered = rankArtistAffinity([{ tracks: [track(['前']), ...times(60, () => track(['群星'])), track(['后'])], weight: 1, ordered: true }])
+    expect(ordered.map(artist => artist.name)).toEqual(['前', '后'])
+    const duet = rankArtistAffinity([{ tracks: [track(['主唱', '合唱'])], weight: 1 }])
+    expect(duet[1].score).toBeCloseTo(duet[0].score / 2)
   })
 
-  it('按 limit 截断', () => {
-    const tracks = [track([{ id: 1, name: 'A' }]), track([{ id: 2, name: 'B' }]), track([{ id: 3, name: 'C' }])]
-    const result = rankArtistsByFrequency([tracks], 2)
-    expect(result).toHaveLength(2)
+  it('本地歌曲只加分，没有在线落点的歌手不返回；缺 id 或名字的跳过', () => {
+    expect(rankArtistAffinity([{ tracks: [track(['仅本地'], 'local')], weight: 1 }])).toEqual([])
+    const broken = { ...track([]), artists: [{ id: undefined, name: 'X' }, { id: 3, name: '' }] } as unknown as Track
+    expect(rankArtistAffinity([{ tracks: [broken], weight: 1 }])).toEqual([])
+  })
+
+  it('名字键忽略大小写、空白与分隔点', () => {
+    expect(artistNameKey('G.E.M. 邓紫棋')).toBe(artistNameKey('g.e.m.邓紫棋'))
+  })
+})
+
+describe('pickOpening', () => {
+  it('最常听的固定出现，其余随机抽取，保持分数顺序且不重复', () => {
+    const ranked = Array.from({ length: 24 }, (_, index) => index)
+    const picked = pickOpening(ranked, 14, 8, () => 0.99)
+    expect(picked).toHaveLength(14)
+    expect(picked.slice(0, 8)).toEqual(ranked.slice(0, 8))
+    expect(picked).toEqual([...new Set(picked)].sort((a, b) => a - b))
   })
 })

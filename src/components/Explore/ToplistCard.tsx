@@ -140,7 +140,7 @@ export const ToplistCard = memo(function ToplistCard({ entry, onOpen }: ToplistC
           <span className={styles.sheetMid} />
           {playlist.cover
             ? <img className={styles.cover} src={sizedImage(playlist.cover, 168)} alt="" loading="lazy" decoding="async" />
-            : <span className={`${styles.cover} ${styles.coverFallback}`} />}
+            : <span className={`${styles.cover} ${styles.coverFallback}`} aria-hidden="true"><span>{playlist.name}</span></span>}
           <button
             className={`${styles.playBtn} no-drag`}
             onClick={play}

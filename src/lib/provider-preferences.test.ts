@@ -45,9 +45,11 @@ describe('provider preferences', () => {
     expect(normalizePlaybackOrder(['qq'], { ...providers, qq: { enabled: false } })).toEqual(['netease'])
   })
 
-  it('兜底平台不论存档顺序都排在最后', () => {
+  it('哔哩哔哩保留用户排序；在末尾时新启用的平台插到它前面', () => {
     const providers = { netease: { enabled: true }, qq: { enabled: true }, apple: { enabled: false }, kugou: { enabled: true }, bilibili: { enabled: true }, qishui: { enabled: false } }
-    expect(normalizePlaybackOrder(['bilibili', 'kugou', 'qq'], providers)).toEqual(['kugou', 'qq', 'netease', 'bilibili'])
+    expect(normalizePlaybackOrder(['bilibili', 'kugou', 'qq'], providers)).toEqual(['bilibili', 'kugou', 'qq', 'netease'])
+    expect(normalizePlaybackOrder(['kugou', 'qq', 'bilibili'], providers)).toEqual(['kugou', 'qq', 'netease', 'bilibili'])
+    expect(normalizePlaybackOrder(['netease', 'qq'], providers)).toEqual(['netease', 'qq', 'kugou', 'bilibili'])
   })
 
   it('已存在的新 schema 优先于旧设置，并归一化损坏字段', () => {

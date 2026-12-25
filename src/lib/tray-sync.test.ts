@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({ cleanup: undefined as (() => void) | undefined }))
 vi.mock('../stores/player', async () => {
   const { create } = await import('zustand')
-  return { usePlayerStore: create(() => ({ currentTrack: null, status: 'idle', volume: 0.5, position: 0 })) }
+  return { usePlayerStore: create(() => ({ currentTrack: null, status: 'idle', volume: 0.5, position: 0, rate: 1 })) }
 })
 vi.mock('../stores/playlist', async () => {
   const { create } = await import('zustand')
@@ -63,6 +63,24 @@ it('托盘小播放器：跳转进度立即推送快照，播放中按真实时�
   vi.useRealTimers()
 })
 
+it('倍速播放：快照带上倍速，按倍速正常前进的进度不推送', () => {
+  vi.useFakeTimers()
+  const update = vi.fn(async () => ({ ok: true }))
+  vi.stubGlobal('window', { desktop: { updateTrayPlayback: update } })
+  usePlayerStore.setState({ status: 'playing', position: 0, rate: 1 })
+  h.cleanup = initTraySync()
+  usePlayerStore.setState({ rate: 2 })
+  expect(update).toHaveBeenCalledTimes(2)
+  expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ rate: 2 }))
+  for (let step = 1; step <= 40; step++) {
+    vi.advanceTimersByTime(250)
+    usePlayerStore.setState({ position: step / 2 })
+  }
+  expect(update).toHaveBeenCalledTimes(2)
+  usePlayerStore.setState({ rate: 1 })
+  vi.useRealTimers()
+})
+
 it('托盘小播放器：红心状态跟随当前曲目，首次遇到时补查', () => {
   const update = vi.fn(async () => ({ ok: true }))
   vi.stubGlobal('window', { desktop: { updateTrayPlayback: update } })
@@ -76,4 +94,14 @@ it('托盘小播放器：红心状态跟随当前曲目，首次遇到时补查'
   usePlayerStore.setState({ currentTrack: { ...track, source: 'local' } as never })
   expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ likeable: false, liked: false }))
   usePlayerStore.setState({ currentTrack: null, status: 'idle' })
+})
+
+it('小幅拖动进度也立即推送，不等累计偏差', () => {
+  const update = vi.fn(async () => ({ ok: true }))
+  vi.stubGlobal('window', { desktop: { updateTrayPlayback: update } })
+  usePlayerStore.setState({ status: 'paused', position: 10, seekRevision: 0 })
+  h.cleanup = initTraySync()
+  usePlayerStore.setState({ position: 11, seekRevision: 1 })
+  expect(update).toHaveBeenCalledTimes(2)
+  expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ position: 11, seekLocked: false, clipEnd: 0 }))
 })

@@ -312,24 +312,16 @@
   }
 }
 
+/* 滑条自身 24px 高，这里固定 14px 并居中溢出，弹层高度不变。 */
 .volumeSlider {
+  display: flex;
+  align-items: center;
   width: 120px;
-  height: 4px;
-  appearance: none;
-  -webkit-appearance: none;
-  border-radius: 2px;
-  background: var(--mp-line);
-  cursor: pointer;
-}
-
-.volumeSlider::-webkit-slider-thumb {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--mp-fill);
-  border: none;
+  height: 14px;
+  --scrub-knob: 12px;
+  --scrub-fill: var(--mp-fill);
+  --scrub-track: var(--mp-line);
+  --scrub-thumb: var(--mp-fill);
 }
 
 .volumeValue {

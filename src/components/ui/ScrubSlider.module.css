@@ -1,5 +1,5 @@
 /* 统一拖动条。颜色可由外层覆盖:--scrub-fill / --scrub-track / --scrub-thumb / --scrub-bubble-bg / --scrub-bubble-fg。
-   所有动效只动 transform/opacity;拖动中关闭补间保证跟手,点按跳转与松手回弹才有缓动。 */
+   所有动效只动 transform/opacity;按住期间的位置由 ScrubSlider.tsx 逐帧写入 --scrub-ratio,这里不加补间。 */
 .root {
   --scrub-fill-color: var(--scrub-fill, var(--sm-accent));
   --scrub-track-color: var(--scrub-track, var(--sm-fill-active));
@@ -32,6 +32,8 @@
   position: relative;
   width: 100%;
   height: var(--scrub-thickness);
+  /* 滑块、透镜与气泡按轨道宽度（cqw）平移，拖动不触发布局。 */
+  container-type: inline-size;
 }
 
 /* 轨道:悬停/拖动时由细变粗;拖出两端时朝该方向橡皮筋拉伸 */
@@ -80,13 +82,36 @@
 
 .root[data-hover]:not([data-dragging]) .ghost { opacity: 0.22; }
 
-.root[data-jumping] .fill { transition: transform 200ms var(--sm-ease-out); }
+/* 刷歌片段:标出区间,已播部分从片段起点填充;听全曲时从头填充、标记变淡 */
+.clip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--scrub-clip-from) * 100%);
+  width: calc(var(--scrub-clip-span) * 100%);
+  border-radius: inherit;
+  background: var(--scrub-fill-color);
+  opacity: 0.34;
+  transition: opacity 200ms var(--sm-ease-in-out);
+}
+
+.root[data-clip='full'] .clip { opacity: 0.18; }
+
+.root[data-clip='only'] .fill {
+  right: auto;
+  left: calc(var(--scrub-clip-from) * 100%);
+  width: calc(var(--scrub-clip-span) * 100%);
+  transform: scaleX(clamp(0, (var(--scrub-ratio) - var(--scrub-clip-from)) / var(--scrub-clip-span), 1));
+}
+
+.root[data-clip='only'] .ghost { display: none; }
 
 /* 滑块:默认收起,悬停浮现,拖动时放大并带一圈柔光 */
 .thumb {
   position: absolute;
   top: 50%;
-  left: calc(var(--scrub-ratio) * 100%);
+  left: 0;
+  translate: calc(var(--scrub-ratio) * 100cqw);
   width: var(--scrub-thumb-size);
   height: var(--scrub-thumb-size);
   margin: calc(var(--scrub-thumb-size) / -2) 0 0 calc(var(--scrub-thumb-size) / -2);
@@ -109,18 +134,12 @@
 
 .root[data-stretch] .thumb { transition: box-shadow 200ms var(--sm-ease-out); }
 
-.root[data-jumping] .thumb {
-  transition:
-    left 200ms var(--sm-ease-out),
-    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 200ms var(--sm-ease-out);
-}
-
 /* 预览气泡:跟随指针/滑块,上浮淡入 */
 .bubble {
   position: absolute;
   bottom: calc(100% + 7px);
-  left: calc(var(--scrub-bubble) * 100%);
+  left: 0;
+  translate: calc(var(--scrub-bubble) * 100cqw);
   padding: 3px 8px;
   border-radius: 999px;
   background: var(--scrub-bubble-bg, var(--sm-text-primary));
@@ -155,14 +174,15 @@
 
 .root[data-variant='capsule'][data-dragging] .rail { transform: scaleY(1.34); }
 
-/* 滚轮/轻点的跳变用短补间,拖动中保持跟手 */
-.root[data-variant='capsule']:not([data-dragging]) .fill { transition: transform 180ms var(--sm-ease-out); }
+/* 滚轮的跳变用短补间,按住与松手落位由脚本逐帧写 */
+.root[data-variant='capsule']:not([data-gliding]) .fill { transition: transform 180ms var(--sm-ease-out); }
 
 /* 圆钮变体（设置页，参照 iOS）：4px 细轨常显，白色圆钮常驻，拖动时略放大。 */
 .root[data-variant='knob'] {
   --scrub-thickness: 4px;
   --scrub-idle-scale: 1;
-  --scrub-thumb-size: 18px;
+  /* --scrub-knob：调用方可改圆钮直径。 */
+  --scrub-thumb-size: var(--scrub-knob, 18px);
   --scrub-track-color: var(--scrub-track, color-mix(in srgb, var(--sm-text-primary) 14%, transparent));
   height: 24px;
 }
@@ -177,5 +197,51 @@
 }
 .root[data-variant='knob'][data-dragging] .rail { transform: none; }
 
+/* 流体玻璃：按住时圆钮淡出、宽透镜浮起，透出并折射下面的轨道；松手缩回圆钮。
+   尺寸与折射滤镜由 ScrubSlider.tsx 的 KnobLens 写入，data-lens 只在透镜存在期间出现。 */
+.lensAnchor {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  translate: calc(var(--scrub-ratio) * 100cqw);
+  width: 0;
+  height: 0;
+  transform: translateX(var(--scrub-stretch));
+  pointer-events: none;
+}
+.root[data-dragging] .lensAnchor { will-change: translate; }
+.lens {
+  position: absolute;
+  border-radius: 999px;
+  background: color-mix(in srgb, white 6%, transparent);
+  -webkit-backdrop-filter: var(--lg-refract,) saturate(130%) brightness(1.04);
+  backdrop-filter: var(--lg-refract,) saturate(130%) brightness(1.04);
+  box-shadow:
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.7),
+    0 0 0 0.5px color-mix(in srgb, var(--sm-text-primary, #000) calc(16% * var(--sm-lens-ink-edge, 0)), transparent),
+    0 4px 12px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transform: scale(var(--lens-rest));
+  transition: transform var(--lens-fall), opacity 120ms ease 60ms;
+}
+.root[data-dragging] .lens {
+  opacity: 1;
+  transform: scale(1);
+  transition: transform var(--lens-rise), opacity 60ms ease;
+}
+@starting-style {
+  .root[data-dragging] .lens { opacity: 0; transform: scale(var(--lens-rest)); }
+}
+.root[data-lens][data-variant] .thumb {
+  transition: opacity 120ms ease 70ms, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.root[data-lens][data-dragging][data-variant] .thumb {
+  opacity: 0;
+  transition: opacity 80ms ease;
+}
+/* 透镜比圆钮高，气泡略微上移避开。 */
+.root[data-lens][data-size='regular'] .bubble[data-visible] { transform: translate(-50%, -5px) scale(1); }
+
 /* 关闭「滑杆手感」时直接到位。 */
-:global([data-slider-motion-off]) :is(.rail, .ghost, .fill, .thumb, .bubble) { transition: none !important; animation: none !important; }
+:global([data-slider-motion-off]) :is(.rail, .clip, .ghost, .fill, .thumb, .lensAnchor, .bubble) { transition: none !important; animation: none !important; }

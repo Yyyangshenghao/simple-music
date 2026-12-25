@@ -152,3 +152,32 @@ it('汽水提交扫码时丢弃在途的启动账号恢复', async () => {
   expect(h.providers.setAccountState).toHaveBeenCalledTimes(1)
   expect(h.providers.setAccountState).toHaveBeenCalledWith('qishui', 'authenticated', { avatar: '', nickname: '扫码账号' })
 })
+
+it.each(['netease', 'qq'] as const)('%s 启动核实失败后自动重试直到成功，停止后不再重试', async source => {
+  cleanup?.()
+  const path = source === 'netease' ? '/api/login/status' : '/api/qq/login/status'
+  const calls = () => h.get.mock.calls.filter(([url]) => url === path).length
+  let failures = 2
+  h.get.mockImplementation((url: string) => {
+    if (url !== path) return new Promise(() => {})
+    return failures-- > 0 ? Promise.reject(new Error('REQUEST_TIMEOUT')) : Promise.resolve({ loggedIn: true, nickname: 'me' })
+  })
+  h.get.mockClear()
+  cleanup = initLoginStatusSync()
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(calls()).toBe(2)
+  expect(h.providers.setAccountState).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(h.providers.setAccountState).toHaveBeenCalledWith(source, 'authenticated', { avatar: '', nickname: 'me' })
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(calls()).toBe(3)
+
+  cleanup()
+  h.get.mockClear()
+  failures = 99
+  cleanup = initLoginStatusSync()
+  await flush()
+  cleanup()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(calls()).toBe(1)
+})

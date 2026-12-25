@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { RoamPlaylist } from '../stores/roam'
 import type { Track } from '../types/domain'
+import { useRoamRadioStore } from '../stores/roam-radio'
 import { mergeSavedPlaylist, RoamPage } from './RoamPage'
 
 const { providerState, roamState, settingsState } = vi.hoisted(() => ({
@@ -87,12 +88,25 @@ describe('RoamPage 已保存歌单入口', () => {
   it('发现本地混合歌单时先让用户选择，不直接进入曲目结果', () => {
     const html = renderToStaticMarkup(<RoamPage />)
 
-    expect(html).toMatch(/<h2>(今日|上次)漫游<\/h2>/)
+    expect(html).toMatch(/<h2>(今日|上次)漫游歌单<\/h2>/)
     expect(html).toContain('继续听')
     expect(html).toContain('重新生成')
     expect(html).toContain('旧版漫游')
     expect(html).not.toContain('旧曲目-1')
     expect(html).not.toContain('旧曲目-2')
+  })
+
+  it('还没漫游过时显示指引，开始过后换成漫游状态', () => {
+    expect(renderToStaticMarkup(<RoamPage />)).toContain('漫游怎么用')
+    const initial = useRoamRadioStore.getInitialState()
+    const artists = initial.artists
+    try {
+      // 服务端渲染读取初始状态。
+      initial.artists = [{ id: 1, name: '测试歌手', source: 'qq', avatar: '' }]
+      const html = renderToStaticMarkup(<RoamPage />)
+      expect(html).not.toContain('漫游怎么用')
+      expect(html).toContain('继续漫游')
+    } finally { initial.artists = artists }
   })
 
   it('无启用平台时提供可操作的设置入口，而不是禁用的死路', () => {
@@ -151,7 +165,7 @@ describe('RoamPage 已保存歌单入口', () => {
 
     const html = renderToStaticMarkup(<RoamPage />)
 
-    expect(html.match(/<h2>(今日|上次)漫游<\/h2>/g)).toHaveLength(2)
+    expect(html.match(/<h2>(今日|上次)漫游歌单<\/h2>/g)).toHaveLength(2)
     expect(html.match(/旧版漫游/g)).toHaveLength(2)
     expect(html).not.toContain('已同步平台歌单')
   })

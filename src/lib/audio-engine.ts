@@ -26,7 +26,7 @@ export interface AudioPreloadRequest {
  *
  * @param request 上游地址及缓存参数
  */
-function mediaUrl(request: AudioPreloadRequest): string {
+export function mediaUrl(request: AudioPreloadRequest): string {
   return /^https?:\/\//i.test(request.url) && !isLocalApiUrl(request.url)
     ? api.url('/api/audio', request.cacheKey
       ? { url: request.url, cacheKey: request.cacheKey, ...request.cacheContext }
@@ -89,6 +89,7 @@ export class AudioEngine {
   private switching: { cancel(): void } | null = null
   private switchTimer: ReturnType<typeof setTimeout> | null = null
   private wantsPlaying = false
+  private entryFade: number | null = null
   private analyser: AnalyserNode | null = null
   private gain: GainNode | null = null
   /** K 歌中置消除链;首次开启才建立,之后常驻在 source 与 analyser 之间只做淡变。 */
@@ -158,7 +159,8 @@ export class AudioEngine {
     })
     listen('playing', () => {
       // 起播/恢复统一在此淡入:load 时 gain 已归零,出声瞬间从 0 拉起
-      this.rampGain(1, FADE_SEC)
+      this.rampGain(1, this.entryFade ?? FADE_SEC)
+      this.entryFade = null
       this.cbs.onStatus?.('playing')
     })
     listen('pause', () => {
@@ -252,6 +254,14 @@ export class AudioEngine {
     this.karaoke = filter
     return filter
   }
+
+  /** 刷歌片段结尾的渐出与撤回；只动总增益，不改播放状态。 */
+  fadeTo(target: number, seconds: number): void {
+    if (this.wantsPlaying && !this.audio.paused) this.rampGain(target, seconds)
+  }
+
+  /** 下一次起播改用更长的淡入，仅生效一次；刷歌从歌曲中段切入时用。 */
+  fadeNextEntry(seconds: number): void { this.entryFade = seconds }
 
   /** gain 包络淡变;无 Web Audio(ctx 未建立)时静默跳过,播放走直连不做淡变。 */
   private rampGain(target: number, seconds: number): void {

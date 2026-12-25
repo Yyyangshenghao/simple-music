@@ -1,13 +1,14 @@
 import { create } from 'zustand'
 import { serviceFor } from '../lib/service-registry'
-import { computeHighlightOffset, type HighlightRange } from '../lib/highlight-offset'
+import { chorusHighlight, clipDuration, computeHighlightOffset, normalizeClipLength, type ClipLength, type HighlightRange } from '../lib/highlight-offset'
 import { usePlayerStore } from './player'
 import { usePlaylistStore } from './playlist'
-import { useNavigationStore } from './navigation'
 import { useLikesStore } from './likes'
+import { useSettingsStore } from './settings'
 import { useProviderStore } from './providers'
 import { getPreloadedResolution, preloadTracks, preloadTrackUrl, releasePreloadWindow } from '../lib/track-preload'
 import { providerAccountSession } from '../lib/provider-account-session'
+import { discoverChorus, getChorus } from '../lib/chorus'
 import { prepareShuangeAudio, releaseShuangeAudio, waitForShuangeAudio } from '../lib/shuange-audio-preload'
 import {
   getShuangeFeedContext,
@@ -15,7 +16,9 @@ import {
   isShuangeFeedCurrent,
   prepareShuangeBatch,
   resetShuangeFeedCache,
+  retrySkippedShuangeSources,
   shuangeSource,
+  skipShuangeSource,
   type ShuangeFeedContext,
 } from '../lib/shuange-feed'
 import {
@@ -24,7 +27,8 @@ import {
   flushShuangeRecommendationProfile,
 } from '../lib/shuange-recommendation'
 import { beginPlaybackIntent, isCurrentPlaybackIntent, isPlaybackPauseIntent } from '../lib/playback-intent'
-import type { AudioQuality, Track } from '../types/domain'
+import { createQueueState } from '../lib/queue-state'
+import type { AudioQuality, LyricLine, Track } from '../types/domain'
 
 const OFFSET_CACHE_MAX = 200
 const HIGHLIGHT_WAIT_MS = 90
@@ -33,8 +37,14 @@ const LISTENED_SEC = 18
 const HISTORY_LIMIT = 100
 const PRELOAD_INTERVAL_MS = 100
 const PRELOAD_CONCURRENCY = 2
-/** 没有可用音源时的错误文案；刷歌页据此改为引导打开音源设置，而不是重试。 */
-export const SHUANGE_NO_SOURCE = '请先启用至少一个音乐平台'
+/** 片段从歌曲中段切入，淡入比普通起播长一些。 */
+const CLIP_FADE_IN_SEC = 0.7
+/** 离片段末尾不足这么多秒时，往回切到片段要从头播，否则会立刻跳走。 */
+const CLIP_TAIL_SEC = 2
+/** 播放中改短片段时，至少再留这么久，不会突然切歌。 */
+const RETIME_GRACE_SEC = 5
+/** 没有能取歌的平台时的错误文案；刷歌页据此改为引导打开音源设置，而不是重试。 */
+export const SHUANGE_NO_SOURCE = '请启用网易云、QQ、酷狗或 Apple Music 后再刷歌'
 
 export const SHUANGE_COVER_PX = 768
 
@@ -50,6 +60,9 @@ let prewarmAllowed = false
 let pendingAudioIndex: number | null = null
 let queuedResources: Array<{ track: Track; quality: AudioQuality }> = []
 const runningResources = new Set<string>()
+/** 正在为后面的歌找高潮；同一时间只处理一首，每首每次会话只试一次。 */
+let discovering: AbortController | null = null
+const discovered = new Set<string>()
 
 /** 测试用:清空 offset LRU 缓存 */
 export function __resetOffsetCache(): void {
@@ -59,6 +72,7 @@ export function __resetOffsetCache(): void {
   runningResources.clear()
   stopPreloading()
   resetShuangeFeedCache()
+  retrySkippedShuangeSources(0)
 }
 
 interface ShuangeSnapshot {
@@ -79,17 +93,23 @@ interface ShuangeStore {
   historyEnd: number
   direction: 1 | -1
   offset: HighlightRange | null
+  /** 当前这首改为听全曲：片段末尾不再切歌，播完整首才继续；换歌后恢复片段。 */
+  full: boolean
   loading: boolean
   error: string | null
   stage: 'candidates' | 'highlight' | 'playback' | null
   preloadWindow: Track[]
+  /** 已备好的下一批首曲：当前批刷到最后一首时，界面仍能露出下一首。 */
+  upcoming: Track | null
   warmup(): Promise<void>
   enter(): Promise<void>
   refresh(): Promise<void>
   leave(): void
   next(canAdvance?: () => boolean): Promise<void>
   prev(): Promise<void>
-  playFullCurrent(): void
+  setFull(full: boolean): void
+  /** 跳到歌曲任意位置；落在片段之外视为想继续听，自动转为听全曲。 */
+  seekTo(seconds: number): void
   notInterestedCurrent(): Promise<void>
   toggleLike(track: Track): Promise<void>
   loadIndex(i: number): Promise<void>
@@ -111,8 +131,23 @@ function rememberOffset(key: string, range: HighlightRange): void {
   }
 }
 
+function clipLength(): ClipLength {
+  return normalizeClipLength(useSettingsStore.getState().shuangeClipLength)
+}
+
+/** 同一首歌在不同片段长度下的选段分开缓存。 */
+function offsetKey(track: Track): string {
+  return `${cacheKey(track)}:${clipLength()}`
+}
+
+function rangeFor(track: Track, lines: LyricLine[], length: ClipLength): HighlightRange {
+  const duration = track.duration ?? 0
+  return computeHighlightOffset(lines, duration, clipDuration(lines, duration, length))
+}
+
 async function ensureOffset(track: Track): Promise<HighlightRange> {
-  const key = cacheKey(track)
+  const key = offsetKey(track)
+  const length = clipLength()
   const cached = offsetCache.get(key)
   if (cached) {
     rememberOffset(key, cached)
@@ -122,14 +157,14 @@ async function ensureOffset(track: Track): Promise<HighlightRange> {
   if (pending) return pending
   const generation = offsetGeneration
   const task = (async () => {
-    let range: HighlightRange
-    try {
-      const lines = await serviceFor(track.source).getLyrics(track)
-      range = computeHighlightOffset(lines ?? [], track.duration ?? 0)
-    } catch {
-      range = computeHighlightOffset([], track.duration ?? 0)
-    }
-    if (generation === offsetGeneration && cacheKey(track) === key) rememberOffset(key, range)
+    // 歌词与高潮标注同时取，有标注就不必等歌词。
+    const lyrics = (async () => await serviceFor(track.source).getLyrics(track) ?? [])().catch(() => [] as LyricLine[])
+    const chorus = await getChorus(track)
+    const lines = chorus && chorus.via !== 'audio' ? [] : await lyrics
+    const duration = track.duration ?? 0
+    const range = (chorus && chorusHighlight(chorus, lines, duration, clipDuration(lines, duration, length)))
+      ?? rangeFor(track, lines, length)
+    if (generation === offsetGeneration && offsetKey(track) === key) rememberOffset(key, range)
     return range
   })()
   offsetPreloads.set(key, task)
@@ -140,14 +175,14 @@ async function ensureOffset(track: Track): Promise<HighlightRange> {
 }
 
 function cachedOffset(track: Track): HighlightRange | undefined {
-  const key = cacheKey(track)
+  const key = offsetKey(track)
   const range = offsetCache.get(key)
   if (range) rememberOffset(key, range)
   return range
 }
 
 function fallbackOffset(track: Track): HighlightRange {
-  return computeHighlightOffset([], track.duration ?? 0)
+  return rangeFor(track, [], clipLength())
 }
 
 interface OffsetDecision {
@@ -197,13 +232,16 @@ function prepareWindow(feed: Track[], index: number): void {
 function stopPreloading(): void {
   pendingAudioIndex = null
   releaseShuangeAudio()
+  discovering?.abort()
+  discovering = null
+  discovered.clear()
   prewarmAllowed = false
   if (preloadTimer) clearTimeout(preloadTimer)
   preloadTimer = null
   lastPreloadAt = -Infinity
   queuedResources = []
   releasePreloadWindow('shuange')
-  useShuangeStore.setState({ preloadWindow: [] })
+  useShuangeStore.setState({ preloadWindow: [], upcoming: null })
 }
 
 /** 在最多两个后台任务内准备歌曲地址和选段 */
@@ -237,6 +275,31 @@ function prepareAudioWindow(): void {
       return track && range ? [{ track, startAt: range.startSec }] : []
     })
   prepareShuangeAudio(player._engine(), targets, player.quality)
+  discoverAhead([1, 2].flatMap(step => feed[state.index + step * state.direction] ?? []))
+}
+
+/** 后面两首没有平台标注时，提前到其他平台找或分析音频；只更新尚未播放的选段，不影响正在放的歌。 */
+function discoverAhead(tracks: Track[]): void {
+  if (discovering) return
+  const track = tracks.find(item => {
+    const range = cachedOffset(item)
+    return range && range.kind !== 'chorus' && !discovered.has(cacheKey(item))
+  })
+  if (!track) return
+  const controller = new AbortController()
+  const generation = offsetGeneration
+  discovering = controller
+  discovered.add(cacheKey(track))
+  void discoverChorus(track, controller.signal).catch(() => null).then(async chorus => {
+    if (controller.signal.aborted) return
+    if (chorus && generation === offsetGeneration) {
+      offsetCache.delete(offsetKey(track))
+      await ensureOffset(track)
+    }
+    if (discovering !== controller) return
+    discovering = null
+    prepareAudioWindow()
+  })
 }
 
 /** 根据最新位置合并双向窗口 旧调度不保留过时曲目 */
@@ -257,7 +320,7 @@ function prepareResourceWindow(): void {
     .filter((track): track is Track => !!track)
   const tracks = [...new Map(ordered.map(track => [cacheKey(track), track])).values()]
   // 镜像最多六首到可见界面 宿主不解码封面
-  useShuangeStore.setState({ preloadWindow: tracks })
+  useShuangeStore.setState({ preloadWindow: tracks, upcoming: target.standby[0] ?? null })
   const quality = usePlayerStore.getState().quality
   preloadTracks(tracks, quality, current, { owner: 'shuange', coverPx: SHUANGE_COVER_PX, deferUrls: true })
   queuedResources = tracks.map(track => ({ track, quality }))
@@ -297,7 +360,7 @@ function replenish(): void {
 let snapshot: ShuangeSnapshot | null = null
 
 /** 刷歌期间持久化原队列及其断点，整曲接管或退出后恢复正常保存。 */
-export function getShuangePlaybackSnapshot(): Pick<ShuangeSnapshot, 'queue' | 'queueIndex' | 'shuffleOrder' | 'position'> | null {
+export function getShuangePlaybackSnapshot(): Pick<ShuangeSnapshot, 'queue' | 'queueIndex' | 'shuffleOrder' | 'queueContextId' | 'position'> | null {
   return useShuangeStore.getState().active ? snapshot : null
 }
 
@@ -347,10 +410,12 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
   historyEnd: -1,
   direction: 1,
   offset: null,
+  full: false,
   loading: false,
   error: null,
   stage: null,
   preloadWindow: [],
+  upcoming: null,
 
   /* 旧方案在 enter 和 refresh 内等待单批网络链路
   async enter() {
@@ -420,14 +485,32 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
   /** 登录就绪后准备双批数据 不接管普通播放 */
   async warmup() {
     prewarmAllowed = true
-    const target = getShuangeFeedContext()
-    if (!target) return
-    await prepareShuangeBatch(target, 'current', () => get().active ? get().feed : [])
-    if (!isShuangeFeedCurrent(target) || (!prewarmAllowed && !get().active)) return
-    schedulePreload()
-    if (target.current.length) {
-      if (!target.standby.length && !target.batches.standby) void prepareStandby(target).catch(() => {})
-      void hydrateShuangeTaste(target).catch(() => {})
+    let failure: unknown
+    for (;;) {
+      const target = getShuangeFeedContext()
+      if (!target) return
+      try {
+        await prepareShuangeBatch(target, 'current', () => get().active ? get().feed : [])
+      } catch (error) {
+        failure ??= error
+      }
+      if (!prewarmAllowed && !get().active) return
+      if (!isShuangeFeedCurrent(target)) {
+        // 另一次预热已换到下一个平台，跟着等它的结果；换账号则由新的会话接手。
+        if (providerAccountSession(target.source) === target.accountSession && getShuangeFeedContext()) continue
+        return
+      }
+      if (target.current.length) {
+        schedulePreload()
+        if (!target.standby.length && !target.batches.standby) void prepareStandby(target).catch(() => {})
+        void hydrateShuangeTaste(target).catch(() => {})
+        return
+      }
+      const hasNext = skipShuangeSource(target)
+      feedIdentity = currentFeedIdentity()
+      if (hasNext) continue
+      if (failure) throw failure
+      return
     }
   },
 
@@ -436,12 +519,16 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
     const my = ++shuangeSession
     if (!get().active) snapshot = takeSnapshot()
     resetCurrentListen()
-    set({ active: true, feed: [], index: -1, historyEnd: -1, direction: 1, offset: null, loading: true, stage: 'candidates', error: null })
+    set({ active: true, feed: [], index: -1, historyEnd: -1, direction: 1, offset: null, full: false, loading: true, stage: 'candidates', error: null })
     try {
+      retrySkippedShuangeSources()
+      feedIdentity = currentFeedIdentity()
+      if (!getShuangeFeedContext()) throw new Error(SHUANGE_NO_SOURCE)
+      await get().warmup()
+      if (my !== shuangeSession) return
+      // 首选平台取不到歌时预热会换平台，这里取换过之后的。
       const target = getShuangeFeedContext()
       if (!target) throw new Error(SHUANGE_NO_SOURCE)
-      await get().warmup()
-      if (my !== shuangeSession || !isShuangeFeedCurrent(target)) return
       if (!target.current.length) throw new Error('暂时没有推荐内容，稍后再来')
       set({ feed: target.current })
       await get().loadIndex(0)
@@ -450,7 +537,7 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
     }
   },
 
-  /** 手动换批直接晋升备用批并重置本轮历史 */
+  /** 手动换批用备用批替换还没刷到的歌；刷过的保留，仍可往回翻 */
   async refresh() {
     if (!get().active) return get().enter()
     const my = ++shuangeSession
@@ -461,11 +548,11 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
       const tracks = await prepareStandby(target)
       if (my !== shuangeSession || !isShuangeFeedCurrent(target)) return
       if (!tracks.length) throw new Error('暂时没有新的推荐内容，稍后再来')
-      recordCurrentListen(get())
       target.current = tracks
       target.standby = []
-      set({ feed: tracks, index: -1, historyEnd: -1, direction: 1, offset: null })
-      await get().loadIndex(0)
+      const { feed, historyEnd } = get()
+      set({ feed: [...feed.slice(0, historyEnd + 1), ...tracks] })
+      await get().loadIndex(historyEnd + 1)
     } catch (error) {
       if (my === shuangeSession) set({ loading: false, stage: null, error: (error as Error)?.message || '加载失败' })
     }
@@ -511,7 +598,7 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
     player.pause()
     const intent = beginPlaybackIntent()
     set({ feed: trim ? feed.slice(trim) : feed, index: i - trim, historyEnd: historyEnd - trim,
-      direction: i < index ? -1 : 1, loading: true, stage: 'highlight', offset: immediateRange, error: null })
+      direction: i < index ? -1 : 1, full: false, loading: true, stage: 'highlight', offset: immediateRange, error: null })
     recordShuangeExposure(track)
     replenish()
     try {
@@ -522,11 +609,12 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
       // 保留 2.4.0 的睡眠与后续播放意图守卫
       if (!autoplay && (!isPlaybackPauseIntent() || current.status !== 'paused' || current.currentTrack !== player.currentTrack)) {
         set({ feed: previous.feed, index: previous.index, historyEnd: previous.historyEnd,
-          offset: previous.offset, direction: previous.direction, loading: false, stage: null })
+          offset: previous.offset, direction: previous.direction, full: previous.full, loading: false, stage: null })
         schedulePreload()
         return
       }
       set({ offset: decision.range, stage: 'playback' })
+      if (decision.range.startSec > 0 && typeof Audio !== 'undefined') player._engine().fadeNextEntry?.(CLIP_FADE_IN_SEC)
       await player.loadTrack(track, { startAt: decision.range.startSec, contextId: `shuange:${String(track.id)}`, autoplay, preservePlaybackIntent: true })
       if (my !== shuangeSession) return
       beginCurrentListen(track, decision.range.startSec)
@@ -535,6 +623,7 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
       set({ loading: false, stage: null })
       prepareAudioWindow()
       if (decision.refinement) {
+        const { seekRevision } = usePlayerStore.getState()
         void decision.refinement.then((range) => {
           const state = get()
           const current = state.feed[state.index]
@@ -544,7 +633,8 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
           if (!currentPlayer.currentTrack || cacheKey(currentPlayer.currentTrack) !== cacheKey(track)) return
           if (currentPlayer.status !== 'playing' && currentPlayer.status !== 'loading') return
           set({ offset: range })
-          currentPlayer.seek(range.startSec)
+          // 已转为听全曲或自己拖过进度时只更新标记，不把声音拉走。
+          if (!state.full && currentPlayer.seekRevision === seekRevision) currentPlayer.seek(range.startSec)
         })
       }
     } catch (error) {
@@ -612,22 +702,31 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
     }
   },
 
-  playFullCurrent() {
-    ++shuangeSession // 作废在途 loadIndex/enter/next,防止覆盖整曲播放
-    stopPreloading()
-    const { feed, index } = get()
-    const rest = feed.slice(index)
-    if (!rest.length) return
-    recordShuangeFeedback(rest[0], 'play-full')
-    currentFeedbackKey = ''
-    currentMaxProgressSec = 0
-    currentHadPlayback = false
-    snapshot = null
-    retireCurrentBatch()
-    set({ active: false, stage: null })
-    // 交还原队列:用 feed 剩余作新队列从当前曲起播(整曲)
-    usePlaylistStore.getState().setQueue(rest, 0)
-    useNavigationStore.getState().navigateTo('explore')
+  setFull(full) {
+    const state = get()
+    const track = state.feed[state.index]
+    if (!state.active || !track || state.full === full) return
+    const player = usePlayerStore.getState()
+    set({ full })
+    if (full) {
+      recordShuangeFeedback(track, 'play-full')
+      if (!state.loading && player.status === 'paused') player.play()
+      return
+    }
+    const { offset } = state
+    if (offset && !state.loading && (player.position < offset.startSec - 1 || player.position > offset.endSec - CLIP_TAIL_SEC)) player.seek(offset.startSec)
+  },
+
+  seekTo(seconds) {
+    const { active, loading, offset, full, feed, index } = get()
+    if (!active || loading || !Number.isFinite(seconds)) return
+    const player = usePlayerStore.getState()
+    const target = Math.max(0, player.duration > 0 ? Math.min(seconds, player.duration - 1) : seconds)
+    if (!full && offset && (target < offset.startSec - 1 || target > offset.endSec - CLIP_TAIL_SEC)) {
+      set({ full: true })
+      recordShuangeFeedback(feed[index], 'play-full')
+    }
+    player.seek(target)
   },
 
   async notInterestedCurrent() {
@@ -645,10 +744,11 @@ export const useShuangeStore = create<ShuangeStore>((set, get) => ({
     stopPreloading()
     recordCurrentListen(get())
     const snap = snapshot
+    const handedOff = handOffFullTrack(get())
     snapshot = null
     retireCurrentBatch()
-    set({ active: false, feed: [], index: -1, historyEnd: -1, loading: false, stage: null, error: null })
-    if (!snap) return
+    set({ active: false, feed: [], index: -1, historyEnd: -1, full: false, loading: false, stage: null, error: null })
+    if (!snap || handedOff) return
     // 恢复原队列；是否继续播放严格跟随进入刷歌前的状态。
     usePlaylistStore.setState({
       queue: snap.queue,
@@ -851,6 +951,29 @@ async function refillCandidatePool(
 }
 */
 
+/** 正在听全曲时离开：声音不断，这首和后面还没刷到的歌接成普通队列，不恢复进入前的歌曲。 */
+function handOffFullTrack({ full, loading, feed, index }: ShuangeStore): boolean {
+  const player = usePlayerStore.getState()
+  const track = feed[index]
+  if (!full || loading || !track || !player.currentTrack || cacheKey(player.currentTrack) !== cacheKey(track)
+    || (player.status !== 'playing' && player.status !== 'loading')) return false
+  usePlaylistStore.setState({ ...createQueueState(feed.slice(index)), queueIndex: 0 })
+  usePlayerStore.setState({ contextId: null })
+  return true
+}
+
+/** 改片段长度：正在放的只调整结束点，不打断声音；后面的歌按新长度重新选段。 */
+function retimeCurrentClip(): void {
+  const state = useShuangeStore.getState()
+  const track = state.feed[state.index]
+  if (!state.active || !track || !state.offset) return
+  const { startSec } = state.offset
+  const duration = (track.duration ?? 0) / 1000
+  const length = clipDuration([], track.duration ?? 0, clipLength())
+  const earliest = state.full ? 0 : usePlayerStore.getState().position + RETIME_GRACE_SEC
+  useShuangeStore.setState({ offset: { ...state.offset, endSec: Math.min(duration, Math.max(startSec + length, earliest)) } })
+}
+
 /** 实际退出后保留备用批供下次进入 不重复消费刚结束的当前批 */
 function retireCurrentBatch(): void {
   const target = getShuangeFeedContext()
@@ -859,25 +982,28 @@ function retireCurrentBatch(): void {
   target.standby = []
 }
 
+/** 当前取歌的平台与账号；自动换平台时同步更新，不当成用户改了设置。 */
+let feedIdentity = ''
+function currentFeedIdentity(): string {
+  const source = shuangeSource()
+  return source ? `${source}:${providerAccountSession(source)}` : ''
+}
+
 let stopShuangeSession: (() => void) | undefined
 
 /** 宿主持有登录预热和画像订阅 停止时作废在途任务且不恢复音频 */
 export function initShuangeSession(): () => void {
   if (stopShuangeSession) return stopShuangeSession
   let stopped = false
-  const identity = () => {
-    const source = shuangeSource()
-    return source ? `${source}:${providerAccountSession(source)}` : ''
-  }
-  let previousIdentity = identity()
+  feedIdentity = currentFeedIdentity()
   const unsubscribeProvider = useProviderStore.subscribe(() => {
     if (stopped) return
-    const nextIdentity = identity()
-    if (nextIdentity === previousIdentity) {
+    const nextIdentity = currentFeedIdentity()
+    if (nextIdentity === feedIdentity) {
       schedulePreload()
       return
     }
-    previousIdentity = nextIdentity
+    feedIdentity = nextIdentity
     stopPreloading()
     getShuangeFeedContext()
     if (useShuangeStore.getState().active) {
@@ -893,6 +1019,14 @@ export function initShuangeSession(): () => void {
     quality = state.quality
     rate = state.rate
     releaseShuangeAudio()
+    schedulePreload()
+  })
+  let length = clipLength()
+  const unsubscribeLength = useSettingsStore.subscribe(() => {
+    if (length === clipLength()) return
+    length = clipLength()
+    releaseShuangeAudio()
+    retimeCurrentClip()
     schedulePreload()
   })
   let previousStatus = usePlayerStore.getState().status
@@ -913,6 +1047,7 @@ export function initShuangeSession(): () => void {
     stopped = true
     unsubscribeProvider()
     unsubscribeQuality()
+    unsubscribeLength()
     unsubscribePlayer()
     ++shuangeSession
     ++offsetGeneration
@@ -924,7 +1059,7 @@ export function initShuangeSession(): () => void {
     offsetPreloads.clear()
     offsetCache.clear()
     runningResources.clear()
-    useShuangeStore.setState({ active: false, loading: false, stage: null })
+    useShuangeStore.setState({ active: false, full: false, loading: false, stage: null })
     stopShuangeSession = undefined
   }
   return stopShuangeSession

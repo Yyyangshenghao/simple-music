@@ -4,6 +4,9 @@ import {
   getLinkForce,
   NODE_COLLIDE_RADIUS,
   LINK_DISTANCE,
+  neckPath,
+  roomFor,
+  spiralSpot,
   type GraphSimNode,
   type GraphSimLink,
 } from './artist-graph-sim'
@@ -56,5 +59,45 @@ describe('createArtistGraphSimulation', () => {
         expect(d).toBeGreaterThanOrEqual(NODE_COLLIDE_RADIUS * 2 - 5)
       }
     }
+  })
+})
+
+describe('roomFor', () => {
+  it('窗口越大越疏，太小或太大都有界', () => {
+    expect(roomFor(1440, 900)).toBeGreaterThan(roomFor(1100, 700))
+    expect(roomFor(400, 200)).toBe(34)
+    expect(roomFor(3840, 2160)).toBe(100)
+  })
+
+  it('选中歌手长出一圈后，彼此仍按留白散开', () => {
+    const room = roomFor(1440, 900)
+    const nodes: GraphSimNode[] = Array.from({ length: 14 }, (_, i) => ({ id: `r${i}`, ...spiralSpot(i, 40 + room), collide: 40 + room }))
+    const kids: GraphSimNode[] = Array.from({ length: 5 }, (_, i) => ({ id: `k${i}`, x: i, y: 1, collide: 36 + room }))
+    const all = [...nodes, ...kids]
+    settle(all, kids.map(kid => ({ source: 'r0', target: kid.id })))
+    for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) {
+      expect(Math.hypot(a.x! - b.x!, a.y! - b.y!)).toBeGreaterThan((a.collide! + b.collide!) * 0.9)
+    }
+  })
+})
+
+describe('spiralSpot', () => {
+  it('第一位在中心，之后向外铺开', () => {
+    expect(Math.hypot(spiralSpot(0).x, spiralSpot(0).y)).toBe(0)
+    expect(Math.hypot(spiralSpot(9).x, spiralSpot(9).y)).toBeGreaterThan(100)
+  })
+})
+
+describe('neckPath', () => {
+  // 直线、无弯曲时，中点宽度可由起止端宽与控制点直接算出。
+  const waist = (distance: number) => {
+    const n = neckPath(0, 0, distance, 0, 40, 36, 0).match(/-?[\d.]+/g)!.map(Number)
+    return Math.abs(n[1] / 4 + n[3] / 2 + n[5] / 4) * 2
+  }
+  it('贴近时是粗颈，拉开后收成细线，重合时不画', () => {
+    expect(waist(60)).toBeGreaterThan(15)
+    expect(waist(170)).toBeLessThan(2)
+    expect(waist(170)).toBeGreaterThan(1)
+    expect(neckPath(5, 5, 5, 5, 40, 36, 0.1)).toBe('')
   })
 })

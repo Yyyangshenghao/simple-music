@@ -91,7 +91,7 @@ export function ProviderSwitchDock({
         options[nextIndex].click()
       }}
     >
-      <div className={styles.panel} role="radiogroup" aria-orientation="vertical">
+      <div data-lg="" className={styles.panel} role="radiogroup" aria-orientation="vertical">
         <div className={styles.heading} aria-hidden={!open}>
           <span>{heading}</span>
           <span className={styles.signal} />
