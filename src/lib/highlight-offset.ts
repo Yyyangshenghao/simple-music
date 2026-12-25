@@ -1,9 +1,11 @@
 import type { LyricLine } from '../types/domain'
+import type { Chorus } from './chorus'
 
 export interface HighlightRange {
   startSec: number
   endSec: number
-  kind: 'refrain' | 'structure'
+  /** chorus 为平台标注或音频分析，refrain 为重复歌词，structure 为按时长估计。 */
+  kind: 'chorus' | 'refrain' | 'structure'
 }
 
 const MIN_CLIP_SEC = 22
@@ -11,6 +13,11 @@ const MAX_CLIP_SEC = 38
 const TARGET_CENTER_RATIO = 0.58
 const REFRAIN_CENTER_RATIO = 0.68
 const PRE_ROLL_SEC = 1.5
+/** 标注的整段与片段长度相差不超过这个比例时，直接在整段结束处收尾。 */
+const CHORUS_FIT_RATIO = 0.3
+/** 音频分析的起点不一定落在句首，附近有歌词行时对齐过去。 */
+const LYRIC_SNAP_SEC = 2.5
+const MIN_CHORUS_REMAIN_SEC = 8
 
 export type ClipLength = 'short' | 'standard' | 'long'
 
@@ -143,4 +150,20 @@ export function computeHighlightOffset(
   return best
     ? clampRange(best.start, durationSec, clip, 'refrain')
     : structuralRange(prepared, durationSec, clip)
+}
+
+/** 从已知的高潮区间取片段；区间超出歌曲长度时返回 null，由调用方改用歌词判断。 */
+export function chorusHighlight(chorus: Chorus, lines: LyricLine[], durationMs: number, clipSec: number): HighlightRange | null {
+  const durationSec = durationMs > 0 ? durationMs / 1000 : 0
+  let start = chorus.start / 1000
+  if (start > durationSec - MIN_CHORUS_REMAIN_SEC) return null
+  if (chorus.via === 'audio') {
+    const nearest = prepareLines(lines, durationSec)
+      .reduce<number | null>((best, { time }) => (best === null || Math.abs(time - start) < Math.abs(best - start) ? time : best), null)
+    if (nearest !== null && Math.abs(nearest - start) <= LYRIC_SNAP_SEC) start = nearest
+  }
+  const from = Math.max(0, start - PRE_ROLL_SEC)
+  const section = chorus.end / 1000 - from
+  const fits = chorus.via !== 'audio' && Math.abs(section - clipSec) <= clipSec * CHORUS_FIT_RATIO
+  return clampRange(from, durationSec, fits ? section : clipSec, 'chorus')
 }

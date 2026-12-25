@@ -26,7 +26,7 @@ export interface AudioPreloadRequest {
  *
  * @param request 上游地址及缓存参数
  */
-function mediaUrl(request: AudioPreloadRequest): string {
+export function mediaUrl(request: AudioPreloadRequest): string {
   return /^https?:\/\//i.test(request.url) && !isLocalApiUrl(request.url)
     ? api.url('/api/audio', request.cacheKey
       ? { url: request.url, cacheKey: request.cacheKey, ...request.cacheContext }

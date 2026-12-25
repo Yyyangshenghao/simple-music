@@ -18,7 +18,7 @@ const CLIENT_VER = 20489
 const SRC_APP_ID = 2919
 const USER_AGENT = 'Android15-1070-11083-46-0-DiscoveryDRADProtocol-wifi'
 const RSA_PUBLIC_KEY = '-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDIAG7QOELSYoIJvTFJhMpe1s/gbjDJX51HBNnEl5HXqTW6lQ7LC8jr9fWZTwusknp+sVGzwd40MwP6U5yDE27M/X1+UR4tvOGOqp94TJtQ1EPnWGWXngpeIW5GxoQGao1rmYWAu6oi1z9XkChrsUdC6DJE5E221wf/4WLFxwAtRQIDAQAB\n-----END PUBLIC KEY-----'
-const ALLOWED_HOSTS = new Set(['gateway.kugou.com', 'login-user.kugou.com'])
+const ALLOWED_HOSTS = new Set(['gateway.kugou.com', 'login-user.kugou.com', 'expendablekmrcdn.kugou.com'])
 const REQUEST_TIMEOUT_MS = 8000
 const MAX_BYTES = 4 * 1024 * 1024
 
@@ -394,4 +394,20 @@ export async function fetchKugouAccountQualities(session: KugouSession, hash: st
     return null
   })))
   return results.filter((item): item is AccountUrl => !!item).map((item) => item.level)
+}
+
+// ───────────────────────────── 高潮区间 ─────────────────────────────
+
+/** 酷狗标注的高潮区间（毫秒），不需要登录；没有收录时返回 null。 */
+export async function fetchKugouClimax(id: string, fetchImpl?: KugouFetch): Promise<{ start: number; end: number } | null> {
+  const hash = normalizeKugouHash(id)
+  if (!hash) return null
+  const json = await kugouGateway({
+    base: 'https://expendablekmrcdn.kugou.com', path: '/v1/audio_climax/audio',
+    params: { data: JSON.stringify([{ hash }]) }, session: { mid: createKugouMid(), dfid: '-' }, anonymous: true,
+  }, fetchImpl)
+  if (num(json.status) !== 1) throw new Error(`KUGOU_API_${num(json.error_code ?? json.errcode) || json.status}`)
+  const first = arr(json.data)[0]
+  const item = rec(Array.isArray(first) ? first[0] : first)
+  return num(item.end_time) > 0 ? { start: num(item.start_time), end: num(item.end_time) } : null
 }

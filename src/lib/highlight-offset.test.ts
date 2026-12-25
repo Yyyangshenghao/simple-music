@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { clipDuration, computeHighlightOffset, preferredHighlightDuration } from './highlight-offset'
+import { chorusHighlight, clipDuration, computeHighlightOffset, preferredHighlightDuration } from './highlight-offset'
 import type { LyricLine } from '../types/domain'
 
 function linesAt(times: number[]): LyricLine[] {
@@ -87,5 +87,29 @@ describe('clipDuration', () => {
     expect(clipDuration([], 240_000, 'long')).toBe(70)
     expect(clipDuration([], 40_000, 'long')).toBe(40)
     expect(clipDuration([], 0, 'short')).toBe(0)
+  })
+})
+
+describe('chorusHighlight', () => {
+  const platform = { start: 60_000, end: 92_000, via: 'platform' as const }
+
+  it('整段长度接近片段时在整段结束处收尾', () => {
+    expect(chorusHighlight(platform, [], 200_000, 30)).toEqual({ startSec: 58.5, endSec: 92, kind: 'chorus' })
+  })
+
+  it('长度相差较大时按所选片段长度', () => {
+    expect(chorusHighlight(platform, [], 200_000, 15)).toEqual({ startSec: 58.5, endSec: 73.5, kind: 'chorus' })
+    expect(chorusHighlight(platform, [], 200_000, 60)).toEqual({ startSec: 58.5, endSec: 118.5, kind: 'chorus' })
+  })
+
+  it('音频分析的起点对齐到附近的歌词行', () => {
+    const audio = { start: 80_000, end: 92_000, via: 'audio' as const }
+    const lines = [{ time: 70, text: '前面一句' }, { time: 81.6, text: '副歌第一句' }]
+    expect(chorusHighlight(audio, lines, 200_000, 30)).toMatchObject({ startSec: 80.1, endSec: 110.1 })
+    expect(chorusHighlight(audio, lines.slice(0, 1), 200_000, 30)).toMatchObject({ startSec: 78.5 })
+  })
+
+  it('标注超出歌曲长度时不采用', () => {
+    expect(chorusHighlight(platform, [], 62_000, 30)).toBeNull()
   })
 })

@@ -18,3 +18,6 @@ ruvector.db
 # 本地界面审查和临时验收产物
 /.impeccable/
 /.tmp-*
+
+# 高潮分析 wasm 的构建中间产物
+/wasm/chorus/target/

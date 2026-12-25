@@ -8,6 +8,7 @@ vi.mock('./audio-engine', () => ({ AudioEngine: vi.fn(function (callbacks: Audio
   return { load: h.load, play: h.play, pause: h.pause, setVolume: vi.fn(), setPlaybackRate: vi.fn(),
     hasSource: true, clearSource: vi.fn() }
 }) }))
+vi.mock('./chorus', () => ({ getChorus: async () => null, discoverChorus: async () => null }))
 
 import { startPlaybackCore, usePlayerStore } from '../stores/player'
 import { useSleepTimerStore } from '../stores/sleep-timer'

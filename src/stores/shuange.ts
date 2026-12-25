@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { serviceFor } from '../lib/service-registry'
-import { clipDuration, computeHighlightOffset, normalizeClipLength, type ClipLength, type HighlightRange } from '../lib/highlight-offset'
+import { chorusHighlight, clipDuration, computeHighlightOffset, normalizeClipLength, type ClipLength, type HighlightRange } from '../lib/highlight-offset'
 import { usePlayerStore } from './player'
 import { usePlaylistStore } from './playlist'
 import { useLikesStore } from './likes'
@@ -8,6 +8,7 @@ import { useSettingsStore } from './settings'
 import { useProviderStore } from './providers'
 import { getPreloadedResolution, preloadTracks, preloadTrackUrl, releasePreloadWindow } from '../lib/track-preload'
 import { providerAccountSession } from '../lib/provider-account-session'
+import { discoverChorus, getChorus } from '../lib/chorus'
 import { prepareShuangeAudio, releaseShuangeAudio, waitForShuangeAudio } from '../lib/shuange-audio-preload'
 import {
   getShuangeFeedContext,
@@ -57,6 +58,9 @@ let prewarmAllowed = false
 let pendingAudioIndex: number | null = null
 let queuedResources: Array<{ track: Track; quality: AudioQuality }> = []
 const runningResources = new Set<string>()
+/** 正在为后面的歌找高潮；同一时间只处理一首，每首每次会话只试一次。 */
+let discovering: AbortController | null = null
+const discovered = new Set<string>()
 
 /** 测试用:清空 offset LRU 缓存 */
 export function __resetOffsetCache(): void {
@@ -150,13 +154,13 @@ async function ensureOffset(track: Track): Promise<HighlightRange> {
   if (pending) return pending
   const generation = offsetGeneration
   const task = (async () => {
-    let range: HighlightRange
-    try {
-      const lines = await serviceFor(track.source).getLyrics(track)
-      range = rangeFor(track, lines ?? [], length)
-    } catch {
-      range = rangeFor(track, [], length)
-    }
+    // 歌词与高潮标注同时取，有标注就不必等歌词。
+    const lyrics = (async () => await serviceFor(track.source).getLyrics(track) ?? [])().catch(() => [] as LyricLine[])
+    const chorus = await getChorus(track)
+    const lines = chorus && chorus.via !== 'audio' ? [] : await lyrics
+    const duration = track.duration ?? 0
+    const range = (chorus && chorusHighlight(chorus, lines, duration, clipDuration(lines, duration, length)))
+      ?? rangeFor(track, lines, length)
     if (generation === offsetGeneration && offsetKey(track) === key) rememberOffset(key, range)
     return range
   })()
@@ -225,6 +229,9 @@ function prepareWindow(feed: Track[], index: number): void {
 function stopPreloading(): void {
   pendingAudioIndex = null
   releaseShuangeAudio()
+  discovering?.abort()
+  discovering = null
+  discovered.clear()
   prewarmAllowed = false
   if (preloadTimer) clearTimeout(preloadTimer)
   preloadTimer = null
@@ -265,6 +272,31 @@ function prepareAudioWindow(): void {
       return track && range ? [{ track, startAt: range.startSec }] : []
     })
   prepareShuangeAudio(player._engine(), targets, player.quality)
+  discoverAhead([1, 2].flatMap(step => feed[state.index + step * state.direction] ?? []))
+}
+
+/** 后面两首没有平台标注时，提前到其他平台找或分析音频；只更新尚未播放的选段，不影响正在放的歌。 */
+function discoverAhead(tracks: Track[]): void {
+  if (discovering) return
+  const track = tracks.find(item => {
+    const range = cachedOffset(item)
+    return range && range.kind !== 'chorus' && !discovered.has(cacheKey(item))
+  })
+  if (!track) return
+  const controller = new AbortController()
+  const generation = offsetGeneration
+  discovering = controller
+  discovered.add(cacheKey(track))
+  void discoverChorus(track, controller.signal).catch(() => null).then(async chorus => {
+    if (controller.signal.aborted) return
+    if (chorus && generation === offsetGeneration) {
+      offsetCache.delete(offsetKey(track))
+      await ensureOffset(track)
+    }
+    if (discovering !== controller) return
+    discovering = null
+    prepareAudioWindow()
+  })
 }
 
 /** 根据最新位置合并双向窗口 旧调度不保留过时曲目 */

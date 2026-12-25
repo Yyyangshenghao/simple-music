@@ -24,6 +24,8 @@ const {
   preloadTracks,
   waitForShuangeAudio,
   prepareShuangeAudio,
+  getChorus,
+  discoverChorus,
 } = vi.hoisted(() => ({
   loadTrack: vi.fn().mockResolvedValue(undefined),
   pause: vi.fn(),
@@ -46,6 +48,8 @@ const {
   preloadTracks: vi.fn(),
   waitForShuangeAudio: vi.fn(),
   prepareShuangeAudio: vi.fn(),
+  getChorus: vi.fn(),
+  discoverChorus: vi.fn(),
 }))
 
 const settings = vi.hoisted(() => ({ length: 'standard', listeners: new Set<() => void>() }))
@@ -75,6 +79,7 @@ vi.mock('../lib/track-preload', () => ({
   preloadTracks, preloadTrackUrl: vi.fn(async () => {}),
   releasePreloadWindow: vi.fn(), getPreloadedResolution: () => undefined,
 }))
+vi.mock('../lib/chorus', () => ({ getChorus, discoverChorus }))
 vi.mock('../lib/shuange-audio-preload', () => ({
   waitForShuangeAudio, prepareShuangeAudio, releaseShuangeAudio: vi.fn(),
 }))
@@ -168,6 +173,8 @@ describe('shuange store', () => {
     settings.length = 'standard'
     playlistSetState.mockClear()
     getLyrics.mockReset()
+    getChorus.mockReset().mockResolvedValue(null)
+    discoverChorus.mockReset().mockResolvedValue(null)
     getDailySongs.mockReset()
     getRadioSongs.mockReset()
     getRecentTracks.mockReset()
@@ -1138,5 +1145,36 @@ describe('shuange store', () => {
     await useShuangeStore.getState().next()
     const next = useShuangeStore.getState().offset!
     expect(next.endSec - next.startSec).toBeLessThanOrEqual(18)
+  })
+
+  it('有平台标注时从标注处起播，不等歌词', async () => {
+    getDailySongs.mockResolvedValue([mkTrack('1')])
+    getLyrics.mockReturnValue(new Promise(() => {}))
+    getChorus.mockResolvedValue({ start: 60_000, end: 90_000, via: 'platform' })
+    await useShuangeStore.getState().enter()
+    expect(loadTrack.mock.calls[0][1].startAt).toBe(58.5)
+    expect(useShuangeStore.getState().offset).toEqual({ startSec: 58.5, endSec: 90, kind: 'chorus' })
+    expect(discoverChorus).not.toHaveBeenCalled()
+  })
+
+  it('没有标注的下一首提前找高潮，正在放的这首不受影响', async () => {
+    vi.stubGlobal('Audio', vi.fn())
+    getDailySongs.mockResolvedValue([mkTrack('1'), mkTrack('2')])
+    getLyrics.mockResolvedValue([])
+    const found = new Set<string>()
+    getChorus.mockImplementation(async (track: Track) => found.has(String(track.id)) ? { start: 100_000, end: 112_000, via: 'audio' } : null)
+    discoverChorus.mockImplementation(async (track: Track) => {
+      found.add(String(track.id))
+      return { start: 100_000, end: 112_000, via: 'audio' }
+    })
+    await useShuangeStore.getState().enter()
+    const { feed, offset } = useShuangeStore.getState()
+    await vi.waitFor(() => expect(prepareShuangeAudio.mock.lastCall![1]).toEqual([{ track: feed[1], startAt: 98.5 }]))
+    expect(discoverChorus.mock.calls.map(([track]) => track)).toEqual([feed[1]])
+    expect(useShuangeStore.getState().offset).toEqual(offset)
+    expect(seek).not.toHaveBeenCalled()
+    await useShuangeStore.getState().next()
+    expect(useShuangeStore.getState().offset).toMatchObject({ startSec: 98.5, kind: 'chorus' })
+    vi.unstubAllGlobals()
   })
 })

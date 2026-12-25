@@ -1488,6 +1488,22 @@ async function qqSongDetail(
   return mapQQTrack(data.track_info, fallback)
 }
 
+/** 非会员试听区间（毫秒），QQ 选在歌曲最抓耳的一段，不需要登录；从头开始的试听不代表高潮，返回 null。 */
+export async function fetchQQTrySection(mid: string): Promise<{ start: number; end: number } | null> {
+  const json = rec(
+    await qqMusicRequest('', {
+      comm: { ct: 24, cv: 0 },
+      songinfo: { module: 'music.pf_song_detail_svr', method: 'get_song_detail_yqq', param: { song_mid: mid } },
+    })
+  )
+  const info = rec(json.songinfo)
+  if (!info.data) throw new Error(`QQ_API_${numOf(info.code)}`)
+  const file = rec(rec(rec(info.data).track_info).file)
+  const start = numOf(file.try_begin)
+  const end = numOf(file.try_end)
+  return start > 0 && end > start ? { start, end } : null
+}
+
 export async function handleQQArtistDetail(
   cookie: string,
   mid: string,
