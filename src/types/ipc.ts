@@ -112,6 +112,7 @@ export interface TrayPlaybackState {
   position?: number
   /** 快照时刻（Date.now()）。 */
   positionAt?: number
+  /** 播放倍速；按 positionAt 推算进度时必须乘上。 */
   rate?: number
   /** 总时长（秒）。 */
   duration?: number

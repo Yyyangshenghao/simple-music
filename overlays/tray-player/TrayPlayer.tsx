@@ -163,7 +163,7 @@ export function TrayPlayer() {
   const control = (action: string, value?: number) => { void overlay?.trayPlayerControl(action, value) }
   const duration = state.duration ?? 0
   const base = state.position ?? 0
-  const elapsed = state.playing && state.positionAt ? Math.max(0, (now - state.positionAt) / 1000) : 0
+  const elapsed = state.playing && state.positionAt ? Math.max(0, (now - state.positionAt) / 1000) * (state.rate ?? 1) : 0
   const position = Math.min(duration > 0 ? duration : Infinity, base + elapsed)
   const cover = state.hasTrack ? state.coverUrl ?? '' : ''
   const title = state.hasTrack ? state.title || '未知歌曲' : '未在播放'

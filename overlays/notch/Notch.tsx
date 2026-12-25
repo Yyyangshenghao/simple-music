@@ -183,7 +183,7 @@ export function Notch() {
   const control = (action: string, value?: number) => { void overlay?.notchControl(action, value) }
   const openMain = () => { void overlay?.notchOpenMain() }
   const duration = state.duration ?? 0
-  const elapsed = state.playing && state.positionAt ? Math.max(0, (now - state.positionAt) / 1000) : 0
+  const elapsed = state.playing && state.positionAt ? Math.max(0, (now - state.positionAt) / 1000) * (state.rate ?? 1) : 0
   const position = Math.min(duration > 0 ? duration : Infinity, (state.position ?? 0) + elapsed)
   const cover = state.hasTrack ? state.coverUrl ?? '' : ''
   const title = state.title || '未知歌曲'
