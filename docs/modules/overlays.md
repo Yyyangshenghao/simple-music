@@ -57,5 +57,6 @@
 
 ## 修改注意
 
+- 进度条与外部定位统一走 `src/lib/playback-controls.ts` 的 `seekPlayback()`，不要直接调 `player.seek()`：刷歌中拖出精彩片段须转为听全曲，否则会被当成片段播完而切歌。悬浮窗的片段标记与换歌锁定由 `playbackClip()` 随托盘/迷你条状态推送，经 `ScrubSlider` 的 `clip`/`locked` 显示。
 - 新增悬浮窗需同时改:electron.vite.config.ts(renderer input)、overlay-manager(创建/定位)、preload/overlay.ts(桥)、`src/types/ipc.ts`(payload 类型)。
 - overlay 入口不走 `index.html` 的主 App,不要在其中引入依赖主窗口全局 hooks 的组件。

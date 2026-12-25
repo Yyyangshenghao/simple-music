@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
 import { useMotion } from '../../hooks/useMotion'
 import { usePlayerStore } from '../../stores/player'
+import { seekPlayback } from '../../lib/playback-controls'
 import { usePlaylistStore } from '../../stores/playlist'
 import { useSettingsStore } from '../../stores/settings'
 import { useVisualStore } from '../../stores/visual'
@@ -346,7 +347,6 @@ interface PlayerBarProps {
 function PlaybackProgress() {
   const position = usePlayerStore((s) => s.position)
   const duration = usePlayerStore((s) => s.duration)
-  const seek = usePlayerStore((s) => s.seek)
   const [preview, setPreview] = useState<number | null>(null)
   return (
     <div className={styles.progress} data-scrubbing={preview !== null || undefined}>
@@ -361,7 +361,7 @@ function PlaybackProgress() {
         disabled={duration <= 0}
         format={formatTime}
         onPreview={setPreview}
-        onChange={seek}
+        onChange={seekPlayback}
       />
       <span className={styles.time}>{formatTime(duration)}</span>
     </div>

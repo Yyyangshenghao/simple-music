@@ -1,5 +1,5 @@
 import { usePlayerStore } from '../stores/player'
-import { stepPlayback } from './playback-controls'
+import { seekPlayback, stepPlayback } from './playback-controls'
 import { useSettingsStore } from '../stores/settings'
 import { useVisualStore } from '../stores/visual'
 import { runShortcutAction } from './shortcut-actions'
@@ -26,7 +26,7 @@ export function initDesktopPlaybackControls(): () => void {
         stepPlayback(-1)
         break
       case 'seek':
-        if (typeof value === 'number') player.seek(value)
+        if (typeof value === 'number') seekPlayback(value)
         break
       case 'volume':
         if (typeof value === 'number') player.setVolume(Math.min(1, Math.max(0, value)))

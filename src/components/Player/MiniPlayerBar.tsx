@@ -7,7 +7,7 @@ import {
   type MiniPlayerResizeSession
 } from '../../lib/mini-player-resize'
 import type { MiniPlayerAppearance } from '../../types/ipc'
-import { ScrubSlider } from '../ui/ScrubSlider'
+import { ScrubSlider, type ScrubClip } from '../ui/ScrubSlider'
 import { accentTokensFor } from '../../lib/theme-tone'
 import { PauseIcon, PlayIcon, replaySkip, SkipIcon } from './TransportIcons'
 import styles from './MiniPlayerBar.module.css'
@@ -19,6 +19,9 @@ interface MiniPlayerBarProps {
   playing?: boolean
   position?: number
   duration?: number
+  /** 刷歌片段标记。 */
+  clip?: ScrubClip
+  seekLocked?: boolean
   volume?: number
   lyricLine?: string
   accent?: string
@@ -99,6 +102,8 @@ export function MiniPlayerBar({
   playing,
   position = 0,
   duration = 0,
+  clip,
+  seekLocked,
   volume = 1,
   lyricLine,
   accent,
@@ -283,6 +288,8 @@ export function MiniPlayerBar({
               min={0}
               max={duration > 0 ? duration : 1}
               disabled={!onSeek || duration <= 0}
+              locked={seekLocked}
+              clip={clip}
               format={formatTime}
               onChange={(sec) => onSeek?.(sec)}
             />

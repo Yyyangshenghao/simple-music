@@ -63,6 +63,14 @@ describe('宿主持有迷你条同步，只推送实际展示的数据', () => {
     useSettingsStore.setState(state => ({ performance: { ...state.performance, sliderMotion: true } }))
   })
 
+  it('播放中定位立即补推新进度，不等下一秒', () => {
+    stopSync = initMiniPlayerSync()
+    update.mockClear()
+    usePlayerStore.setState(state => ({ position: 80, seekRevision: state.seekRevision + 1 }))
+    expect(update).toHaveBeenCalledOnce()
+    expect(update).toHaveBeenCalledWith({ position: 80 })
+  })
+
   it('紧凑条和隐藏歌词不因换行或逐字进度推送', () => {
     stopSync = initMiniPlayerSync()
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ lyricLine: '' }))

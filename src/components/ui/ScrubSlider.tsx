@@ -9,6 +9,13 @@ const MAX_STRETCH = 5
 /** commit 模式松手后，外部值迟迟不回传（如迷你条经 IPC seek）时最多保留预览值的时长。 */
 const SETTLE_MS = 900
 
+export interface ScrubClip {
+  start: number
+  end: number
+  /** 播完整首：填充从头开始，片段只留淡标记。 */
+  full?: boolean
+}
+
 interface ScrubSliderProps {
   value: number
   min?: number
@@ -30,6 +37,10 @@ interface ScrubSliderProps {
   /** capsule：常态即为有体积的圆角胶囊，不显示滑块与悬停预览段；knob：细轨 + 常显圆形滑块（设置页）。 */
   variant?: 'line' | 'capsule' | 'knob'
   disabled?: boolean
+  /** 暂时不接受操作但外观不变（换歌途中），避免进度条忽明忽暗；进行中的拖动随之取消。 */
+  locked?: boolean
+  /** 标出一段区间（刷歌精彩片段）；end 不大于 start 视为没有。 */
+  clip?: ScrubClip
   className?: string
 }
 
@@ -136,7 +147,7 @@ function KnobLens({ ref, knob, dragging, onGone }: { ref: RefObject<HTMLDivEleme
  */
 export function ScrubSlider({
   value, min = 0, max, step, mode = 'live', onChange, onPreview, format,
-  ariaLabel, ariaValueText, size = 'regular', variant = 'line', disabled, className
+  ariaLabel, ariaValueText, size = 'regular', variant = 'line', disabled, locked, clip, className
 }: ScrubSliderProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const lensRef = useRef<HTMLDivElement>(null)
@@ -145,20 +156,24 @@ export function ScrubSlider({
   const dragRef = useRef<{ pointerId: number; value: number } | null>(null)
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [dragValue, setDragValue] = useState<number | null>(null)
-  const [settleValue, setSettleValue] = useState<number | null>(null)
+  /** 松手后保留的目标值；from 是定位前的外部值。 */
+  const [settle, setSettle] = useState<{ value: number; from: number } | null>(null)
   const [hoverRatio, setHoverRatio] = useState<number | null>(null)
   const [stretch, setStretch] = useState(0)
   /** 透镜存在期间为圆钮直径，缩回后置空。 */
   const [lensKnob, setLensKnob] = useState<number | null>(null)
   const range = max - min
 
-  // 外部值一变化（seek 已生效）就放弃保留的预览值。
+  // 外部值到了目标附近（seek 已生效）才放弃保留的预览值；悬浮窗自行走秒的旧进度离原位更近，不算。
   useEffect(() => {
-    setSettleValue(null)
+    setSettle(current => current && Math.abs(value - current.value) <= Math.abs(value - current.from) ? null : current)
   }, [value])
+  useEffect(() => { setSettle(null) }, [max])
+  const blocked = disabled || locked
+  useEffect(() => { if (blocked) finish(false) }, [blocked])
   useEffect(() => () => clearTimeout(settleTimer.current), [])
 
-  const shown = dragValue ?? settleValue ?? value
+  const shown = dragValue ?? settle?.value ?? value
   const ratio = range > 0 ? clamp01((shown - min) / range) : 0
   const dragging = dragValue !== null
   const glide = useGlide(rootRef, lensRef, ratio)
@@ -189,9 +204,9 @@ export function ScrubSlider({
     dragRef.current = null
     if (commit && mode === 'commit') {
       onChange(drag.value)
-      setSettleValue(drag.value)
+      setSettle({ value: drag.value, from: value })
       clearTimeout(settleTimer.current)
-      settleTimer.current = setTimeout(() => setSettleValue(null), SETTLE_MS)
+      settleTimer.current = setTimeout(() => setSettle(null), SETTLE_MS)
     } else if (!commit && mode === 'live') {
       onChange(drag.value)
     }
@@ -202,7 +217,7 @@ export function ScrubSlider({
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>): void {
-    if (disabled || event.button !== 0) return
+    if (blocked || event.button !== 0) return
     event.preventDefault()
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -217,7 +232,7 @@ export function ScrubSlider({
     const hit = read(event.clientX)
     const drag = dragRef.current
     if (!drag || drag.pointerId !== event.pointerId) {
-      if (event.pointerType === 'mouse' && !disabled) setHoverRatio(hit.ratio)
+      if (event.pointerType === 'mouse' && !blocked) setHoverRatio(hit.ratio)
       return
     }
     glide.drag(hit.ratio)
@@ -226,11 +241,15 @@ export function ScrubSlider({
   }
 
   const bubbleRatio = dragging ? ratio : hoverRatio
+  const clipFrom = clip && range > 0 ? clamp01((clip.start - min) / range) : 0
+  const clipSpan = clip && range > 0 ? clamp01((clip.end - min) / range) - clipFrom : 0
+  const hasClip = clipSpan > 0
   const style = {
     '--scrub-ratio': ratio,
     '--scrub-hover': hoverRatio ?? 0,
     '--scrub-bubble': bubbleRatio ?? ratio,
     '--scrub-stretch': `${stretch}px`,
+    ...(hasClip && { '--scrub-clip-from': clipFrom, '--scrub-clip-span': clipSpan }),
   } as CSSProperties
 
   return (
@@ -244,6 +263,7 @@ export function ScrubSlider({
       data-hover={hoverRatio !== null || undefined}
       data-stretch={stretch < 0 ? 'start' : stretch > 0 ? 'end' : undefined}
       data-disabled={disabled || undefined}
+      data-clip={hasClip ? clip?.full ? 'full' : 'only' : undefined}
       data-lens={lensKnob !== null || undefined}
       role="slider"
       aria-label={ariaLabel}
@@ -251,7 +271,7 @@ export function ScrubSlider({
       aria-valuemax={max}
       aria-valuenow={Math.round(shown * 1000) / 1000}
       aria-valuetext={ariaValueText?.(shown) ?? format?.(shown)}
-      aria-disabled={disabled || undefined}
+      aria-disabled={blocked || undefined}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={() => finish(true)}
@@ -261,6 +281,7 @@ export function ScrubSlider({
     >
       <div ref={trackRef} className={styles.track}>
         <div className={styles.rail}>
+          {hasClip && <div className={styles.clip} />}
           <div className={styles.ghost} />
           <div className={styles.fill} />
         </div>

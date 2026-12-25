@@ -1,7 +1,7 @@
 import { usePlayerStore } from '../stores/player'
 import { matchedBilibiliTrack, trackCoverOf, useBilibiliCoverStore } from '../stores/bilibili-covers'
 import { bilibiliTrackDisplay } from './bilibili-track-display'
-import { stepPlayback } from './playback-controls'
+import { playbackClip, seekPlayback, stepPlayback } from './playback-controls'
 import { useSettingsStore } from '../stores/settings'
 import { sizedImage } from './image-size'
 import type { Track } from '../types/domain'
@@ -48,9 +48,9 @@ function syncPositionState(): void {
 }
 
 function seekBy(direction: number, offset = 10): void {
-  const { currentTrack, position, duration, seek } = usePlayerStore.getState()
+  const { currentTrack, position, duration } = usePlayerStore.getState()
   if (!currentTrack || !Number.isFinite(duration) || duration <= 0 || !Number.isFinite(offset)) return
-  seek(Math.max(0, Math.min(duration, position + direction * offset)))
+  seekPlayback(Math.max(0, Math.min(duration, position + direction * offset)))
 }
 
 let stopMediaSession: (() => void) | undefined
@@ -69,12 +69,14 @@ export function initMediaSession(): () => void {
     nexttrack: () => stepPlayback(1),
     stop: () => {
       usePlayerStore.getState().pause()
-      usePlayerStore.getState().seek(0)
+      // 刷歌停止后回到片段开头，不因此转为听全曲。
+      const clip = playbackClip()
+      seekPlayback(clip.clipFull ? 0 : clip.clipStart)
     },
     seekbackward: (d) => seekBy(-1, d.seekOffset),
     seekforward: (d) => seekBy(1, d.seekOffset),
     seekto: (d) => {
-      if (typeof d.seekTime === 'number') usePlayerStore.getState().seek(d.seekTime)
+      if (typeof d.seekTime === 'number') seekPlayback(d.seekTime)
     }
   }
   const applyEnabled = () => {

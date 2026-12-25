@@ -97,6 +97,8 @@ function OverlayApp() {
         playing={payload.playing}
         position={payload.position}
         duration={payload.duration}
+        clip={{ start: payload.clipStart ?? 0, end: payload.clipEnd ?? 0, full: payload.clipFull }}
+        seekLocked={payload.seekLocked}
         volume={payload.volume ?? 1}
         lyricLine={payload.lyricLine}
         accent={payload.accent}

@@ -53,6 +53,7 @@ vi.mock('../../hooks/useMotion', () => ({
   useMotion: (flag: string) => flag === 'lyricsLineMotion' ? !h.reducedMotion : true,
 }))
 vi.mock('../Player/PlayerBar', () => ({ PlayerBar: () => null }))
+vi.mock('../../lib/playback-controls', () => ({ seekPlayback: h.seek }))
 vi.mock('../../hooks/useTrackCover', () => ({ useTrackCover: (track?: { cover?: string } | null) => track?.cover }))
 vi.mock('../../hooks/useBilibiliTrackDisplay', async () => ({
   useBilibiliTrackDisplay: (await import('../../lib/bilibili-track-display')).bilibiliTrackDisplay,

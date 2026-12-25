@@ -8,6 +8,7 @@ import { useSettingsStore } from '../stores/settings'
 import { useShortcutStore } from '../stores/shortcuts'
 import { useGameModeStore } from '../stores/game-mode'
 import { normalizeAccelerator, isSystemReservedAccelerator } from './shortcuts'
+import { playbackClip, subscribePlaybackClip } from './playback-controls'
 import { sizedImage } from './image-size'
 import { MINI_PLAYER_LYRICS_WIDTH } from './mini-player-config'
 import { miniPlayerPatch } from './mini-player-state'
@@ -66,6 +67,7 @@ export function initMiniPlayerSync(): () => void {
       playing: player.status === 'playing' || (player.currentTrack?.source === 'apple' && player.status === 'loading'),
       volume: player.volume,
       duration: player.duration,
+      ...playbackClip(),
       accent: useAmbientStore.getState().palette[0],
       ...overlayInkTint(settings, useAmbientStore.getState().palette[0]),
       appearance: settings.miniPlayerAppearance,
@@ -78,7 +80,7 @@ export function initMiniPlayerSync(): () => void {
     previousPayload = payload
     if (Object.keys(patch).length) void desktop.updateMiniPlayer(patch).catch(() => {})
 
-    // 可见进度播放中只按 1Hz 推送；暂停拖动、切曲及重新展示立即补推末态。
+    // 可见进度播放中只按 1Hz 推送；主动定位、暂停拖动、切曲及重新展示立即补推末态。
     const nextProgressEnabled = settings.miniPlayerAppearance.showProgress
     if (nextProgressEnabled !== progressEnabled || player.status !== previousPlayer?.status || player.currentTrack !== previousPlayer?.currentTrack) {
       clearTimer()
@@ -86,13 +88,15 @@ export function initMiniPlayerSync(): () => void {
         pushPosition()
         if (player.status === 'playing') timer = setInterval(pushPosition, 1000)
       }
-    } else if (nextProgressEnabled && player.status !== 'playing' && player.position !== previousPlayer?.position) pushPosition()
+    } else if (nextProgressEnabled && (player.seekRevision !== previousPlayer?.seekRevision
+      || (player.status !== 'playing' && player.position !== previousPlayer?.position))) pushPosition()
     progressEnabled = nextProgressEnabled
     previousPlayer = player
   }
   const stopPlayer = usePlayerStore.subscribe((state, previous) => {
     if (state.currentTrack !== previous.currentTrack || state.status !== previous.status
       || state.volume !== previous.volume || state.duration !== previous.duration
+      || state.seekRevision !== previous.seekRevision
       || (state.status !== 'playing' && state.position !== previous.position)) sync()
   })
   const stopSettings = useSettingsStore.subscribe((state, previous) => {
@@ -121,6 +125,7 @@ export function initMiniPlayerSync(): () => void {
   const stopGameMode = useGameModeStore.subscribe((state, previous) => {
     if (state.enabled !== previous.enabled || state.initialized !== previous.initialized) sync()
   })
+  const stopClip = subscribePlaybackClip(sync)
   const stopWidth = desktop.onMiniPlayerWidthChanged(({ width }) => {
     if (!stopped) useSettingsStore.getState().setMiniPlayerWidth(width)
   })
@@ -137,6 +142,7 @@ export function initMiniPlayerSync(): () => void {
     stopLyrics()
     stopAmbient()
     stopGameMode()
+    stopClip()
     stopWidth()
     stopMiniPlayerSync = undefined
   }

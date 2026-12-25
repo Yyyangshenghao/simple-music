@@ -332,6 +332,8 @@ export function Notch() {
                   min={0}
                   max={duration > 0 ? duration : 1}
                   disabled={duration <= 0}
+                  locked={state.seekLocked}
+                  clip={{ start: state.clipStart ?? 0, end: state.clipEnd ?? 0, full: state.clipFull }}
                   format={formatSeconds}
                   onChange={(sec) => control('seek', sec)}
                 />

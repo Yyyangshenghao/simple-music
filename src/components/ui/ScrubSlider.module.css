@@ -82,6 +82,30 @@
 
 .root[data-hover]:not([data-dragging]) .ghost { opacity: 0.22; }
 
+/* 刷歌片段:标出区间,已播部分从片段起点填充;听全曲时从头填充、标记变淡 */
+.clip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--scrub-clip-from) * 100%);
+  width: calc(var(--scrub-clip-span) * 100%);
+  border-radius: inherit;
+  background: var(--scrub-fill-color);
+  opacity: 0.34;
+  transition: opacity 200ms var(--sm-ease-in-out);
+}
+
+.root[data-clip='full'] .clip { opacity: 0.18; }
+
+.root[data-clip='only'] .fill {
+  right: auto;
+  left: calc(var(--scrub-clip-from) * 100%);
+  width: calc(var(--scrub-clip-span) * 100%);
+  transform: scaleX(clamp(0, (var(--scrub-ratio) - var(--scrub-clip-from)) / var(--scrub-clip-span), 1));
+}
+
+.root[data-clip='only'] .ghost { display: none; }
+
 /* 滑块:默认收起,悬停浮现,拖动时放大并带一圈柔光 */
 .thumb {
   position: absolute;
@@ -220,4 +244,4 @@
 .root[data-lens][data-size='regular'] .bubble[data-visible] { transform: translate(-50%, -5px) scale(1); }
 
 /* 关闭「滑杆手感」时直接到位。 */
-:global([data-slider-motion-off]) :is(.rail, .ghost, .fill, .thumb, .lensAnchor, .bubble) { transition: none !important; animation: none !important; }
+:global([data-slider-motion-off]) :is(.rail, .clip, .ghost, .fill, .thumb, .lensAnchor, .bubble) { transition: none !important; animation: none !important; }

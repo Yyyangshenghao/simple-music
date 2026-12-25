@@ -4,6 +4,7 @@ import { useBilibiliTrackDisplay } from '../../hooks/useBilibiliTrackDisplay'
 import { useTrackCover } from '../../hooks/useTrackCover'
 import { useLyricsStore } from '../../stores/lyrics'
 import { usePlayerStore } from '../../stores/player'
+import { seekPlayback } from '../../lib/playback-controls'
 import { useProviderStore } from '../../stores/providers'
 import { useSettingsStore } from '../../stores/settings'
 import { useLyricsSourceDialogStore } from '../../stores/lyrics-source-dialog'
@@ -641,7 +642,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
     userScrollUntilRef.current = 0
     clearResumeTimer()
     setBrowsing(false)
-    usePlayerStore.getState().seek(Math.max(0, lineTime - offsetSec + 0.01))
+    seekPlayback(Math.max(0, lineTime - offsetSec + 0.01))
     // 点击当前高亮行时行号可能不变，也需要主动恢复定位。
     scrollToLine(index, 'smooth')
   }

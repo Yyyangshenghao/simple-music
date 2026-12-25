@@ -32,6 +32,13 @@ export function ClipTimeline({ duration, range, full, disabled }: ClipTimelinePr
   const smooth = playing && preview === null && step >= 0 && step < 1.2
   useEffect(() => { previous.current = now }, [now])
 
+  // 拖动途中换了歌就取消，不把旧位置落到新歌上。
+  useEffect(() => {
+    if (known) return
+    dragging.current = false
+    setPreview(null)
+  }, [known])
+
   const share = (seconds: number) => known ? Math.max(0, Math.min(1, seconds / duration)) : 0
   const start = range ? share(range.startSec) : 0
   const end = range ? share(range.endSec) : 0

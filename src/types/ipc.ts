@@ -116,6 +116,13 @@ export interface TrayPlaybackState {
   rate?: number
   /** 总时长（秒）。 */
   duration?: number
+  /** 刷歌精彩片段区间（秒），没有片段时为 0。 */
+  clipStart?: number
+  clipEnd?: number
+  /** 刷歌已转为听全曲。 */
+  clipFull?: boolean
+  /** 刷歌换歌途中，进度条暂不接受拖动。 */
+  seekLocked?: boolean
   /** 当前曲目可红心（音源支持且已登录）。 */
   likeable?: boolean
   liked?: boolean
@@ -248,6 +255,13 @@ export interface MiniPlayerPayload {
   position?: number
   /** 曲目总时长（秒）。 */
   duration?: number
+  /** 刷歌精彩片段区间（秒），没有片段时为 0。 */
+  clipStart?: number
+  clipEnd?: number
+  /** 刷歌已转为听全曲。 */
+  clipFull?: boolean
+  /** 刷歌换歌途中，进度条暂不接受拖动。 */
+  seekLocked?: boolean
   /** 音量 0–1。 */
   volume?: number
   /** 当前歌词行，无歌词为空串。 */
