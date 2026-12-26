@@ -40,12 +40,14 @@ describe('封面代理换用备用地址', () => {
     expect(upstream.mock.calls.map(call => new URL(call[0]).hostname)).toEqual(['p4.music.126.net', 'p1.music.126.net'])
   })
 
-  it('全部失败时如实返回上游状态', async () => {
+  it.each(['/proxy/cover', '/api/cover'])('%s 全部失败时如实返回上游状态，且不允许缓存失败', async route => {
     const upstream = vi.fn(async () => new Response('QueueFull', { status: 429 }))
     vi.stubGlobal('fetch', upstream)
     const res = response()
-    await request('/proxy/cover', res)
-    expect(res.writeHead.mock.calls[0][0]).toBe(429)
+    await request(route, res)
+    const [status, headers] = res.writeHead.mock.calls[0] as unknown as [number, Record<string, string>?]
+    expect(status).toBe(429)
+    expect(headers?.['Cache-Control'] ?? '').not.toContain('max-age')
     expect(upstream).toHaveBeenCalledTimes(3)
   })
 })

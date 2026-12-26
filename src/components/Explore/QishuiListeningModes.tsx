@@ -13,6 +13,7 @@ import { usePlaylistStore } from '../../stores/playlist'
 import { isProviderParticipating, useProviderStore } from '../../stores/providers'
 import { useSettingsStore } from '../../stores/settings'
 import { ActionButton } from '../ui/ActionButton'
+import { CoverImage } from '../ui/CoverImage'
 import { SproutPanel } from '../ui/SproutPanel'
 import { anchorOf } from '../../stores/track-actions'
 import { EqIndicator } from '../ui/EqIndicator'
@@ -61,11 +62,10 @@ const modeGlyphs: Record<string, string> = {
 }
 
 function ModeIcon({ mode }: { mode: Pick<QishuiListeningMode, 'id' | 'icon'> }) {
-  const [failedIcon, setFailedIcon] = useState<string>()
-  return mode.icon && mode.icon !== failedIcon
-    ? <img src={mode.icon} alt="" draggable={false} loading="lazy" onError={() => setFailedIcon(mode.icon)} />
-    : <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+  return <CoverImage src={mode.icon} draggable={false} loading="lazy" fallback={
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
       strokeLinecap="round" strokeLinejoin="round"><path d={modeGlyphs[mode.id] ?? modeGlyphs.music} /></svg>
+  } />
 }
 
 type TileState = 'idle' | 'starting' | 'playing' | 'paused'

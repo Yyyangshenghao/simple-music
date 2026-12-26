@@ -206,6 +206,27 @@ describe('系统媒体键开关', () => {
     expect(ms.metadata?.data.artwork).toEqual([{ src: 'https://p1.music.126.net/a/1.jpg?param=512y512', sizes: '512x512' }])
     stop()
   })
+  it('系统媒体封面取不到时换备用地址；切歌后旧封面的结果不再生效', async () => {
+    const song = (id: number): Track => ({ provider: 'netease', source: 'netease', type: 'song', id, name: `歌${id}`, artist: '', artists: [], cover: `https://p4.music.126.net/a/${id}.jpg` })
+    h.player = { currentTrack: song(1), duration: 240, position: 0, status: 'playing', rate: 1 }
+    const images: Array<{ src: string; onload: (() => void) | null; onerror: (() => void) | null }> = []
+    vi.stubGlobal('Image', class { src = ''; onload = null; onerror = null; constructor() { images.push(this) } })
+    const ms = { metadata: null as { data: { title: string; artwork: Array<{ src: string }> } } | null, playbackState: 'none', setPositionState: vi.fn(), setActionHandler: vi.fn() }
+    vi.stubGlobal('navigator', { mediaSession: ms })
+    vi.stubGlobal('MediaMetadata', class { constructor(public data: unknown) {} })
+    const { initMediaSession } = await import('./media-session')
+    const stop = initMediaSession()
+    images[0].onerror!()
+    images[0].onload!()
+    expect(ms.metadata?.data).toMatchObject({ title: '歌1', artwork: [{ src: 'https://p1.music.126.net/a/1.jpg?param=512y512' }] })
+    const previous = { ...h.player }
+    h.player = { ...h.player, currentTrack: song(2) }
+    h.onPlayer!(h.player, previous)
+    expect(images[0].onload).toBeNull()
+    expect(ms.metadata?.data.title).toBe('歌2')
+    stop()
+    expect(images[1].onload).toBeNull()
+  })
 })
 
 it('系统快进和快退遵守歌曲时长与系统指定的步长', async () => {

@@ -4,6 +4,7 @@ import { bilibiliTrackDisplay } from './bilibili-track-display'
 import { playbackClip, seekPlayback, stepPlayback } from './playback-controls'
 import { useSettingsStore } from '../stores/settings'
 import { sizedImage } from './image-size'
+import { probeCover, recoveredCover } from './cover-probe'
 import type { Track } from '../types/domain'
 
 /** 通过系统媒体会话同步曲目信息和播放控制。 */
@@ -11,7 +12,11 @@ import type { Track } from '../types/domain'
 const POSITION_SYNC_MS = 1000
 const MEDIA_ARTWORK_PX = 512
 
+let stopArtworkProbe: (() => void) | undefined
+
 function updateMetadata(track: Track | null): void {
+  stopArtworkProbe?.()
+  stopArtworkProbe = undefined
   if (!track) {
     navigator.mediaSession.metadata = null
     return
@@ -19,13 +24,17 @@ function updateMetadata(track: Track | null): void {
   const cover = trackCoverOf(track)
   const matched = matchedBilibiliTrack(track)
   const display = bilibiliTrackDisplay(track, matched)
-  navigator.mediaSession.metadata = new MediaMetadata({
+  const show = (artwork: string) => { navigator.mediaSession.metadata = new MediaMetadata({
     title: display?.name ?? track.name,
     artist: display?.artist ?? track.artist,
     album: matched?.album ?? (typeof track.album === 'string' ? track.album : undefined),
     // 系统媒体面板只显示小图；原图（常见 3000px PNG）会在播放宿主主线程整张解码
-    artwork: cover ? [{ src: sizedImage(cover, MEDIA_ARTWORK_PX), sizes: `${MEDIA_ARTWORK_PX}x${MEDIA_ARTWORK_PX}` }] : []
-  })
+    artwork: artwork ? [{ src: artwork, sizes: `${MEDIA_ARTWORK_PX}x${MEDIA_ARTWORK_PX}` }] : []
+  }) }
+  const src = cover ? sizedImage(cover, MEDIA_ARTWORK_PX) : ''
+  show(recoveredCover(src))
+  // 系统取图失败不会通知页面，旁路探测，失败时换成备用地址。
+  if (src && typeof Image !== 'undefined') stopArtworkProbe = probeCover(src, show)
 }
 
 function syncPositionState(): void {
@@ -95,6 +104,8 @@ export function initMediaSession(): () => void {
       updateMetadata(usePlayerStore.getState().currentTrack)
       syncPositionState()
     } else {
+      stopArtworkProbe?.()
+      stopArtworkProbe = undefined
       ms.metadata = null
       ms.playbackState = 'none'
       try { ms.setPositionState() } catch { /* unsupported position state */ }
@@ -144,6 +155,8 @@ export function initMediaSession(): () => void {
     stopSettings()
     stopPlayer()
     stopCover()
+    stopArtworkProbe?.()
+    stopArtworkProbe = undefined
     for (const action of Object.keys(handlers) as MediaSessionAction[]) {
       try { ms.setActionHandler(action, null) } catch { /* unsupported action */ }
     }

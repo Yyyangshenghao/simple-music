@@ -234,12 +234,11 @@ function StageCoverArt({ src, alt, fallback }: { src: string; alt: string; fallb
     <>
       <CoverImage className={styles.coverArt} src={src} alt={alt} draggable={false} onLoad={settle} onError={settle} fallback={fallback} />
       {leaving && !reducedMotion && (
-        <img
+        <CoverImage
           key={leaving}
           className={`${styles.coverArt} ${styles.coverArtLeaving}`}
           data-waiting={loaded !== src}
           src={leaving}
-          alt=""
           aria-hidden="true"
           draggable={false}
           onAnimationEnd={() => setLeaving(null)}

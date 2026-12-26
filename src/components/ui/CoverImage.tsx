@@ -1,4 +1,5 @@
 import { useEffect, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
+import { recoveredCover, rememberRecoveredCover } from '../../lib/cover-probe'
 import { coverRetryUrls } from '../../lib/cover-retry'
 import { rememberLoadedCover } from '../../lib/loaded-covers'
 
@@ -8,9 +9,6 @@ export const COVER_RETRY_DELAYS_MS = [150, 800]
 export const COVER_RETRY_JITTER = 1
 /** 顶替裂图图标的透明图，保留图片自身的尺寸与底色。 */
 export const BLANK_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
-
-/** 原地址失败 → 换用后成功的地址；本次运行内再次显示时直接使用。 */
-const recovered = new Map<string, string>()
 
 interface CoverImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
   /** 已按显示尺寸处理过的地址；为空时直接显示占位。 */
@@ -38,14 +36,14 @@ export function CoverImage({ src, fallback, overlay, alt = '', onLoad, onError, 
   if (!src || (failed && fallback !== undefined)) return <>{fallback}</>
   const blank = waiting || failed
   // 没有备用地址的图床按原地址重试
-  const target = failures > 0 ? coverRetryUrls(src)[failures - 1] ?? src : recovered.get(src) ?? src
+  const target = failures > 0 ? coverRetryUrls(src)[failures - 1] ?? src : recoveredCover(src)
   return <>
     <img
       {...rest}
       src={blank ? BLANK_IMAGE : target}
       alt={alt}
       onLoad={blank ? undefined : (event) => {
-        if (failures > 0) recovered.set(src, target)
+        if (failures > 0) rememberRecoveredCover(src, target)
         rememberLoadedCover(src, event.currentTarget.naturalWidth)
         onLoad?.(event)
       }}

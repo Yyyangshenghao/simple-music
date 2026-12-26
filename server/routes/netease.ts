@@ -1564,7 +1564,8 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
         'Content-Type': ct,
         'Access-Control-Allow-Origin': '*',
         'Cross-Origin-Resource-Policy': 'cross-origin',
-        'Cache-Control': 'public, max-age=86400',
+        // 失败响应不能缓存，否则恢复后仍会一直显示不出来
+        'Cache-Control': resp.ok ? 'public, max-age=86400' : 'no-store',
       }
       if (cl) hdr['Content-Length'] = cl
       res.writeHead(resp.status, hdr)

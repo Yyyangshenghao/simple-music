@@ -184,6 +184,17 @@ describe('preloadTracks / getPreloadedUrl', () => {
     expect(images[0].src).toBe('')
   })
 
+  it('预热封面失败时换备用地址，显示时直接用能成功的那个', async () => {
+    const images: Array<{ src: string; onload: (() => void) | null; onerror: (() => void) | null }> = []
+    vi.stubGlobal('Image', class { src = ''; decoding = 'auto'; onload = null; onerror = null; constructor() { images.push(this) } })
+    preloadTracks([makeTrack('1', { cover: 'https://p4.music.126.net/warm.jpg', url: 'direct:1' })], 'standard', null, { coverPx: 768 })
+    images[0].onerror!()
+    expect(images[0].src).toBe('https://p1.music.126.net/warm.jpg?param=768y768')
+    images[0].onload!()
+    const { recoveredCover } = await import('./cover-probe')
+    expect(recoveredCover('https://p4.music.126.net/warm.jpg?param=768y768')).toBe(images[0].src)
+  })
+
   it('pending 占位与自带直链的曲目不发解析请求', async () => {
     const pendingTrack = makeTrack('1', { pending: true })
     const directTrack = makeTrack('2', { url: 'http://cdn/direct.mp3' })
