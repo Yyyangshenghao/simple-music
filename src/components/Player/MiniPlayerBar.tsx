@@ -10,6 +10,7 @@ import type { MiniPlayerAppearance } from '../../types/ipc'
 import { ScrubSlider, type ScrubClip } from '../ui/ScrubSlider'
 import { accentTokensFor } from '../../lib/theme-tone'
 import { PauseIcon, PlayIcon, replaySkip, SkipIcon } from './TransportIcons'
+import { CoverImage } from '../ui/CoverImage'
 import styles from './MiniPlayerBar.module.css'
 
 interface MiniPlayerBarProps {
@@ -225,7 +226,7 @@ export function MiniPlayerBar({
           title="回到大播放器"
           aria-label="回到大播放器"
         >
-          {coverUrl ? <img src={coverUrl} alt="" draggable={false} /> : <span className={styles.coverPlaceholder} />}
+          <CoverImage src={coverUrl} draggable={false} fallback={<span className={styles.coverPlaceholder} />} />
         </button>
 
         <div className={styles.info}>

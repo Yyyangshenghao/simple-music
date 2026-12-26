@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useFeedback, usePageTransition } from '../../hooks/useMotion'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { springBouncy, springGentle, springSnappy, tapScale } from '../../lib/motion-presets'
 import type { PickerNode } from '../../lib/artist-picker-graph'
 import { CloseIcon } from '../ui/CloseIcon'
@@ -47,7 +48,7 @@ export function PickerDock({ selected, landing, limit, confirmLabel, onRemove, o
               <motion.div className={styles.pop} initial={false} animate={{ scale: landing.has(id) ? 0.6 : 1 }} transition={pageTransition(springBouncy)}>
                 <button type="button" className={`${styles.avatar} no-drag`} onClick={() => onLocate(id)} title={artist.name} aria-label={`在画布上找到 ${artist.name}`}>
                   {artist.name.slice(0, 1)}
-                  {artist.avatar && <img src={sizedImage(artist.avatar, 184)} alt="" decoding="async" draggable={false} />}
+                  {artist.avatar && <CoverImage src={sizedImage(artist.avatar, 184)} alt="" decoding="async" draggable={false} />}
                 </button>
                 <button type="button" className={`${styles.remove} no-drag`} onClick={() => onRemove(id)} aria-label={`移除 ${artist.name}`}>
                   <CloseIcon size={9} />

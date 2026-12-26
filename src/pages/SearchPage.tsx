@@ -5,6 +5,7 @@ import { seedBilibiliCovers } from '../stores/bilibili-covers'
 import { useSettingsStore } from '../stores/settings'
 import type { ProviderId } from '../providers/types'
 import { sizedImage } from '../lib/image-size'
+import { CoverImage } from '../components/ui/CoverImage'
 import { isCatalogUnavailable } from '../lib/track-availability'
 import { useNavigationStore, type SearchPageState } from '../stores/navigation'
 import { ActionButton } from '../components/ui/ActionButton'
@@ -276,9 +277,8 @@ export function SearchPage({ keyword, initialState, focusInput }: { keyword: str
                         <button key={`${artist.source}:${String(artist.id)}`} className={styles.artist} type="button" onClick={() => {
                           if (artist.source !== 'local' && artist.source !== 'bilibili') navigateTo({ type: 'artist', id: artist.id, source: artist.source })
                         }}>
-                          {artist.avatar
-                            ? <img src={sizedImage(artist.avatar, 160)} alt="" loading="lazy" />
-                            : <span className={styles.avatarFallback} aria-hidden="true">{artist.name.slice(0, 1)}</span>}
+                          <CoverImage src={sizedImage(artist.avatar, 160)} loading="lazy"
+                            fallback={<span className={styles.avatarFallback} aria-hidden="true">{artist.name.slice(0, 1)}</span>} />
                           <span className={styles.artistInfo}><strong title={artist.name}>{artist.name}</strong><span><SourceBadge source={artist.source} compact reveal /><SourceName source={artist.source} /></span></span>
                           <Chevron />
                         </button>

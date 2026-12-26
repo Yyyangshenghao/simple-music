@@ -20,6 +20,7 @@ import { PlaylistCoverFallback } from '../ui/PlaylistCoverFallback'
 import { QQLikedCoverOverlay } from '../ui/QQLikedCoverOverlay'
 import { fadeRise, springGentle, albumCoverTransition } from '../../lib/motion-presets'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { useProviderStore } from '../../stores/providers'
 import { isProviderId } from '../../providers/types'
 import { providerAccountSession } from '../../lib/provider-account-session'
@@ -312,10 +313,9 @@ export function PlaylistDetailView({ playlist, initialTracks, layoutIdPrefix }: 
                 transition={pageTransition(isAlbum ? albumCoverTransition : springGentle)}
                 style={{ borderRadius: 16 }}
               >
-                {displayCover
-                  ? <img src={sizedImage(displayCover, 512)} alt="" />
-                  : <PlaylistCoverFallback name={displayPlaylist.name} source={displayPlaylist.source} />}
-                {displayCover && <QQLikedCoverOverlay playlist={displayPlaylist} />}
+                <CoverImage src={sizedImage(displayCover, 512)}
+                  fallback={<PlaylistCoverFallback name={displayPlaylist.name} source={displayPlaylist.source} />}
+                  overlay={<QQLikedCoverOverlay playlist={displayPlaylist} />} />
               </motion.div>
               <motion.div className={styles.detailInfo} variants={fadeRise} initial="hidden" animate="visible" transition={pageTransition({ ...springGentle, delay: 0.15 })}>
                 <div className={styles.titleRow}>

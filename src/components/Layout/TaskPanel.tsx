@@ -10,6 +10,7 @@ import { offlineTrackKey } from '../../lib/offline-cache'
 import { accompanimentTrack } from '../../lib/karaoke-library'
 import { api } from '../../lib/api'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { useMotion } from '../../hooks/useMotion'
 import { useSystemReducedMotion } from '../../hooks/useSystemReducedMotion'
 import { springGentle, taskPopoverMotion } from '../../lib/motion-presets'
@@ -201,8 +202,8 @@ export function TaskPanel() {
     for (const row of items) contents.push(<motion.div key={row.key} className={styles.task} data-task-id={row.key} data-highlight={highlight === row.key}
       layout={rowMotion ? 'position' : false} initial={rowMotion ? { opacity: 0, y: 5 } : false} animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: rowMotion ? 8 : 0 }} transition={rowMotion ? taskPopoverMotion.row : { duration: 0 }}>
-      <span className={styles.cover}>{row.track.cover ? <img src={api.coverImage(sizedImage(row.track.cover, 80))} alt="" loading="lazy" />
-        : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M9 18V5l11-2v13M9 9l11-2" /><ellipse cx="6" cy="18" rx="3" ry="2" /><ellipse cx="17" cy="16" rx="3" ry="2" /></svg>}</span>
+      <span className={styles.cover}><CoverImage src={row.track.cover ? api.coverImage(sizedImage(row.track.cover, 80)) : ''} loading="lazy"
+        fallback={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M9 18V5l11-2v13M9 9l11-2" /><ellipse cx="6" cy="18" rx="3" ry="2" /><ellipse cx="17" cy="16" rx="3" ry="2" /></svg>} /></span>
       <div className={styles.info}>
         <strong title={row.track.name}>{row.track.name}</strong>
         <div className={styles.metadata}><span title={row.track.artist}>{row.track.artist}</span><SourceName source={row.track.source} />{row.model && <span title={row.model}>{row.model}</span>}</div>

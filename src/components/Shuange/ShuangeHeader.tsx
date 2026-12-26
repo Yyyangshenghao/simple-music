@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useFeedback } from '../../hooks/useMotion'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { springSnappy, tapScale } from '../../lib/motion-presets'
 import { shuangeTrackKey } from '../../lib/shuange-deck'
 import { likeKeyOf, useLikesStore } from '../../stores/likes'
@@ -26,7 +27,7 @@ function HistoryRow({ track, current, onPick }: { track: Track; current: boolean
     <li className={styles.row} data-current={current || undefined}>
       <button type="button" className={`${styles.pick} no-drag`} onClick={onPick} aria-label={`播放 ${track.name}`} aria-current={current || undefined}>
         <span className={styles.thumb}>
-          {track.cover && <img src={sizedImage(track.cover, 96)} alt="" loading="lazy" decoding="async" draggable={false} />}
+          {track.cover && <CoverImage src={sizedImage(track.cover, 96)} alt="" loading="lazy" decoding="async" draggable={false} />}
           {current && <span className={styles.playing}><EqIndicator paused={paused} /></span>}
         </span>
         <span className={styles.text}><strong title={track.name}>{track.name}</strong><small>{track.artist || '未知歌手'}</small></span>

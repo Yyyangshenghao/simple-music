@@ -6,6 +6,7 @@ import type { Playlist, Track } from '../../types/domain'
 import { usePlaylistStore } from '../../stores/playlist'
 import styles from './RecentRail.module.css'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { TrackCoverImage } from '../ui/TrackCoverImage'
 import { SourceBadge } from '../ui/SourceBadge'
 import { HorizontalCardRail } from './HorizontalCardRail'
@@ -61,9 +62,7 @@ export function RecentRail({ source, embedded = false, onOpen }: RecentRailProps
         ))}
         {playlists.map((pl) => (
           <button key={`${pl.source}:${String(pl.id)}`} className={`${styles.card} no-drag`} onClick={() => onOpen(pl)} title={pl.name}>
-            {pl.cover
-              ? <img className={styles.cover} src={sizedImage(pl.cover, 200)} alt="" loading="lazy" />
-              : <div className={styles.cover} />}
+            <CoverImage className={styles.cover} src={sizedImage(pl.cover, 200)} loading="lazy" fallback={<div className={styles.cover} />} />
             <SourceBadge source={pl.source} compact className={styles.sourceBadge} />
             <span className={styles.name}>{pl.name}</span>
           </button>

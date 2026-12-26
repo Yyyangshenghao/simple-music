@@ -2,6 +2,7 @@ import { memo, useCallback, useState } from 'react'
 import { motion } from 'motion/react'
 import { useFeedback, usePageTransition } from '../../hooks/useMotion'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { springBouncy, springSnappy, tapScale } from '../../lib/motion-presets'
 import type { PickerNode } from '../../lib/artist-picker-graph'
 import { CheckIcon } from '../ui/CheckIcon'
@@ -23,7 +24,6 @@ export const ArtistNode = memo(function ArtistNode({ node, selected, expanding, 
   const pageTransition = usePageTransition()
   const tap = useFeedback('tapFeedbackMotion')
   const [loaded, setLoaded] = useState(false)
-  const [broken, setBroken] = useState(false)
   const { artist, radius, parentId, spawnIndex } = node
   const size = radius * 2
   // 引用保持稳定：收回途中重渲染若重新挂引用，运动层会误以为节点已卸载。
@@ -56,15 +56,14 @@ export const ArtistNode = memo(function ArtistNode({ node, selected, expanding, 
         >
           <span className={styles.face} style={{ width: size, height: size }} data-face>
             <span className={styles.letter} aria-hidden="true">{artist.name.slice(0, 1)}</span>
-            {artist.avatar && !broken && (
-              <img
+            {artist.avatar && (
+              <CoverImage
                 src={sizedImage(artist.avatar, 184)}
                 alt=""
                 decoding="async"
                 draggable={false}
                 data-loaded={loaded || undefined}
                 onLoad={() => setLoaded(true)}
-                onError={() => setBroken(true)}
               />
             )}
             {selected && <span className={styles.ripple} aria-hidden="true" />}

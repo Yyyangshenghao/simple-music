@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import type { ArtistInfo } from '../../types/domain'
 import styles from './ArtistHeader.module.css'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { SourceBadge } from '../ui/SourceBadge'
 import { RevealText } from '../ui/RevealText'
 import { ActionButton } from '../ui/ActionButton'
@@ -20,8 +21,8 @@ export function ArtistHeader({ artist, onPlayAll, canPlay = true }: ArtistHeader
     <div className={styles.header}>
       <div className={styles.content}>
         <div className={styles.identity}>
-          {artist.avatar ? <img className={styles.avatar} src={sizedImage(artist.avatar, 320)} alt="" />
-            : <span className={`${styles.avatar} ${styles.avatarFallback}`} aria-hidden="true">{artist.name.slice(0, 1)}</span>}
+          <CoverImage className={styles.avatar} src={sizedImage(artist.avatar, 320)}
+            fallback={<span className={`${styles.avatar} ${styles.avatarFallback}`} aria-hidden="true">{artist.name.slice(0, 1)}</span>} />
           <div className={styles.info}>
             <h1 className={styles.name}>{artist.name}</h1>
             <div className={styles.meta}>

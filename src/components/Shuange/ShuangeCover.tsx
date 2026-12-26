@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import type { MotionValue } from 'motion/react'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { usePlayerStore } from '../../stores/player'
 import { SHUANGE_COVER_PX, useShuangeStore } from '../../stores/shuange'
 import { shuangeTrackKey } from '../../lib/shuange-deck'
@@ -45,10 +46,9 @@ export function ShuangeCover({ track, ordinal, offset, position, onStep }: Shuan
       }}
     >
       <span className={styles.art}>
-        {cover ? <>
-          {current && <img className={styles.glow} src={cover} alt="" draggable={false} decoding="async" />}
-          <img className={styles.image} src={cover} alt="" draggable={false} decoding="async" fetchPriority={current ? 'high' : 'auto'} />
-        </> : <span className={styles.fallback}>♪</span>}
+        {current && <CoverImage className={styles.glow} src={cover} draggable={false} decoding="async" />}
+        <CoverImage className={styles.image} src={cover} draggable={false} decoding="async" fetchPriority={current ? 'high' : 'auto'}
+          fallback={<span className={styles.fallback}>♪</span>} />
         {current && <span className={styles.badge} aria-hidden="true">{paused ? <PlayIcon /> : <PauseIcon />}</span>}
       </span>
     </button>

@@ -3,6 +3,7 @@ import type { RouteHandler } from '../types'
 import { readBody, sendJson } from '../lib/http'
 import { isSafeUpstreamUrl } from '../lib/security'
 import { abortOnResponseClose, fetchSafeUpstream } from '../lib/upstream-fetch'
+import { coverRetryUrls } from '../../src/lib/cover-retry'
 import { getCookie, setCookie, clearCookie } from '../lib/cookie'
 import { playbackAccountToken, validListeningSeconds } from '../lib/playback-account'
 import {
@@ -74,6 +75,17 @@ async function readRequestBody(req: IncomingMessage): Promise<Record<string, unk
     })
     return out
   }
+}
+
+/** 取封面；上游失败时依次换用备用地址，全部失败返回最后一次的响应。 */
+async function fetchCover(url: string, options: Parameters<typeof fetchSafeUpstream>[1]): Promise<Response> {
+  let response = await fetchSafeUpstream(url, options)
+  for (const next of coverRetryUrls(url)) {
+    if (response.ok) break
+    await response.body?.cancel()
+    response = await fetchSafeUpstream(next, options)
+  }
+  return response
 }
 
 /** 把上游 fetch 响应体转发到 res：客户端断开（切歌/关闭请求）时取消上游读取，写入背压时等 drain，避免残留下载把内存吃满。
@@ -1256,7 +1268,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
         res.end(targetUrl ? 'Invalid url param' : 'Missing url param')
         return true
       }
-      const r = await fetchSafeUpstream(targetUrl, {
+      const r = await fetchCover(targetUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SimpleMusic)' },
         signal: request.signal,
       })
@@ -1543,7 +1555,7 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
         res.end('Invalid cover url')
         return true
       }
-      const resp = await fetchSafeUpstream(coverUrl, {
+      const resp = await fetchCover(coverUrl, {
         headers: { 'User-Agent': UA, Referer: 'https://music.163.com/' }, signal: request.signal,
       })
       const ct = resp.headers.get('content-type') || 'image/jpeg'
@@ -1552,7 +1564,8 @@ export const neteaseRoutes: RouteHandler = async (req, res, url, ctx) => {
         'Content-Type': ct,
         'Access-Control-Allow-Origin': '*',
         'Cross-Origin-Resource-Policy': 'cross-origin',
-        'Cache-Control': 'public, max-age=86400',
+        // 失败响应不能缓存，否则恢复后仍会一直显示不出来
+        'Cache-Control': resp.ok ? 'public, max-age=86400' : 'no-store',
       }
       if (cl) hdr['Content-Length'] = cl
       res.writeHead(resp.status, hdr)

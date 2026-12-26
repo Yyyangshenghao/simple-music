@@ -1,6 +1,7 @@
 import { api } from './api'
 import type { AudioQuality, Track } from '../types/domain'
 import { sizedImage } from './image-size'
+import { probeCover } from './cover-probe'
 import { providerAccountSession } from './provider-account-session'
 
 /**
@@ -258,7 +259,8 @@ export function preloadTracks(
       img.decoding = 'async'
       // 小图直接上屏，大图让路，避免几张大图把首屏小封面挤慢
       if (coverSizes.length > 1) img.fetchPriority = index === 0 ? 'high' : 'low'
-      img.src = coverUrl
+      // 预热失败时先找到能用的地址，真正显示时不再经历一次失败
+      probeCover(coverUrl, undefined, img)
       coverCache.set(coverUrl, img)
     })
   }

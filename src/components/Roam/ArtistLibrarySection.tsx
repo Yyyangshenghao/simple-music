@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useRoamStore, MAX_SONGS_PER_ARTIST } from '../../stores/roam'
 import type { RoamArtistEntry } from '../../stores/roam'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { formatDuration } from '../../lib/format-duration'
 import { CloseIcon } from '../ui/CloseIcon'
 import { SourceBadge } from '../ui/SourceBadge'
@@ -27,7 +28,7 @@ export function ArtistLibrarySection({ entry }: ArtistLibrarySectionProps) {
   return (
     <div className={styles.card}>
       <div className={styles.header}>
-        {artist.avatar && <img className={styles.avatar} src={sizedImage(artist.avatar, 64)} alt="" loading="lazy" decoding="async" />}
+        {artist.avatar && <CoverImage className={styles.avatar} src={sizedImage(artist.avatar, 64)} alt="" loading="lazy" decoding="async" />}
         <span className={styles.name}>{artist.name}</span>
         <SourceBadge source={artist.source} compact />
         <div className={styles.stepper}>

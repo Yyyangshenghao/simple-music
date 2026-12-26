@@ -4,6 +4,7 @@ import { usePlaylistStore } from '../../stores/playlist'
 import { useNavigationStore } from '../../stores/navigation'
 import { appendDiscoveredTrack } from '../../lib/queue-discovery'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import type { RelatedPlaylistsPage } from '../../lib/music-service'
 import type { Playlist, Track } from '../../types/domain'
 import styles from './QueueDiscovery.module.css'
@@ -110,7 +111,7 @@ function DiscoveryResults({ track, onOpenPlaylist }: QueueDiscoveryProps) {
       {!loading && !error && page.playlists.length === 0 && <p className={styles.hint}>暂无相关歌单</p>}
       {page.playlists.map((playlist) => (
         <button className={styles.row} type="button" key={String(playlist.id)} onClick={() => openPlaylist(playlist)}>
-          {playlist.cover && <img className={styles.cover} src={sizedImage(playlist.cover, 80)} alt="" loading="lazy" />}
+          {playlist.cover && <CoverImage className={styles.cover} src={sizedImage(playlist.cover, 80)} alt="" loading="lazy" />}
           <span className={styles.info}><span className={styles.name}>{playlist.name}</span><span className={styles.hint}>{playlist.trackCount} 首 · {playlist.creator}</span></span>
         </button>
       ))}

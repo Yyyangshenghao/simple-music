@@ -8,6 +8,7 @@ import { useToastStore } from '../../stores/toast'
 import { LOCK_ICON, NameDialog, PLUS_ICON, nameDialogStyles as nameStyles } from './NameDialog'
 import { PlaylistCoverFallback } from '../ui/PlaylistCoverFallback'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { SourceBadge } from '../ui/SourceBadge'
 import { LockGlyph } from '../ui/LockGlyph'
 import type { Playlist, Track } from '../../types/domain'
@@ -212,7 +213,7 @@ export function PlatformPlaylistPicker({ source, loadTracks, onClose, onDone }: 
         </button>
         {items.map(item => <button key={item.id} type="button" className={nameStyles.row} data-state={busyTarget === item.id ? 'busy' : undefined}
           disabled={task.busy} title={item.name} onClick={() => void save(item)} aria-label={`加入 ${item.name}`}>
-          <span className={nameStyles.thumb} aria-hidden="true">{item.cover ? <img src={sizedImage(item.cover, 96)} alt="" loading="lazy" /> : <PlaylistCoverFallback name={item.name} source={source} />}</span>
+          <span className={nameStyles.thumb} aria-hidden="true"><CoverImage src={sizedImage(item.cover ?? '', 96)} loading="lazy" fallback={<PlaylistCoverFallback name={item.name} source={source} />} /></span>
           <span className={nameStyles.rowText}><strong>{item.name}</strong>{item.trackCount !== undefined && <small>{item.trackCount} 首</small>}</span>
           <span className={nameStyles.rowAction} aria-hidden="true">{busyTarget === item.id ? <span className={nameStyles.spinner} /> : PLUS_ICON}</span>
         </button>)}

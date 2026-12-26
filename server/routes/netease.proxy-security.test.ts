@@ -26,6 +26,32 @@ function response() {
 
 afterEach(() => vi.unstubAllGlobals())
 
+describe('封面代理换用备用地址', () => {
+  const cover = 'http://p4.music.126.net/a==/1.jpg?param=384y384'
+  const request = async (route: string, res: ReturnType<typeof response>) => neteaseRoutes({ headers: {} } as IncomingMessage, res as unknown as ServerResponse,
+    new URL(`http://localhost${route}?url=${encodeURIComponent(cover)}`), { userDataDir: '', port: 0 })
+
+  it.each(['/proxy/cover', '/api/cover'])('%s 遇到 429 时换主机取图', async route => {
+    const upstream = vi.fn(async (url: string) => url.includes('//p4.') ? new Response('QueueFull', { status: 429 }) : new Response('IMAGE'))
+    vi.stubGlobal('fetch', upstream)
+    const res = response()
+    await request(route, res)
+    expect(res.writeHead.mock.calls[0][0]).toBe(200)
+    expect(upstream.mock.calls.map(call => new URL(call[0]).hostname)).toEqual(['p4.music.126.net', 'p1.music.126.net'])
+  })
+
+  it.each(['/proxy/cover', '/api/cover'])('%s 全部失败时如实返回上游状态，且不允许缓存失败', async route => {
+    const upstream = vi.fn(async () => new Response('QueueFull', { status: 429 }))
+    vi.stubGlobal('fetch', upstream)
+    const res = response()
+    await request(route, res)
+    const [status, headers] = res.writeHead.mock.calls[0] as unknown as [number, Record<string, string>?]
+    expect(status).toBe(429)
+    expect(headers?.['Cache-Control'] ?? '').not.toContain('max-age')
+    expect(upstream).toHaveBeenCalledTimes(3)
+  })
+})
+
 describe('代理边界', () => {
   it.each(['/proxy/cover', '/api/cover', '/api/audio'])('%s 拒绝公网重定向到回环地址', async (route) => {
     // 模拟 fetch 默认自动跟随重定向时会读到的私网内容。

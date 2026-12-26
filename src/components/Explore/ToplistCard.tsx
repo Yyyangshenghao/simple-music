@@ -5,6 +5,7 @@ import { loadPlaylistQueue } from '../../hooks/useLazyPlaylist'
 import { usePlaylistStore } from '../../stores/playlist'
 import { getCachedToplistPreview, requestToplistPreview } from '../../lib/toplist-cache'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { springGentle } from '../../lib/motion-presets'
 import { beginPlaybackIntent, isCurrentPlaybackIntent } from '../../lib/playback-intent'
 import { providerAccountSession } from '../../lib/provider-account-session'
@@ -138,9 +139,8 @@ export const ToplistCard = memo(function ToplistCard({ entry, onOpen }: ToplistC
           {/* 两层错位薄片:模仿一叠唱片，暗示这张卡背后是一整个榜单而不是单曲 */}
           <span className={styles.sheetBack} />
           <span className={styles.sheetMid} />
-          {playlist.cover
-            ? <img className={styles.cover} src={sizedImage(playlist.cover, 168)} alt="" loading="lazy" decoding="async" />
-            : <span className={`${styles.cover} ${styles.coverFallback}`} aria-hidden="true"><span>{playlist.name}</span></span>}
+          <CoverImage className={styles.cover} src={sizedImage(playlist.cover, 168)} loading="lazy" decoding="async"
+            fallback={<span className={`${styles.cover} ${styles.coverFallback}`} aria-hidden="true"><span>{playlist.name}</span></span>} />
           <button
             className={`${styles.playBtn} no-drag`}
             onClick={play}

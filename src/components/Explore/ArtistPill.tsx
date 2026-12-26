@@ -2,6 +2,7 @@ import { forwardRef, type MouseEvent } from 'react'
 import { motion } from 'motion/react'
 import { tapScale, springSnappy } from '../../lib/motion-presets'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { CheckIcon } from '../ui/CheckIcon'
 import { SourceBadge } from '../ui/SourceBadge'
 import type { ArtistInfo } from '../../types/domain'
@@ -33,9 +34,8 @@ export const ArtistPill = forwardRef<HTMLButtonElement, ArtistPillProps>(functio
       title={artist.name}
     >
       <span className={styles.avatarWrap}>
-        {artist.avatar
-          ? <img className={styles.avatar} src={sizedImage(artist.avatar, size === 'sm' ? 112 : 152)} alt="" loading="lazy" decoding="async" draggable={false} />
-          : <div className={styles.avatarFallback}>{artist.name.slice(0, 1)}</div>}
+        <CoverImage className={styles.avatar} src={sizedImage(artist.avatar, size === 'sm' ? 112 : 152)} loading="lazy" decoding="async" draggable={false}
+          fallback={<div className={styles.avatarFallback}>{artist.name.slice(0, 1)}</div>} />
         {selected && (
           <span className={styles.selectedBadge} aria-hidden="true">
             <CheckIcon size={size === 'sm' ? 9 : 11} />

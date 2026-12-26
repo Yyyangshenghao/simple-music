@@ -27,6 +27,8 @@ import { LibraryTabs } from '../../pages/LibraryTabs'
 import { ScrubSlider } from '../ui/ScrubSlider'
 import styles from './LyricsPanel.module.css'
 import { LYRICS_COVER_PX, sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
+import { useWorkingCover } from '../../hooks/useWorkingCover'
 import { gearPopoverTwist, LYRICS_PANEL_FADE_MS } from '../../lib/motion-presets'
 import { LYRIC_FOLLOW_DURATION_MS, LYRIC_FOLLOW_EASING, lyricDistance, lyricFollowDelay } from '../../lib/lyric-follow'
 import { fitLyricTransition, lyricLineDwellSec, lyricLineInstantFill } from '../../lib/lyric-tempo'
@@ -216,7 +218,7 @@ function MarqueeTrackName({ text }: { text: string }) {
 }
 
 /** 舞台封面：切歌时旧封面叠在上方，等新封面解码完成后再淡出，未命中预热时也不露出空白。 */
-function StageCoverArt({ src, alt }: { src: string; alt: string }) {
+function StageCoverArt({ src, alt, fallback }: { src: string; alt: string; fallback: React.ReactNode }) {
   const reducedMotion = !useMotion('lyricsLineMotion')
   const [current, setCurrent] = useState(src)
   const [leaving, setLeaving] = useState<string | null>(null)
@@ -230,14 +232,13 @@ function StageCoverArt({ src, alt }: { src: string; alt: string }) {
   const settle = () => setLoaded(src)
   return (
     <>
-      <img className={styles.coverArt} src={src} alt={alt} draggable={false} onLoad={settle} onError={settle} />
+      <CoverImage className={styles.coverArt} src={src} alt={alt} draggable={false} onLoad={settle} onError={settle} fallback={fallback} />
       {leaving && !reducedMotion && (
-        <img
+        <CoverImage
           key={leaving}
           className={`${styles.coverArt} ${styles.coverArtLeaving}`}
           data-waiting={loaded !== src}
           src={leaving}
-          alt=""
           aria-hidden="true"
           draggable={false}
           onAnimationEnd={() => setLeaving(null)}
@@ -377,6 +378,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
   // 关闭后等收起过渡(0.42s)结束再卸载内容;打开时渲染期同步挂载,
   // 保证依赖 scrollRef 容器的定位 effect 在同一次提交后就能拿到 DOM
   const [contentMounted, setContentMounted] = useState(open)
+  const backdropCover = useWorkingCover(contentMounted ? sizedImage(trackCover ?? '', LYRICS_COVER_PX) : '')
   if (open && !contentMounted) setContentMounted(true)
   useEffect(() => {
     if (open) return
@@ -729,7 +731,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
             {trackCover && (
               <div
                 className={styles.blurBg}
-                style={{ backgroundImage: `url(${sizedImage(trackCover, LYRICS_COVER_PX)})` }}
+                style={{ backgroundImage: `url(${backdropCover})` }}
               />
             )}
             <div className={styles.auroraStage} aria-hidden="true" />
@@ -747,7 +749,7 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
           {trackCover && (
             <div
               className={styles.blurBg}
-              style={{ backgroundImage: `url(${sizedImage(trackCover, LYRICS_COVER_PX)})` }}
+              style={{ backgroundImage: `url(${backdropCover})` }}
             />
           )}
 
@@ -773,16 +775,14 @@ export function LyricsPanel({ open, controlsHidden, onClose }: LyricsPanelProps)
                 <div className={styles.recordIdentity}>
                   <div className={styles.coverFlip} ref={coverFlipRef}>
                     <div className={styles.coverBreath} data-playing={playing}>
-                      {trackCover ? (
-                        <StageCoverArt src={sizedImage(trackCover, LYRICS_COVER_PX)} alt={trackDisplay?.name ?? track?.name ?? ''} />
-                      ) : (
+                      <StageCoverArt src={sizedImage(trackCover ?? '', LYRICS_COVER_PX)} alt={trackDisplay?.name ?? track?.name ?? ''} fallback={
                         <div className={styles.coverPlaceholder} aria-hidden="true">
                           <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.2">
                             <path d="M9 18V5l11-2v13M9 9l11-2" />
                             <ellipse cx="6" cy="18" rx="3" ry="2.5" /><ellipse cx="17" cy="16" rx="3" ry="2.5" />
                           </svg>
                         </div>
-                      )}
+                      } />
                     </div>
                   </div>
                   <div className={styles.trackMeta}>

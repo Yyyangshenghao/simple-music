@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ScrubSlider } from '../../src/components/ui/ScrubSlider'
+import { CoverImage } from '../../src/components/ui/CoverImage'
 import { PlayButtonGlass } from '../../src/components/Player/PlayButtonGlass'
 import { PauseIcon, PlayIcon, PlayStar, replayPlayStar, replaySkip, SkipIcon } from '../../src/components/Player/TransportIcons'
 import { iconSwap, liquidLiftSpring, springSnappy, tapScale } from '../../src/lib/motion-presets'
@@ -178,16 +179,15 @@ export function TrayPlayer() {
     <div className={styles.frame} data-placement={placement} data-open={open || undefined}>
       <div className={styles.card} style={style} data-playing={state.playing || undefined}>
         <div className={styles.backdrop} aria-hidden="true">
-          {cover && <img key={cover} src={cover} alt="" draggable={false} data-ready={coverReady === cover || undefined} />}
+          {cover && <CoverImage key={cover} src={cover} alt="" draggable={false} data-ready={coverReady === cover || undefined} />}
         </div>
         <div className={styles.scrim} aria-hidden="true" />
 
         <div className={styles.content}>
           <header className={styles.header}>
             <div className={styles.cover} data-empty={!cover || undefined}>
-              {cover
-                ? <img key={cover} src={cover} alt="" draggable={false} onLoad={() => setCoverReady(cover)} data-ready={coverReady === cover || undefined} />
-                : <Icon d={ICONS.note} size={26} />}
+              <CoverImage key={cover} src={cover} draggable={false} onLoad={() => setCoverReady(cover)} data-ready={coverReady === cover || undefined}
+                fallback={<Icon d={ICONS.note} size={26} />} />
             </div>
             <div className={styles.meta}>
               <div className={styles.title} title={title}>{title}</div>

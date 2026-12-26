@@ -12,6 +12,7 @@ import { ScrollArea } from '../components/ui/ScrollArea'
 import { VirtualList } from '../components/ui/VirtualList'
 import { SourceBadge } from '../components/ui/SourceBadge'
 import { sizedImage } from '../lib/image-size'
+import { CoverImage } from '../components/ui/CoverImage'
 import { isCatalogUnavailable } from '../lib/track-availability'
 import type { ProviderId } from '../providers/types'
 import type { ArtistInfo, Track } from '../types/domain'
@@ -149,7 +150,7 @@ export function ArtistSongsPage({ id, source }: ArtistSongsPageProps) {
       <BackButton className={styles.back} onClick={() => goBack()} ariaLabel="返回歌手页" />
 
       <header className={styles.header}>
-        {artist?.avatar && <img className={styles.avatar} src={sizedImage(artist.avatar, 160)} alt="" />}
+        {artist?.avatar && <CoverImage className={styles.avatar} src={sizedImage(artist.avatar, 160)} alt="" />}
         <div className={styles.titleBlock}>
           <div className={styles.eyebrow}>全部歌曲</div>
           <h1>{artist?.name ?? '歌手歌曲'}</h1>
