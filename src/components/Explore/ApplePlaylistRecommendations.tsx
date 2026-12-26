@@ -5,6 +5,7 @@ import { appleMusicService } from '../../providers/apple-music-provider'
 import { useNavigationStore } from '../../stores/navigation'
 import type { Playlist } from '../../types/domain'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { SourceName } from '../ui/SourceName'
 import { PlaylistCoverFallback } from '../ui/PlaylistCoverFallback'
 import { PlaylistCard } from './PlaylistCard'
@@ -118,9 +119,8 @@ export function ApplePlaylistRecommendations({ charts, onOpen }: ApplePlaylistRe
                 aria-label={`打开${item.type === 'album' ? '专辑' : '歌单'}：${item.name}`}
               >
                 <span className={styles.recommendationArtwork}>
-                  {item.cover
-                    ? <img className={styles.recommendationImage} src={sizedImage(item.cover, 600)} alt="" loading="lazy" />
-                    : <PlaylistCoverFallback name={item.name} source="apple" />}
+                  <CoverImage className={styles.recommendationImage} src={sizedImage(item.cover, 600)} loading="lazy"
+                    fallback={<PlaylistCoverFallback name={item.name} source="apple" />} />
                 </span>
                 <span className={styles.recommendationShade} aria-hidden="true" />
                 <span className={styles.recommendationBrand}><SourceName source="apple" /></span>

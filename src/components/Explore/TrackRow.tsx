@@ -9,6 +9,7 @@ import { formatDuration } from '../../lib/format-duration'
 import type { Track } from '../../types/domain'
 import styles from './TrackRow.module.css'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { HeartIcon } from '../ui/HeartIcon'
 import { EqIndicator } from '../ui/EqIndicator'
 import { SourceBadge } from '../ui/SourceBadge'
@@ -111,7 +112,8 @@ export function TrackRow({ track, index, expandedCaption = false, onPlay, disabl
         )}
         {/* 无封面时留同尺寸占位，混排（本地歌曲等）时标题列仍对齐。 */}
         {!hideCover && (cover
-          ? <img className={styles.cover} src={sizedImage(cover, 96)} alt="" loading="lazy" />
+          ? <CoverImage className={styles.cover} src={sizedImage(cover, 96)} loading="lazy"
+              fallback={<span className={`${styles.cover} ${styles.coverEmpty}`} aria-hidden="true" />} />
           : <span className={`${styles.cover} ${styles.coverEmpty}`} aria-hidden="true" />)}
         <div className={styles.info}>
           <span className={styles.name} title={display?.name ?? track.name}>{display?.name ?? track.name}</span>

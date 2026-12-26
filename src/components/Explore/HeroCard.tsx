@@ -6,6 +6,7 @@ import { coverReturnTransition, springGentle } from '../../lib/motion-presets'
 import { useNavigationStore } from '../../stores/navigation'
 import styles from './HeroCard.module.css'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { usePageTransition } from '../../hooks/useMotion'
 
 interface HeroCardProps {
@@ -34,9 +35,8 @@ export function HeroCard({ title, subtitle, cover, art, badge, layoutId, buttonP
       <BorderGlow borderRadius={16}>
         <button type="button" {...buttonProps} className={`${styles.card} no-drag`} onClick={onClick}>
           <motion.div className={styles.coverWrap} layoutId={layoutId} layoutCrossfade={false} transition={pageTransition(returning ? coverReturnTransition : springGentle)} style={{ borderRadius: 16 }}>
-            {cover
-              ? <img className={styles.cover} src={sizedImage(cover, 320)} alt="" loading="lazy" />
-              : art ?? <div className={styles.coverFallback} />}
+            <CoverImage className={styles.cover} src={sizedImage(cover ?? '', 320)} loading="lazy"
+              fallback={art ?? <div className={styles.coverFallback} />} />
           </motion.div>
           <div className={styles.scrim} />
           {badge && <div className={styles.badge}>{badge}</div>}

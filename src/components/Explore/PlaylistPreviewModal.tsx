@@ -13,6 +13,7 @@ import { SourceBadge } from '../ui/SourceBadge'
 import type { Playlist, Track } from '../../types/domain'
 import styles from './PlaylistPreviewModal.module.css'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { PlaylistCoverFallback } from '../ui/PlaylistCoverFallback'
 import { QQLikedCoverOverlay } from '../ui/QQLikedCoverOverlay'
 import { usePageTransition } from '../../hooks/useMotion'
@@ -143,10 +144,9 @@ function PreviewPanelView({ playlist, onClose, data }: { playlist: Playlist; onC
           layoutCrossfade={false}
           transition={pageTransition(playlist.type === 'album' ? albumCoverTransition : springGentle)}
           style={{ borderRadius: 12 }}>
-          {displayCover
-            ? <img src={sizedImage(displayCover, 176)} alt="" />
-            : <PlaylistCoverFallback name={playlist.name} source={playlist.source} />}
-          {displayCover && <QQLikedCoverOverlay playlist={playlist} />}
+          <CoverImage src={sizedImage(displayCover, 176)}
+            fallback={<PlaylistCoverFallback name={playlist.name} source={playlist.source} />}
+            overlay={<QQLikedCoverOverlay playlist={playlist} />} />
         </motion.div>
         <div className={styles.meta}>
           <h3 className={styles.name}>{playlist.name}</h3>
