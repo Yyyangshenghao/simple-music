@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaylistPreviewModal } from './PlaylistPreviewModal'
+import { rememberLoadedCover } from '../../lib/loaded-covers'
 import type { Playlist, Track } from '../../types/domain'
 
 const state = vi.hoisted(() => ({ total: 0 as number | null, tracks: [] as (Track | null)[], loading: true, error: false, loadingMore: false, moreError: false }))
@@ -49,6 +50,15 @@ describe('歌单预览加载状态', () => {
     const html = render()
     expect(html).toContain(message)
     expect(html).not.toContain('role="status"')
+  })
+
+  it('封面复用卡片已加载的那张，不另外请求浮窗专用尺寸', () => {
+    const cover = 'http://p3.music.126.net/preview==/1.jpg'
+    expect(render({ ...playlist, cover })).toContain(`${cover}?param=168y168`)
+    rememberLoadedCover(`${cover}?param=200y200`, 200)
+    const html = render({ ...playlist, cover })
+    expect(html).toContain(`${cover}?param=200y200`)
+    expect(html).not.toContain('param=168y168')
   })
 
   it.each(['https://example.com/album.jpg', ''])('QQ 我喜欢预览的歌单封面和曲目补图均显示白心（cover=%s）', (cover) => {

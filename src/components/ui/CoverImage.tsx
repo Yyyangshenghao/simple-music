@@ -1,5 +1,6 @@
 import { useEffect, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
 import { refreshImageCache } from '../../lib/image-cache-refresh'
+import { rememberLoadedCover } from '../../lib/loaded-covers'
 
 /** 每次重试前的等待；上游排队已满时失败率高但恢复快，先短后长。 */
 export const COVER_RETRY_DELAYS_MS = [400, 1500]
@@ -43,7 +44,10 @@ export function CoverImage({ src, fallback, overlay, alt = '', onLoad, onError, 
       {...rest}
       src={blank ? BLANK_IMAGE : src}
       alt={alt}
-      onLoad={blank ? undefined : onLoad}
+      onLoad={blank ? undefined : (event) => {
+        rememberLoadedCover(src, event.currentTarget.naturalWidth)
+        onLoad?.(event)
+      }}
       onError={blank ? undefined : (event) => {
         setProgress({ src, failures: failures + 1, waiting: failures < COVER_RETRY_DELAYS_MS.length })
         onError?.(event)

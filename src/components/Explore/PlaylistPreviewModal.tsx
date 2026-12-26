@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import type { Variants } from 'motion/react'
@@ -12,11 +12,14 @@ import { CloseIcon } from '../ui/CloseIcon'
 import { SourceBadge } from '../ui/SourceBadge'
 import type { Playlist, Track } from '../../types/domain'
 import styles from './PlaylistPreviewModal.module.css'
-import { sizedImage } from '../../lib/image-size'
+import { loadedCoverOr } from '../../lib/loaded-covers'
 import { CoverImage } from '../ui/CoverImage'
 import { PlaylistCoverFallback } from '../ui/PlaylistCoverFallback'
 import { QQLikedCoverOverlay } from '../ui/QQLikedCoverOverlay'
 import { usePageTransition } from '../../hooks/useMotion'
+
+/** 浮窗封面 84px 的两倍。 */
+const PREVIEW_COVER_PX = 168
 
 interface PlaylistPreviewModalProps {
   playlist: Playlist | null
@@ -117,6 +120,8 @@ function PreviewPanelView({ playlist, onClose, data }: { playlist: Playlist; onC
   const pageTransition = usePageTransition()
   const { tracks, total, loading, loadingMore, error, moreError, starting } = data
   const displayCover = playlist.cover || tracks.find((track) => track?.cover)?.cover || ''
+  // 打开期间固定用同一地址，别处加载了更大的图也不中途换图。
+  const coverSrc = useMemo(() => loadedCoverOr(displayCover, PREVIEW_COVER_PX), [displayCover])
 
   function openDetail() {
     if (total === 0) return
@@ -144,7 +149,7 @@ function PreviewPanelView({ playlist, onClose, data }: { playlist: Playlist; onC
           layoutCrossfade={false}
           transition={pageTransition(playlist.type === 'album' ? albumCoverTransition : springGentle)}
           style={{ borderRadius: 12 }}>
-          <CoverImage src={sizedImage(displayCover, 176)}
+          <CoverImage src={coverSrc}
             fallback={<PlaylistCoverFallback name={playlist.name} source={playlist.source} />}
             overlay={<QQLikedCoverOverlay playlist={playlist} />} />
         </motion.div>

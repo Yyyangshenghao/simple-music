@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   state: undefined as unknown, hasState: false,
   effect: undefined as undefined | (() => void | (() => void)), deps: undefined as unknown[] | undefined,
-  cleanup: undefined as void | (() => void), refresh: vi.fn(),
+  cleanup: undefined as void | (() => void), refresh: vi.fn(), remember: vi.fn(),
 }))
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(),
@@ -15,6 +15,7 @@ vi.mock('react', async original => ({
   useEffect: (effect: () => void | (() => void), deps: unknown[]) => { h.effect = effect; nextDeps = deps },
 }))
 vi.mock('../../lib/image-cache-refresh', () => ({ refreshImageCache: h.refresh }))
+vi.mock('../../lib/loaded-covers', () => ({ rememberLoadedCover: h.remember }))
 let nextDeps: unknown[] = []
 
 import { BLANK_IMAGE, COVER_RETRY_DELAYS_MS, COVER_RETRY_JITTER, CoverImage } from './CoverImage'
@@ -58,7 +59,11 @@ describe('CoverImage', () => {
   it('正常加载时显示图片与标识，透传属性，不发起刷新', async () => {
     const onLoad = vi.fn()
     const { img, texts } = render({ className: 'cover', loading: 'lazy', onLoad })
-    expect(img!.props).toMatchObject({ src: URL_A, alt: '', className: 'cover', loading: 'lazy', onLoad })
+    expect(img!.props).toMatchObject({ src: URL_A, alt: '', className: 'cover', loading: 'lazy' })
+    const event = { currentTarget: { naturalWidth: 200 } }
+    img!.props.onLoad!(event as never)
+    expect(onLoad).toHaveBeenCalledWith(event)
+    expect(h.remember).toHaveBeenCalledWith(URL_A, 200)
     expect(texts).toEqual(['标识'])
     await vi.runAllTimersAsync()
     expect(h.refresh).not.toHaveBeenCalled()
