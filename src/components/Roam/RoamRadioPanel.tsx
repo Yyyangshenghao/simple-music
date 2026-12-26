@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { useFeedback } from '../../hooks/useMotion'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { springSnappy, tapScale } from '../../lib/motion-presets'
 import { isRoamContext } from '../../lib/roam-radio-context'
 import { singerOf } from '../../lib/roam-radio-pick'
@@ -30,7 +31,7 @@ export function RoamRadioPanel({ onChange }: { onChange(): void }) {
           <span key={`${artist.source}:${String(artist.id)}`} className={styles.face} title={artist.name}
             data-singing={artist === singer || undefined}>
             {artist.name.slice(0, 1)}
-            {artist.avatar && <img src={sizedImage(artist.avatar, 184)} alt="" decoding="async" draggable={false} />}
+            {artist.avatar && <CoverImage src={sizedImage(artist.avatar, 184)} alt="" decoding="async" draggable={false} />}
           </span>
         ))}
       </div>

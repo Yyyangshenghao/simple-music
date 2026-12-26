@@ -4,6 +4,7 @@ import type { TrackMatchResult } from '../../lib/track-match'
 import { bilibiliIdentityKey } from '../../lib/bilibili-song-match'
 import { useBilibiliCoverStore } from '../../stores/bilibili-covers'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { fetchCandidateLyrics, type CandidateLyricLine } from '../../lib/bilibili-candidate-lyrics'
 import { usePlayerStore } from '../../stores/player'
 import { normalizeMatchText } from '../../lib/match-text'
@@ -111,7 +112,7 @@ export function BilibiliSongCandidates({ track, disabled, onBusyChange, onConfir
         <div className={styles.songCandidate}>
           <button type="button" className={styles.songCandidateToggle} aria-expanded={open} aria-controls={`song-lyrics-${key}`}
             title={open ? '收起歌词' : '预览歌词'} disabled={loading || choosing} onClick={() => togglePreview(candidate)}>
-            <span className={styles.songCandidateCover}>{candidate.cover && <img src={sizedImage(candidate.cover, 76)} alt="" loading="lazy" onError={event => { event.currentTarget.style.visibility = 'hidden' }} />}</span>
+            <span className={styles.songCandidateCover}>{candidate.cover && <CoverImage src={sizedImage(candidate.cover, 76)} loading="lazy" />}</span>
             <span className={styles.songCandidateInfo}>
               <span className={styles.songCandidateTitle}>
                 <strong>{candidate.name}</strong>

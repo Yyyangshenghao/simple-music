@@ -7,6 +7,7 @@ import { SourceFallbackBadge } from './SourceFallbackBadge'
 import { TrialBadge } from './TrialBadge'
 import styles from './TrackInfo.module.css'
 import { DOCK_COVER_PX, sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 
 interface TrackInfoProps {
   onCoverClick?: () => void
@@ -39,13 +40,11 @@ export function TrackInfo({ onCoverClick, onArtistNavigate, titleAccessory }: Tr
         aria-label={onCoverClick ? '查看歌词' : undefined}
         style={onCoverClick ? { cursor: 'pointer' } : undefined}
       >
-        {cover ? (
-          <img className={styles.coverImg} src={sizedImage(cover, DOCK_COVER_PX)} alt={display?.name ?? track?.name} draggable={false} />
-        ) : (
+        <CoverImage className={styles.coverImg} src={sizedImage(cover ?? '', DOCK_COVER_PX)} alt={display?.name ?? track?.name} draggable={false} fallback={
           <span className={styles.coverPlaceholder} aria-hidden="true">
             ♪
           </span>
-        )}
+        } />
         {onCoverClick && (
           <span className={styles.coverHint} aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

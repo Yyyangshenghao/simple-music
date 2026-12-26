@@ -1,42 +1,53 @@
 import { useEffect, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
+import { refreshImageCache } from '../../lib/image-cache-refresh'
 
-const RETRY_DELAY_MS = 1500
-// 图床限流时一屏封面会同时失败，错开重试时间，避免再次一起撞上限流。
-const RETRY_JITTER_MS = 1500
-/** 等待重试时顶替裂图图标，保留图片自身的尺寸与底色。 */
-const BLANK_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+/** 每次重试前的等待；上游排队已满时失败率高但恢复快，先短后长。 */
+export const COVER_RETRY_DELAYS_MS = [400, 1500]
+/** 一屏封面会同时失败，按等待时长随机错开，避免又一起挤上去。 */
+export const COVER_RETRY_JITTER = 1
+/** 顶替裂图图标的透明图，保留图片自身的尺寸与底色。 */
+export const BLANK_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
-interface CoverImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError'> {
+interface CoverImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
   /** 已按显示尺寸处理过的地址；为空时直接显示占位。 */
-  src: string
-  /** 没有封面或重试后仍加载失败时的占位。 */
+  src: string | undefined
+  /** 没有封面或重试后仍加载失败时的占位；不传则失败后留一张同尺寸的透明图，布局不跳动。 */
   fallback?: ReactNode
   /** 叠在封面上的标识，只跟随图片显示，不叠在占位上。 */
   overlay?: ReactNode
 }
 
-/** 远程封面：加载失败后稍等重试一次，仍失败则显示占位，不露出裂图图标。 */
-export function CoverImage(props: CoverImageProps) {
-  if (!props.src) return <>{props.fallback}</>
-  return <RetryingImage key={props.src} {...props} />
-}
-
-function RetryingImage({ src, fallback, overlay, alt = '', ...rest }: CoverImageProps) {
-  const [phase, setPhase] = useState<'first' | 'waiting' | 'retry' | 'failed'>('first')
+/** 远程封面：加载失败后绕过缓存重试，仍失败则显示占位，不露出裂图图标。 */
+export function CoverImage({ src, fallback, overlay, alt = '', onLoad, onError, ...rest }: CoverImageProps) {
+  // 进度跟着地址走而不用 key 重挂：换封面时沿用同一个 img，新图解码前旧图仍在，不闪空白。
+  const [progress, setProgress] = useState({ src, failures: 0, waiting: false })
+  const { failures, waiting } = progress.src === src ? progress : { failures: 0, waiting: false }
+  const failed = failures > COVER_RETRY_DELAYS_MS.length
 
   useEffect(() => {
-    if (phase !== 'waiting') return
-    const timer = window.setTimeout(() => setPhase('retry'), RETRY_DELAY_MS + Math.random() * RETRY_JITTER_MS)
-    return () => window.clearTimeout(timer)
-  }, [phase])
+    if (!waiting || !src) return
+    const abort = new AbortController()
+    const delay = COVER_RETRY_DELAYS_MS[failures - 1]
+    const timer = setTimeout(() => {
+      void refreshImageCache(src, abort.signal).then(() => {
+        if (!abort.signal.aborted) setProgress({ src, failures, waiting: false })
+      })
+    }, delay * (1 + Math.random() * COVER_RETRY_JITTER))
+    return () => { clearTimeout(timer); abort.abort() }
+  }, [src, failures, waiting])
 
-  if (phase === 'failed') return <>{fallback}</>
+  if (!src || (failed && fallback !== undefined)) return <>{fallback}</>
+  const blank = waiting || failed
   return <>
     <img
       {...rest}
-      src={phase === 'waiting' ? BLANK_IMAGE : src}
+      src={blank ? BLANK_IMAGE : src}
       alt={alt}
-      onError={() => setPhase((current) => current === 'first' ? 'waiting' : current === 'retry' ? 'failed' : current)}
+      onLoad={blank ? undefined : onLoad}
+      onError={blank ? undefined : (event) => {
+        setProgress({ src, failures: failures + 1, waiting: failures < COVER_RETRY_DELAYS_MS.length })
+        onError?.(event)
+      }}
     />
     {overlay}
   </>

@@ -11,6 +11,7 @@ import { anchorOf, useTrackActionsStore } from '../stores/track-actions'
 import { bilibiliVideoTitle } from '../lib/bilibili-track-display'
 import { formatDuration } from '../lib/format-duration'
 import { sizedImage } from '../lib/image-size'
+import { CoverImage } from '../components/ui/CoverImage'
 import type { Playlist, Track } from '../types/domain'
 import { ScrollArea } from '../components/ui/ScrollArea'
 import { BackButton } from '../components/ui/BackButton'
@@ -104,7 +105,7 @@ export function BilibiliVideoPage({ input }: { input: string }) {
             useTrackActionsStore.getState().openMenu(track, { x: event.clientX, y: event.clientY, width: 0, height: 0 })
           }}>
             <div className={styles.artwork}>
-              {track.cover ? <img src={sizedImage(track.cover, 512)} alt="" /> : <PlaylistCoverFallback name={title} source="bilibili" />}
+              <CoverImage src={sizedImage(track.cover ?? '', 512)} fallback={<PlaylistCoverFallback name={title} source="bilibili" />} />
             </div>
             <div className={styles.info}>
               <h1 className={styles.title}>{title}</h1>

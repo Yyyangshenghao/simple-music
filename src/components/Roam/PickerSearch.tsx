@@ -5,6 +5,7 @@ import { artistNameKey } from '../../lib/artist-affinity'
 import { withAvatar } from '../../lib/artist-discovery'
 import { artistKey } from '../../lib/artist-picker-graph'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { providerFor } from '../../providers/registry'
 import type { ProviderId } from '../../providers/types'
 import type { ArtistInfo } from '../../types/domain'
@@ -132,7 +133,7 @@ export function PickerSearch({ sources, selected, full, onPick }: PickerSearchPr
                 >
                   <span className={styles.avatar}>
                     {artist.name.slice(0, 1)}
-                    {artist.avatar && <img src={sizedImage(artist.avatar, 72)} alt="" decoding="async" draggable={false} />}
+                    {artist.avatar && <CoverImage src={sizedImage(artist.avatar, 72)} alt="" decoding="async" draggable={false} />}
                   </span>
                   <span className={styles.name}>{artist.name}</span>
                   {chosen && <CheckIcon size={13} />}

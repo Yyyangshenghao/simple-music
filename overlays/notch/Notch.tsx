@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ScrubSlider } from '../../src/components/ui/ScrubSlider'
+import { CoverImage } from '../../src/components/ui/CoverImage'
 import { PlayButtonGlass } from '../../src/components/Player/PlayButtonGlass'
 import { PauseIcon, PlayIcon, PlayStar, replayPlayStar, replaySkip, SkipIcon } from '../../src/components/Player/TransportIcons'
 import { iconSwap, liquidLiftSpring, liquidPillSpring, springSnappy, tapScale } from '../../src/lib/motion-presets'
@@ -53,7 +54,7 @@ function Cover({ src, size, onClick }: { src: string; size: number; onClick?: ()
   return (
     <button type="button" className={styles.cover} style={{ width: size, height: size }} onClick={onClick}
       title="打开主窗口" aria-label="打开主窗口" tabIndex={-1}>
-      {src && <img key={src} src={src} alt="" draggable={false} onLoad={() => setReady(src)} data-ready={ready === src || undefined} />}
+      {src && <CoverImage key={src} src={src} draggable={false} onLoad={() => setReady(src)} data-ready={ready === src || undefined} />}
     </button>
   )
 }

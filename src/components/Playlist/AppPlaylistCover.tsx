@@ -1,5 +1,6 @@
 import type { Track } from '../../types/domain'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from '../ui/CoverImage'
 import { useAppPlaylistCovers } from '../../hooks/useTrackCover'
 import styles from './AppPlaylistCover.module.css'
 
@@ -16,7 +17,7 @@ export function AppPlaylistCover({ tracks, className = '' }: { tracks: Track[]; 
   return <span className={`${styles.cover} ${className}`} data-cover-count={covers.length} role="img" aria-label="应用歌单封面">
     {covers.length ? covers.map(cover => <span className={styles.tile} key={cover.url} aria-hidden="true">
       <CoverFallback />
-      <img className={styles.image} src={sizedImage(cover.url, 384)} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true }} />
+      <CoverImage className={styles.image} src={sizedImage(cover.url, 384)} loading="lazy" />
     </span>) : <CoverFallback />}
   </span>
 }

@@ -5,6 +5,7 @@ import { springSnappy } from '../../lib/motion-presets'
 import { AppleMusicIcon, BilibiliLogo, KugouLogo, NeteaseLogo, QQMusicLogo, QishuiLogo } from './brand-logos'
 import styles from './SourceAvatar.module.css'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from './CoverImage'
 import { usePageTransition } from '../../hooks/useMotion'
 
 interface SourceAvatarProps {
@@ -36,14 +37,12 @@ export function SourceAvatar({ source, avatarUrl }: SourceAvatarProps) {
       transition={pageTransition(springSnappy)}
       title={brand.label}
     >
-      {avatarUrl ? (
-        <img className={styles.photo} src={sizedImage(avatarUrl, 88)} alt="" loading="lazy" />
-      ) : (
+      <CoverImage className={styles.photo} src={sizedImage(avatarUrl, 88)} loading="lazy" fallback={
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <circle cx="12" cy="8" r="4" />
           <path d="M4.5 20.5c1.6-3.4 4.3-5 7.5-5s5.9 1.6 7.5 5" />
         </svg>
-      )}
+      } />
       <BrandBadge source={source} />
     </motion.span>
   )

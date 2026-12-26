@@ -6,6 +6,7 @@ import { useNavigationStore } from '../stores/navigation'
 import { providerAccountSession } from '../lib/provider-account-session'
 import { loadSongComments, mergeSongCommentsPage, songCommentKey, supportsSongComments } from '../lib/song-comments'
 import { sizedImage } from '../lib/image-size'
+import { CoverImage } from '../components/ui/CoverImage'
 import { ScrollArea } from '../components/ui/ScrollArea'
 import { BackButton } from '../components/ui/BackButton'
 import { SourceBadge } from '../components/ui/SourceBadge'
@@ -21,7 +22,7 @@ function Comments({ title, comments }: { title: string; comments: SongComment[] 
         const date = new Date(comment.time)
         const showDate = comment.time > 0 && Number.isFinite(date.getTime())
         return <li className={styles.comment} key={songCommentKey(comment)}>
-        {comment.user?.avatar ? <img className={styles.avatar} src={sizedImage(comment.user.avatar, 72)} alt="" loading="lazy" /> : <span className={styles.avatar} aria-hidden="true" />}
+        <CoverImage className={styles.avatar} src={sizedImage(comment.user?.avatar ?? '', 72)} loading="lazy" fallback={<span className={styles.avatar} aria-hidden="true" />} />
         <div className={styles.body}>
           <div className={styles.meta}>
             <span className={styles.nickname}>{comment.user?.nickname || '音乐用户'}</span>
@@ -92,7 +93,7 @@ export function SongCommentsPage({ track }: { track: Track }) {
   return <ScrollArea className={`${layout.page} ${styles.page}`}>
     <BackButton className={layout.back} onClick={() => useNavigationStore.getState().goBack()} ariaLabel="返回上一页" />
     <header className={`${layout.group} ${styles.header}`}>
-      {track.cover && <img className={styles.cover} src={sizedImage(track.cover, 160)} alt="" />}
+      {track.cover && <CoverImage className={styles.cover} src={sizedImage(track.cover, 160)} alt="" />}
       <div className={styles.identity}>
         <h1>{track.name || '待加载歌曲'}</h1>
         <p className={styles.track}><span>歌曲评论</span>{track.artist && <span>{track.artist}</span>}<SourceBadge source={track.source} reveal /></p>

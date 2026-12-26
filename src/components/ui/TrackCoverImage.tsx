@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTrackCover } from '../../hooks/useTrackCover'
 import { sizedImage } from '../../lib/image-size'
+import { CoverImage } from './CoverImage'
 import type { Track } from '../../types/domain'
 
 interface TrackCoverImageProps {
@@ -12,7 +13,7 @@ interface TrackCoverImageProps {
 }
 
 /** 列表里的曲目封面；哔哩哔哩曲目按设置显示匹配到的专辑封面。 */
-export function TrackCoverImage({ track, px, className, fallback = null }: TrackCoverImageProps) {
+export function TrackCoverImage({ track, px, className, fallback }: TrackCoverImageProps) {
   const cover = useTrackCover(track)
-  return cover ? <img className={className} src={sizedImage(cover, px)} alt="" loading="lazy" /> : <>{fallback}</>
+  return <CoverImage className={className} src={sizedImage(cover ?? '', px)} loading="lazy" fallback={fallback} />
 }
