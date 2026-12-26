@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   state: undefined as unknown, hasState: false,
   effect: undefined as undefined | (() => void | (() => void)), deps: undefined as unknown[] | undefined,
-  cleanup: undefined as void | (() => void), refresh: vi.fn(), remember: vi.fn(),
+  cleanup: undefined as void | (() => void), remember: vi.fn(),
 }))
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(),
@@ -14,7 +14,7 @@ vi.mock('react', async original => ({
   },
   useEffect: (effect: () => void | (() => void), deps: unknown[]) => { h.effect = effect; nextDeps = deps },
 }))
-vi.mock('../../lib/image-cache-refresh', () => ({ refreshImageCache: h.refresh }))
+vi.mock('../../lib/cover-retry', () => ({ coverRetryUrls: (src: string) => src === 'https://covers.test/plain.jpg' ? [] : [`retry1:${src}`, `retry2:${src}`] }))
 vi.mock('../../lib/loaded-covers', () => ({ rememberLoadedCover: h.remember }))
 let nextDeps: unknown[] = []
 
@@ -47,7 +47,7 @@ async function exhaust(props?: Partial<Props>) {
 beforeEach(() => {
   vi.useFakeTimers()
   Object.assign(h, { state: undefined, hasState: false, effect: undefined, deps: undefined, cleanup: undefined })
-  h.refresh.mockReset().mockResolvedValue(undefined)
+  h.remember.mockReset()
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -56,7 +56,7 @@ describe('CoverImage', () => {
     expect(render({ src })).toEqual({ img: undefined, texts: ['占位'] })
   })
 
-  it('正常加载时显示图片与标识，透传属性，不发起刷新', async () => {
+  it('正常加载时显示图片与标识，透传属性', () => {
     const onLoad = vi.fn()
     const { img, texts } = render({ className: 'cover', loading: 'lazy', onLoad })
     expect(img!.props).toMatchObject({ src: URL_A, alt: '', className: 'cover', loading: 'lazy' })
@@ -65,8 +65,7 @@ describe('CoverImage', () => {
     expect(onLoad).toHaveBeenCalledWith(event)
     expect(h.remember).toHaveBeenCalledWith(URL_A, 200)
     expect(texts).toEqual(['标识'])
-    await vi.runAllTimersAsync()
-    expect(h.refresh).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('失败后先换成透明图，且透明图的加载不会通知调用方', () => {
@@ -80,16 +79,30 @@ describe('CoverImage', () => {
     expect(img!.props.onError).toBeUndefined()
   })
 
-  it('等缓存刷新完成后才重新加载原地址', async () => {
-    let done!: () => void
-    h.refresh.mockReturnValue(new Promise<void>(resolve => { done = resolve }))
+  it('每次重试依次换用备用地址，不再读原地址的缓存', async () => {
     fail(); render()
     await waitRetry(0)
-    expect(h.refresh).toHaveBeenCalledWith(URL_A, expect.any(AbortSignal))
-    expect(render().img!.props.src).toBe(BLANK_IMAGE)
-    done()
-    await vi.advanceTimersByTimeAsync(0)
-    expect(render().img!.props.src).toBe(URL_A)
+    expect(render().img!.props.src).toBe(`retry1:${URL_A}`)
+    fail(); render()
+    await waitRetry(1)
+    expect(render().img!.props.src).toBe(`retry2:${URL_A}`)
+  })
+
+  it('没有备用地址的图床按原地址重试', async () => {
+    const src = 'https://covers.test/plain.jpg'
+    fail({ src }); render({ src })
+    await waitRetry(0)
+    expect(render({ src }).img!.props.src).toBe(src)
+  })
+
+  it('换地址成功后，再次显示同一封面直接用新地址', async () => {
+    const src = 'https://covers.test/recovered.jpg'
+    fail({ src }); render({ src })
+    await waitRetry(0)
+    render({ src }).img!.props.onLoad!({ currentTarget: { naturalWidth: 200 } } as never)
+    Object.assign(h, { hasState: false, deps: undefined, cleanup: undefined })
+    expect(render({ src }).img!.props.src).toBe(`retry1:${src}`)
+    expect(h.remember).toHaveBeenCalledWith(src, 200)
   })
 
   it.each([[0, 1], [0.999, 1 + COVER_RETRY_JITTER * 0.999]])('重试时间按随机数错开（random=%s）', async (random, factor) => {
@@ -97,16 +110,15 @@ describe('CoverImage', () => {
     fail(); render()
     const delay = COVER_RETRY_DELAYS_MS[0] * factor
     await vi.advanceTimersByTimeAsync(Math.floor(delay) - 1)
-    expect(h.refresh).not.toHaveBeenCalled()
+    expect(render().img!.props.src).toBe(BLANK_IMAGE)
     await vi.advanceTimersByTimeAsync(2)
-    expect(h.refresh).toHaveBeenCalledOnce()
+    expect(render().img!.props.src).toBe(`retry1:${URL_A}`)
   })
 
-  it('重试次数用完后显示占位并去掉标识，不再请求', async () => {
+  it('重试次数用完后显示占位并去掉标识，不再重试', async () => {
     await exhaust()
     expect(render()).toEqual({ img: undefined, texts: ['占位'] })
-    await vi.runAllTimersAsync()
-    expect(h.refresh).toHaveBeenCalledTimes(COVER_RETRY_DELAYS_MS.length)
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('没有传占位时最终保留透明图，避免布局跳动', async () => {
@@ -114,26 +126,11 @@ describe('CoverImage', () => {
     expect(render({ fallback: undefined }).img!.props.src).toBe(BLANK_IMAGE)
   })
 
-  it('等待期间换封面会取消旧重试，并立即加载新地址', async () => {
+  it('等待期间换封面会取消旧重试，并立即加载新地址', () => {
     fail(); render()
     expect(render({ src: URL_B }).img!.props.src).toBe(URL_B)
-    await vi.runAllTimersAsync()
-    expect(h.refresh).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
     expect(render({ src: URL_B }).img!.props.src).toBe(URL_B)
-  })
-
-  it('刷新途中换封面会中断请求，迟到的结果不影响新封面', async () => {
-    let done!: () => void
-    h.refresh.mockReturnValue(new Promise<void>(resolve => { done = resolve }))
-    fail(); render()
-    await waitRetry(0)
-    const signal = h.refresh.mock.calls[0][1] as AbortSignal
-    render({ src: URL_B })
-    expect(signal.aborted).toBe(true)
-    const before = h.state
-    done()
-    await vi.advanceTimersByTimeAsync(0)
-    expect(h.state).toBe(before)
   })
 
   it('旧封面彻底失败后，新封面重新拥有全部重试机会', async () => {
@@ -141,13 +138,12 @@ describe('CoverImage', () => {
     fail({ src: URL_B })
     expect(render({ src: URL_B }).img!.props.src).toBe(BLANK_IMAGE)
     await waitRetry(0)
-    expect(render({ src: URL_B }).img!.props.src).toBe(URL_B)
+    expect(render({ src: URL_B }).img!.props.src).toBe(`retry1:${URL_B}`)
   })
 
-  it('卸载时取消重试', async () => {
+  it('卸载时取消重试', () => {
     fail(); render()
     h.cleanup!()
-    await vi.runAllTimersAsync()
-    expect(h.refresh).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
